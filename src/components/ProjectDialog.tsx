@@ -34,7 +34,7 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
 import { Collapsible } from './ui/Collapsible'
 import { PriorityButton } from './PriorityButton'
 import { Checkbox } from './Checkbox'
-import { DateButton } from './DatePicker'
+import { DateButton, DatePrompt } from './DatePicker'
 import { FolderField } from './FolderField'
 import { folderName, isAbsoluteFolder } from '@/lib/claudeLink'
 import { cn } from '@/lib/cn'
@@ -157,7 +157,10 @@ export function ProjectDialog({ projectId, onClose }: Props) {
             <h3 className="text-sm font-semibold text-foreground">任务</h3>
             <span className="text-xs tabular-nums text-muted-foreground">{activeTodoCount} 项未完成</span>
           </div>
-          <QuickAddTodo onAdd={(title) => addTodo(project.id, { title })} />
+          <QuickAddTodo
+            onAdd={(title) => addTodo(project.id, { title })}
+            onDate={(id, iso) => handleTodoChange(id, { endDate: iso })}
+          />
           <TodoList
             todos={project.todos}
             onChange={handleTodoChange}
@@ -262,28 +265,49 @@ function ProjectColorPicker({
  * Todoist-style quick add: type → Enter → next one. Keeps focus for chained
  * entry; Enter during IME composition must NOT submit (Chinese input).
  */
-function QuickAddTodo({ onAdd }: { onAdd: (title: string) => void }) {
+function QuickAddTodo({
+  onAdd,
+  onDate,
+}: {
+  /** 返回新任务的 id。 */
+  onAdd: (title: string) => string
+  onDate: (todoId: string, iso: string) => void
+}) {
   const [value, setValue] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
+  /** 刚建好、正在选截止日期的任务。 */
+  const [datingId, setDatingId] = useState<string | null>(null)
+  // 新任务默认要设截止日期：建好后立刻弹出月历，选完或按 Esc 回到输入框接着录入。
   const submit = () => {
     const title = value.trim()
     if (!title) return
-    onAdd(title)
+    setDatingId(onAdd(title))
     setValue('')
   }
   return (
     <div className="mt-2 flex items-center gap-1.5">
-      <Input
-        value={value}
-        placeholder="输入任务，回车添加"
-        aria-label="快速添加任务"
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => {
-          if (isSubmitEnter(e)) {
-            e.preventDefault()
-            submit()
-          }
+      <DatePrompt
+        open={datingId !== null}
+        onPick={(iso) => {
+          if (datingId) onDate(datingId, iso)
         }}
-      />
+        onClose={() => setDatingId(null)}
+        input={inputRef}
+      >
+        <Input
+          ref={inputRef}
+          value={value}
+          placeholder="输入任务，回车添加"
+          aria-label="快速添加任务"
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (isSubmitEnter(e)) {
+              e.preventDefault()
+              submit()
+            }
+          }}
+        />
+      </DatePrompt>
       <Button
         type="button"
         variant="ghost"

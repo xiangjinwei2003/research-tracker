@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type RefObject } from "react";
 import { ExternalLink, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { boardGroup, groupPatch, type BoardGroup } from "@/lib/board";
@@ -109,6 +109,11 @@ function CreateTask({
   const [group, setGroup] = useState<BoardGroup>(initialGroup);
   const [endDate, setEndDate] = useState("");
   const [notes, setNotes] = useState("");
+  const titleRef = useRef<HTMLInputElement>(null);
+  const [dateOpen, setDateOpen] = useState(false);
+  // 新建任务默认要设截止日期：还没有日期时，标题里的第一次回车先弹出月历，
+  // 选好后焦点回到标题，再回车创建；关掉月历不选，再回车就不带日期创建。
+  const [dateAsked, setDateAsked] = useState(false);
 
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
@@ -135,14 +140,24 @@ function CreateTask({
     >
       <form onSubmit={submit} className="space-y-4">
         <Input
+          ref={titleRef}
           autoFocus
           aria-label="任务标题"
           className="h-9 text-base font-medium"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
             // 输入法组字时的回车不提交。
-            if (e.key === "Enter" && !isSubmitEnter(e)) e.preventDefault();
+            if (!isSubmitEnter(e)) {
+              e.preventDefault();
+              return;
+            }
+            if (title.trim() && !endDate && !dateAsked) {
+              e.preventDefault();
+              setDateAsked(true);
+              setDateOpen(true);
+            }
           }}
           placeholder="下一步要完成什么？"
         />
@@ -154,6 +169,11 @@ function CreateTask({
           onGroupChange={setGroup}
           endDate={endDate}
           onEndDateChange={setEndDate}
+          dateControl={{
+            open: dateOpen,
+            onOpenChange: setDateOpen,
+            returnFocus: titleRef,
+          }}
           notes={notes}
           onNotesChange={setNotes}
         />
@@ -256,6 +276,7 @@ function TaskFields({
   onGroupChange,
   endDate,
   onEndDateChange,
+  dateControl,
   notes,
   onNotesChange,
 }: {
@@ -266,6 +287,12 @@ function TaskFields({
   onGroupChange: (g: BoardGroup) => void;
   endDate: string;
   onEndDateChange: (d: string) => void;
+  /** 新建时由标题的回车打开月历，关闭后焦点回到标题。编辑时不传。 */
+  dateControl?: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    returnFocus: RefObject<HTMLInputElement | null>;
+  };
   notes: string;
   onNotesChange: (n: string) => void;
 }) {
@@ -312,7 +339,12 @@ function TaskFields({
         </div>
         <div>
           <Label htmlFor="task-date">截止日期</Label>
-          <DateField id="task-date" value={endDate} onChange={onEndDateChange} />
+          <DateField
+            id="task-date"
+            value={endDate}
+            onChange={onEndDateChange}
+            {...dateControl}
+          />
         </div>
       </div>
       <div>

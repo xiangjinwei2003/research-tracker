@@ -61,15 +61,17 @@ test('草稿：子条目按相对缩进排列，每级两个空格，不加列�
   assert.equal(outlineText([]), '')
 })
 
-test('写提示词的输入：用户的要求与风格参照在前，有什么材料写什么，最后是用户的话', () => {
+test('写提示词的输入：三条要求与风格参照在前，有什么材料写什么，最后是用户的话', () => {
   const full = buildPromptInput({
     words: '  把实验记录整理成表  ',
     projectTitle: 'proj-a',
     todoTitle: '写方法部分',
     todoDue: '2026-11-30',
   })
-  assert.match(full, /不限制 Claude 的发挥/)
-  assert.match(full, /不涉及具体细节/)
+  assert.match(full, /交代完整的任务，把执行空间留给 Claude/)
+  assert.match(full, /讲清楚为什么做/)
+  assert.match(full, /明确交付标准/)
+  assert.match(full, /找不到时不要编，在提示词最后让 Claude 动手前先向我确认/)
   for (const example of PROMPT_STYLE_EXAMPLES) assert.ok(full.includes(`- ${example}`))
   assert.match(full, /项目：proj-a\n任务：写方法部分（截止 11月30日）/)
   assert.ok(full.endsWith('我的话：\n把实验记录整理成表'))

@@ -11,7 +11,7 @@ import { isSubmitEnter } from "@/lib/keyboard";
 import { completeTodo } from "@/lib/todoActions";
 import { cn } from "@/lib/cn";
 import { Checkbox } from "./Checkbox";
-import { DateButton } from "./DatePicker";
+import { DateButton, DatePrompt } from "./DatePicker";
 import { ProgressPie } from "./ProgressPie";
 import { PromptMenuItem } from "./PromptMenuItem";
 import { TodoPromptDialog } from "./TodoPromptDialog";
@@ -77,6 +77,10 @@ export const ProjectRow = memo(function ProjectRow({
   // <input>, whose blur would otherwise fire commitDraft again from the stale
   // `draft` closure. Reset each time the quick-add input is (re)opened.
   const committedRef = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  /** 刚用快速添加建好、正在选截止日期的任务。ref 供失焦时同步判断。 */
+  const [datingId, setDatingId] = useState<string | null>(null);
+  const datingRef = useRef<string | null>(null);
 
   const openAdd = () => {
     committedRef.current = false;
@@ -98,10 +102,23 @@ export const ProjectRow = memo(function ProjectRow({
     return addTodo(project.id, { title });
   };
 
-  /** 回车：创建任务后清空输入框并保持打开，便于连续录入。 */
+  /**
+   * 回车：创建任务后清空输入框并保持打开，便于连续录入。
+   * 新任务默认要设截止日期，建好后立刻弹出月历；选完或按 Esc 回到输入框。
+   */
   const commitAndContinue = () => {
-    if (!commitDraft()) return;
+    const id = commitDraft();
+    if (!id) return;
     committedRef.current = false;
+    datingRef.current = id;
+    setDatingId(id);
+  };
+
+  /** 月历关闭。left：用户点了别处，和输入框失焦一样收起快速添加。 */
+  const closeDating = (left: boolean) => {
+    datingRef.current = null;
+    setDatingId(null);
+    if (left) setAdding(false);
   };
 
   const t = today();
@@ -301,27 +318,42 @@ export const ProjectRow = memo(function ProjectRow({
 
             <div className="relative mt-0.5">
               {adding ? (
-                <input
-                  autoFocus
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (isSubmitEnter(e)) {
-                      commitAndContinue();
-                    } else if (e.key === "Escape") {
-                      committedRef.current = true; // discard: block a racing blur-commit
-                      setDraft("");
+                <DatePrompt
+                  open={datingId !== null}
+                  onPick={(iso) => {
+                    const id = datingRef.current;
+                    if (id) updateTodo(project.id, id, { endDate: iso });
+                  }}
+                  onClose={closeDating}
+                  input={inputRef}
+                >
+                  <input
+                    ref={inputRef}
+                    autoFocus
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (isSubmitEnter(e)) {
+                        // 这次回车到此为止：月历打开后焦点落在日期上，同一次按键不能再点中它。
+                        e.preventDefault();
+                        commitAndContinue();
+                      } else if (e.key === "Escape") {
+                        committedRef.current = true; // discard: block a racing blur-commit
+                        setDraft("");
+                        setAdding(false);
+                      }
+                    }}
+                    onBlur={() => {
+                      // 焦点移进了新任务的月历，快速添加保持打开。
+                      if (datingRef.current) return;
+                      commitDraft();
                       setAdding(false);
-                    }
-                  }}
-                  onBlur={() => {
-                    commitDraft();
-                    setAdding(false);
-                  }}
-                  placeholder="任务标题，回车添加，Esc 结束"
-                  aria-label={`为「${title}」添加任务`}
-                  className="h-8 w-full rounded-md bg-muted px-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                />
+                    }}
+                    placeholder="任务标题，回车添加，Esc 结束"
+                    aria-label={`为「${title}」添加任务`}
+                    className="h-8 w-full rounded-md bg-muted px-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                </DatePrompt>
               ) : (
                 <button
                   type="button"
