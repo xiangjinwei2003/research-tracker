@@ -1,4 +1,4 @@
-/** True when Enter should commit, not confirm an IME candidate. */
+/** 按 Enter 应当提交，而不是确认输入法（IME）候选词时返回 true。 */
 export function isSubmitEnter(e: {
   key: string
   keyCode?: number

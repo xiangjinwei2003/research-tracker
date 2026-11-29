@@ -9,7 +9,7 @@ interface Props {
   title: string
   description?: string
   children: ReactNode
-  /** Max width. Defaults to 2xl. */
+  /** 最大宽度，默认 2xl。 */
   size?: 'md' | 'lg' | '2xl' | 'xl'
 }
 

@@ -2,29 +2,24 @@ import { addDays, format } from 'date-fns'
 import { parse, weekStart } from '@/shared/lib/date'
 import type { FocusSession, Project } from '@/data/types'
 
-/**
- * Aggregation layer for 专注 data. Everything here is a pure function over the
- * persisted session list — the views only lay the numbers out. Keeping the
- * arithmetic here is what makes the KPI definitions (esp. 日均) auditable in one
- * place instead of drifting between components.
- */
+/** 专注数据的聚合层。这里的所有函数都是基于已持久化的专注列表的纯函数，视图只负责排版数字。把计算集中在这里，使 KPI 的定义（尤其是日均）可以在一处审查，不会在各组件之间出现偏差。 */
 
-/** Wall-clock day key (yyyy-MM-dd) of an epoch-ms timestamp. */
+/** 时间戳（毫秒）对应的本地日期键（yyyy-MM-dd）。 */
 export function dayKey(ms: number): string {
   return format(new Date(ms), 'yyyy-MM-dd')
 }
 
-/** Recorded length of one session, floored at 1 minute so it never renders as 0. */
+/** 一次专注的记录时长，下限为 1 分钟，使其不会显示为 0。 */
 export function sessionMinutes(s: FocusSession): number {
   return Math.max(1, Math.round((s.endedAt - s.startedAt) / 60_000))
 }
 
 export interface ResolvedSession {
   session: FocusSession
-  /** Live project title when it still exists, else the snapshot; 自由专注 when unbound. */
+  /** 项目仍存在时用当前项目标题，否则用快照；未绑定时为自由专注。 */
   projectTitle: string
   color?: string
-  /** Display label: the task, else the project, else 自由专注. */
+  /** 显示标签：优先任务，其次项目，再次为自由专注。 */
   label: string
   minutes: number
 }
@@ -67,11 +62,7 @@ export interface DayTotal {
   segments: DaySegment[]
 }
 
-/**
- * One entry per calendar day in [start, end), totalled from `resolved`.
- * `order` lists every group key in `resolved`, most-first; segments follow it
- * so a project keeps the same position in every day's stacked bar.
- */
+/** 区间 [start, end) 内每个日历日一条记录，由 `resolved` 汇总得到。`order` 按总量从大到小列出 `resolved` 中的所有分组键；分段按它排列，使同一项目在每天的堆叠柱中位置一致。 */
 export function dayTotals(
   resolved: ResolvedSession[],
   start: Date,
@@ -118,7 +109,7 @@ export interface ProjectShare {
   tasks: TaskShare[]
 }
 
-/** Minutes per project over `resolved`, biggest first (自由专注 as its own row). */
+/** `resolved` 中每个项目的分钟数，从大到小（自由专注单独成行）。 */
 export function projectShare(resolved: ResolvedSession[]): ProjectShare[] {
   const map = new Map<string, ProjectShare>()
   const taskMaps = new Map<string, Map<string, TaskShare>>()
@@ -173,11 +164,7 @@ export function hourProfile(resolved: ResolvedSession[]): number[] {
   return hours.map((m) => Math.round(m))
 }
 
-/**
- * Consecutive days (over ALL history) with at least one session. `current` runs
- * back from today — or yesterday, so a streak isn't declared broken before the
- * day is over — and `longest` is the best run ever recorded.
- */
+/** 连续有至少一次专注的天数（统计全部历史）。`current` 从今天往前数，若今天还没有记录则从昨天往前数，使当天结束前不会判定为中断；`longest` 是历史上最长的连续天数。 */
 export function streakDays(
   sessions: FocusSession[],
   now: Date,
@@ -208,18 +195,18 @@ export interface HeatDay {
   date: Date
   iso: string
   minutes: number
-  /** Later than now — rendered as a hole so the grid doesn't promise empty days. */
+  /** 晚于当前时间：渲染为空缺，使网格不暗示这些日期没有记录。 */
   future: boolean
 }
 
 export interface HeatWeek {
   monday: Date
-  /** Non-empty on the first column of each month, e.g. 7月. */
+  /** 每个月的第一列非空，例如 7月。 */
   monthLabel: string
   days: HeatDay[]
 }
 
-/** Trailing `weeks` Monday-aligned columns of per-day minutes, oldest first. */
+/** 最近 `weeks` 列，每列从周一开始，内容为每天的分钟数，最早的在前。 */
 export function heatmapWeeks(sessions: FocusSession[], weeks: number, now: Date): HeatWeek[] {
   const start = addDays(weekStart(now), -7 * (weeks - 1))
   const byIso = new Map<string, number>()
@@ -245,13 +232,13 @@ export function heatmapWeeks(sessions: FocusSession[], weeks: number, now: Date)
 }
 
 export interface PeriodStats {
-  /** Sessions inside the period, earliest first. */
+  /** 周期内的专注记录，最早的在前。 */
   resolved: ResolvedSession[]
-  /** Every calendar day of the period, including empty ones (drives the bars). */
+  /** 周期内的每个日历日，包括没有记录的日期（用于绘制柱状图）。 */
   days: DayTotal[]
   minutes: number
   count: number
-  /** Minutes in [prevStart, prevEnd) — the 环比 baseline (同期 while the period is in progress). */
+  /** [prevStart, prevEnd) 内的分钟数，作为环比基线（周期进行中时为同期）。 */
   prevMinutes: number
   best: DayTotal | null
   share: ProjectShare[]
@@ -261,10 +248,7 @@ export interface PeriodStats {
   elapsedDays: number
 }
 
-/**
- * Everything the stats views need for one period, in one pass. `prevStart` /
- * `prevEnd` describe the comparison period (previous week or month).
- */
+/** 一个周期内统计视图需要的全部数据，一次计算得出。`prevStart` / `prevEnd` 表示用于对比的上一个周期（上一周或上一月）。 */
 export function buildPeriodStats(args: {
   sessions: FocusSession[]
   projectById: Map<string, Project>

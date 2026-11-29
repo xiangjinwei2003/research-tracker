@@ -3,14 +3,14 @@ import { toast as sonnerToast } from 'sonner'
 export interface ToastOptions {
   message: string
   action?: { label: string; onClick: () => void }
-  /** Auto-dismiss in ms; default 6000. */
+  /** 自动关闭的时间，单位为毫秒，默认 6000。 */
   durationMs?: number
 }
 
 /**
- * App-wide toast, backed by Sonner. Same call shape the app already uses:
+ * 应用全局的提示，基于 Sonner。调用形式与应用此前使用的一致：
  *   toast({ message, action: { label, onClick } })
- * The <Toaster /> is mounted once in App.tsx (from ui/sonner).
+ * <Toaster /> 在 App.tsx 中挂载一次（来自 ui/sonner）。
  */
 export function toast({ message, action, durationMs }: ToastOptions) {
   return sonnerToast(message, {

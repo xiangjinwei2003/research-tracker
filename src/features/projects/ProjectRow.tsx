@@ -34,9 +34,9 @@ export interface ProjectDragHandlers {
 
 interface Props {
   project: Project
-  /** When true, todos can be dragged into the task list above. */
+  /** 为 true 时，任务可以拖入上方的任务列表。 */
   draggableTodos?: boolean
-  /** Archived list: quieter text, no expand. */
+  /** 已归档列表：文字更淡，不可展开。 */
   dimmed?: boolean
   /** 提供时整行可拖动排序。 */
   drag?: ProjectDragHandlers
@@ -67,9 +67,9 @@ export const ProjectRow = memo(function ProjectRow({
   /** 正在为哪个任务生成提示词。 */
   const [promptTodoId, setPromptTodoId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
-  // Guards against a double insert: pressing Enter commits and then unmounts the
-  // <input>, whose blur would otherwise fire commitDraft again from the stale
-  // `draft` closure. Reset each time the quick-add input is (re)opened.
+  // 防止重复插入：按 Enter 提交后输入框随即卸载，它的 blur
+  // 会基于过期的 `draft` 闭包再次触发 commitDraft。
+  // 每次（重新）打开快速添加输入框时重置。
   const committedRef = useRef(false)
   const inputRef = useRef<HTMLInputElement>(null)
   /** 刚用快速添加建好、正在选截止日期的任务。ref 供失焦时同步判断。 */
@@ -81,16 +81,13 @@ export const ProjectRow = memo(function ProjectRow({
     setAdding(true)
   }
 
-  /**
-   * Create the drafted todo (no due date; set it from the row's date button). Returns
-   * the new todo's id, or null when the draft was blank or already committed.
-   */
+  /** 创建草稿中的任务（没有截止日期，可通过该行的日期按钮设置）。返回新任务的 id；草稿为空或已提交过时返回 null。 */
   const commitDraft = (): string | null => {
     if (committedRef.current) return null
     const title = draft.trim()
     setDraft('')
-    // Latch only when a real todo is actually inserted: a blank Enter must not
-    // stick the guard, or the next real title would be silently dropped.
+    // 只在确实插入了任务时才加锁：空内容按 Enter 不能锁住，
+    // 否则下一个真实标题会被静默丢弃。
     if (!title) return null
     committedRef.current = true
     return addTodo(project.id, { title })
@@ -270,7 +267,7 @@ export const ProjectRow = memo(function ProjectRow({
                         e.preventDefault()
                         commitAndContinue()
                       } else if (e.key === 'Escape') {
-                        committedRef.current = true // discard: block a racing blur-commit
+                        committedRef.current = true // 放弃：阻止与之竞争的 blur 提交
                         setDraft('')
                         setAdding(false)
                       }

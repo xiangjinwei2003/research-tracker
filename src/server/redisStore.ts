@@ -1,11 +1,7 @@
 import { Redis } from '@upstash/redis'
 import type { CalendarStore } from './calendarApi.js'
 
-/**
- * Upstash Redis implementation of CalendarStore. Key `cal:<id>`, value
- * `<64 hex hash>\n<json>`. put and remove are Lua scripts so the ownership
- * check and the write are one atomic command each; read is one GETEX.
- */
+/** CalendarStore 的 Upstash Redis 实现。键为 `cal:<id>`，值为 `<64 位十六进制哈希>\n<json>`。put 和 remove 是 Lua 脚本，使所有权检查和写入各是一条原子命令；读取是一条 GETEX。 */
 
 const PUT_SCRIPT = `
 local cur = redis.call('GET', KEYS[1])
@@ -25,7 +21,7 @@ return 1
 const keyOf = (id: string) => `cal:${id}`
 
 export function createRedisStore(url: string, token: string): CalendarStore {
-  // Values are opaque strings; without this the client would JSON-parse them.
+  // 值是不透明的字符串；没有这项设置时，客户端会对它们做 JSON 解析。
   const redis = new Redis({ url, token, automaticDeserialization: false })
   return {
     async put(id, hash, value, ttlSec) {

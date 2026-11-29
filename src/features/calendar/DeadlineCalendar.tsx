@@ -27,21 +27,15 @@ import { CalendarSubscribeDialog } from './CalendarSubscribeDialog'
 /** 美式排法：周日是一周的第一列（与 Apple Calendar 默认一致）。 */
 const WEEKDAY_CN = ['日', '一', '二', '三', '四', '五', '六'] as const
 
-/** Sunday-start week — local to this calendar view; 回顾页的周统计仍按周一起算。 */
+/** 以周日为起点的一周，仅用于本日历视图；回顾页的周统计仍按周一起算。 */
 const weekStartSun = (d: Date) => startOfWeek(d, { weekStartsOn: 0 })
 
 type EventItem = { project: Project; todoId: string; title: string; done: boolean }
 
-/** What's mid-drag: enough to write the new date back on drop. */
+/** 拖动中的状态：包含放下时写回新日期所需的信息。 */
 type DragPayload = { projectId: string; todoId: string; title: string; fromKey: string }
 
-/**
- * Apple-Calendar-style month view that fills the viewport: a weekday header row,
- * then week rows stretching evenly to the bottom. Every day cell lists what's due
- * that day (todos, dotted by project colour). Past
- * days are dimmed; today's number gets the filled circle. The month label opens
- * a react-day-picker popover to jump anywhere.
- */
+/** 仿 苹果日历的月视图，铺满视口：一行星期标题，下面是均分到底部的周行。每个日期格列出当天到期的内容（任务，圆点颜色为项目颜色）。过去的日期变暗，今天的数字显示实心圆。月份标签打开 react-day-picker 弹层，可跳转到任意月份。 */
 export function DeadlineCalendar() {
   const projects = useActiveProjects()
   const updateTodo = useStore((s) => s.updateTodo)
@@ -51,7 +45,7 @@ export function DeadlineCalendar() {
   const openTodo = useUi((s) => s.openTodo)
   const todayIso = today()
 
-  // Drag-to-reschedule: chip being dragged + the day cell currently hovered.
+  // 拖动改期：正在拖动的卡片，以及当前悬停的日期格。
   const dragRef = useRef<DragPayload | null>(null)
   const [dragOverKey, setDragOverKey] = useState<string | null>(null)
 
@@ -87,7 +81,7 @@ export function DeadlineCalendar() {
     return map
   }, [projects])
 
-  // Days that carry a marker dot in the jump-to mini calendar.
+  // 在跳转用的迷你日历中带标记圆点的日期。
   const todoDates = useMemo(() => {
     const dates: Date[] = []
     for (const key of byDay.keys()) {
@@ -97,20 +91,20 @@ export function DeadlineCalendar() {
     return dates
   }, [byDay])
 
-  // Month grid: whole weeks (Sunday-start) covering the anchored month.
+  // 月份网格：覆盖所选月份的整周（以周日为起点）。
   const monthStart = startOfMonth(anchor)
   const gridStart = weekStartSun(monthStart)
   const weekCount =
     differenceInCalendarWeeks(weekStartSun(endOfMonth(anchor)), gridStart, { weekStartsOn: 0 }) + 1
-  // Depend on the timestamp, not the Date object: `weekStartSun` returns a fresh
-  // instance every render, so an identity dep would rebuild the grid each time.
+  // 依赖时间戳而不是 Date 对象：`weekStartSun` 每次渲染都返回新实例，
+  // 以对象引用作依赖会使网格每次都重建。
   const gridStartMs = gridStart.getTime()
   const days = useMemo(
     () => Array.from({ length: weekCount * 7 }, (_, i) => addDays(gridStartMs, i)),
     [gridStartMs, weekCount],
   )
 
-  // This month's totals for the header line.
+  // 标题行显示的本月合计。
   const todoCount = useMemo(() => {
     let n = 0
     for (const d of days) {
@@ -226,7 +220,7 @@ export function DeadlineCalendar() {
       </div>
 
       <div className="flex flex-1 flex-col">
-        {/* Weekday header — right-aligned over the date numbers, Apple style. */}
+        {/* 星期标题，右对齐于日期数字上方，与 苹果日历一致。 */}
         <div className="cal-grid shrink-0">
           {WEEKDAY_CN.map((w) => (
             <div key={w} className="px-2 pb-2 text-right text-xs text-muted-foreground">
@@ -235,7 +229,7 @@ export function DeadlineCalendar() {
           ))}
         </div>
 
-        {/* Week rows stretch evenly to fill the remaining height. */}
+        {/* 周行均分，填满剩余高度。 */}
         <div
           className="cal-grid flex-1"
           style={{ gridTemplateRows: `repeat(${weekCount}, minmax(4.5rem, 1fr))` }}
@@ -257,7 +251,7 @@ export function DeadlineCalendar() {
                   if (dragOverKey !== key) setDragOverKey(key)
                 }}
                 onDragLeave={(e) => {
-                  // Ignore leaves that are just moving onto a child chip.
+                  // 忽略仅仅是移入子卡片时触发的离开事件。
                   if (!e.currentTarget.contains(e.relatedTarget as Node)) {
                     setDragOverKey((k) => (k === key ? null : k))
                   }
@@ -332,7 +326,7 @@ export function DeadlineCalendar() {
   )
 }
 
-/** Mini month-picker day cell + a dot when the day carries todos. */
+/** 迷你月份选择器的日期格，当天有任务时带一个圆点。 */
 function DayWithDot(props: ComponentProps<typeof CalendarDayButton>) {
   const m = props.modifiers as Record<string, boolean | undefined>
   return (

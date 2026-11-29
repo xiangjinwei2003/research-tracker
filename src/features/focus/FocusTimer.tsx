@@ -14,8 +14,7 @@ import {
   setReminderEnabled,
 } from '@/platform/reminder'
 
-/** Ring geometry — a single instance app-wide, so fixed size/viewBox are safe
-    (pure strokeDashoffset animation, no cross-element references). */
+/** 圆环的几何参数。整个应用只有一个实例，所以固定的尺寸和 viewBox 是安全的（只有 strokeDashoffset 动画，没有跨元素引用）。 */
 const RING_SIZE = 28
 const RING_R = 10.5
 const RING_C = 2 * Math.PI * RING_R
@@ -43,7 +42,7 @@ export function FocusTimer() {
   const [remindOn, setRemindOn] = useState(reminderEnabled)
   const [manualDate, setManualDate] = useState<string | null>(null)
 
-  /** Start from a real click: unlock audio now so the chime isn't blocked later. */
+  /** 在真实的点击中启动：此时解锁音频，避免之后的提示音被拦截。 */
   const begin = (plannedMin: number) => {
     if (remindOn) {
       primeChime()
@@ -74,8 +73,8 @@ export function FocusTimer() {
     })
   }
 
-  // `now` may lag up to one interval right after a start; the clamps below make
-  // that invisible (a fresh countdown legitimately shows its full duration).
+  // 刚开始计时时，`now` 最多可能落后一个间隔；下面的限幅会消除这个差异
+  // （新开始的倒计时应显示完整时长）。
   useEffect(() => {
     if (!activeTimer) return
     const tick = () => setNow(Date.now())
@@ -185,8 +184,7 @@ export function FocusTimer() {
             strokeWidth={3}
             className="stroke-input"
           />
-          {/* The arc IS the time left: full at start, unwinding toward 12
-              o'clock as it burns. Offset animates so ticks glide, not jump. */}
+          {/* 圆弧表示剩余时间：开始时是整圆，随着时间流逝向 12 点方向缩短。偏移量带动画，使每次更新平滑过渡而不是跳变。 */}
           <circle
             cx={RING_SIZE / 2}
             cy={RING_SIZE / 2}

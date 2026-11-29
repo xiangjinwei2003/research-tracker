@@ -21,7 +21,7 @@ function snap(...todos: CalendarTodo[]): CalendarSnapshot {
   return { v: 1, todos }
 }
 
-/** Undo RFC 5545 folding so assertions can look at logical lines. */
+/** 还原 RFC 5545 的折行，使断言可以按逻辑行比较。 */
 function unfold(ics: string): string[] {
   return ics.replace(/\r\n /g, '').split('\r\n')
 }
@@ -59,7 +59,7 @@ test('foldLine counts UTF-8 bytes and never splits a Chinese character', () => {
     assert.ok(byteLen(l) <= 75, `line is ${byteLen(l)} bytes`)
     assert.equal(l.includes('�'), false)
   }
-  // First line: 8 ASCII bytes + 22 characters × 3 bytes = 74; a 23rd would be 77.
+  // 第一行：8 个 ASCII 字节 + 22 个字符 × 3 字节 = 74，再加第 23 个字符会达到 77。
   assert.equal(byteLen(folded[0]), 74)
   assert.equal(folded.map((l, i) => (i ? l.slice(1) : l)).join(''), line)
 })

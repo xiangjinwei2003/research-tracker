@@ -9,7 +9,7 @@ import {
 } from './calendarApi'
 import type { CalendarSnapshot } from '../data/calendarSnapshot'
 
-/** Same value layout and ownership rules as the Redis store: `<hash>\n<json>`. */
+/** 值的布局和所有权规则与 Redis 存储相同：`<hash>\n<json>`。 */
 class MemoryStore implements CalendarStore {
   data = new Map<string, string>()
   ttl = new Map<string, number>()
@@ -114,7 +114,7 @@ test('PUT with a different key after registration returns 401', async () => {
     NOW,
   )
   assert.equal(r.status, 401)
-  // The original snapshot is untouched.
+  // 原始快照未被修改。
   const ics = await (await handleCalendarRequest(get(), env, NOW)).text()
   assert.ok(ics.includes('BEGIN:VEVENT'))
 })

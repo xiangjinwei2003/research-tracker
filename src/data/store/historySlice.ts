@@ -18,7 +18,7 @@ export const createHistorySlice: SliceCreator<HistorySlice> = (set, get) => ({
     }
     const entry = makeUndo({ kind: 'replace-state', prev }, '已替换全部数据')
     unlockPersistWrites()
-    // A running countdown survives an import. It is not part of AppState.
+    // 进行中的倒计时在导入后保留，它不属于 AppState。
     set((s) => ({
       projects: next.projects,
       sessions: next.sessions,
@@ -57,9 +57,9 @@ export const createHistorySlice: SliceCreator<HistorySlice> = (set, get) => ({
 
   undo: (token) => {
     const stack = get().undoStack
-    // Distinguish "no token" (Cmd+Z → newest) from an empty-string token
-    // (a no-op returned when nothing was removed) so undo('') never reverts
-    // the newest action by accident.
+    // 区分「没有 token」（Cmd+Z，撤销最新的操作）和空字符串 token
+    // （没有删除任何内容时返回的无操作 token），避免 undo('')
+    // 误撤销最新的操作。
     const entry = token !== undefined ? stack.find((e) => e.token === token) : stack[0]
     if (!entry) return null
     set((s) => {

@@ -11,7 +11,7 @@ interface Props {
   date: Date
   iso: string
   todayIso: string
-  /** That day's sessions, earliest first. */
+  /** 当天的专注记录，最早的在前。 */
   rows: ResolvedSession[]
   onRemove: (r: ResolvedSession) => void
   /** 补记这一天的专注；未来的日子不显示入口。 */

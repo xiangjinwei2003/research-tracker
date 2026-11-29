@@ -1,17 +1,14 @@
 import type { CalendarSnapshot } from './calendarSnapshot'
 
 /**
- * RFC 5545 calendar for the Apple Calendar subscription. Pure: the Vercel
- * function and the tests call the same code. Type imports only (see
- * calendarSnapshot.ts for why).
+ * 用于 苹果日历订阅的 RFC 5545 日历。纯函数：Vercel 函数与测试调用同一份代码。只导入类型（原因见 calendarSnapshot.ts）。
  *
- * Every todo with a due date that is not done becomes an all day event.
- * Done todos and todos without a due date are left out.
+ * 每个有截止日期且未完成的任务生成一个全天事件。已完成的任务和没有截止日期的任务不输出。
  */
 
 export const CALENDAR_NAME = 'Research Tracker'
 
-/** Escape a TEXT value (RFC 5545 §3.3.11). Backslash first. */
+/** 转义 TEXT 值（RFC 5545 §3.3.11），先处理反斜杠。 */
 export function escapeText(s: string): string {
   return s
     .replace(/\\/g, '\\\\')
@@ -27,11 +24,7 @@ function utf8Len(cp: number): number {
   return 4
 }
 
-/**
- * Fold a content line at 75 octets (RFC 5545 §3.1). Continuation lines start
- * with one space, which counts toward their 75. A multi byte UTF-8 character
- * is never split.
- */
+/** 按 75 个八位字节折行（RFC 5545 §3.1）。续行以一个空格开头，该空格计入这 75 个字节。多字节 UTF-8 字符不会被拆开。 */
 export function foldLine(line: string): string {
   const out: string[] = []
   let cur = ''
@@ -50,7 +43,7 @@ export function foldLine(line: string): string {
   return out.join('\r\n')
 }
 
-/** 'YYYY-MM-DD' → 'YYYYMMDD', or null when not a real calendar date. */
+/** 'YYYY-MM-DD' 转为 'YYYYMMDD'，不是真实日历日期时返回 null。 */
 export function icsDate(iso: string): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
   if (!m) return null
@@ -60,7 +53,7 @@ export function icsDate(iso: string): string | null {
   return `${m[1]}${m[2]}${m[3]}`
 }
 
-/** The day after a 'YYYYMMDD' date, same format. All day DTEND is exclusive. */
+/** 'YYYYMMDD' 日期的后一天，格式相同。全天事件的 DTEND 为不含当天的结束日。 */
 function nextDay(ymd: string): string {
   const dt = new Date(
     Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(4, 6)) - 1, Number(ymd.slice(6, 8)) + 1),
@@ -76,7 +69,7 @@ function icsStamp(d: Date): string {
     .replace(/\.\d{3}/, '')
 }
 
-/** Stable per todo, so moving a due date updates the same event. */
+/** 每个任务对应固定的值，修改截止日期时更新的是同一个事件。 */
 export function eventUid(projectId: string, todoId: string): string {
   return `${projectId}.${todoId}@research-tracker`
 }

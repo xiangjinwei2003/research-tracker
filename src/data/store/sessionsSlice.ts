@@ -8,7 +8,7 @@ export const createSessionsSlice: SliceCreator<SessionsSlice> = (set, get) => ({
   activeTimer: null,
 
   startTimer: ({ plannedMin, projectId, todoId }) => {
-    // Record (or discard, if <1min) whatever countdown is already running.
+    // 记录当前正在运行的倒计时；不足 1 分钟则丢弃。
     get().completeTimer({ early: true })
     const project = projectId ? get().projects.find((p) => p.id === projectId) : undefined
     const todo = todoId ? project?.todos.find((t) => t.id === todoId) : undefined
@@ -18,7 +18,7 @@ export const createSessionsSlice: SliceCreator<SessionsSlice> = (set, get) => ({
         plannedMin,
         projectId,
         todoId,
-        // Snapshots keep 回顾 meaningful even after the project/todo is gone.
+        // 快照使回顾在项目或任务被删除后仍有意义。
         projectTitle: project?.title,
         todoTitle: todo?.title,
         color: project?.color,
@@ -34,7 +34,7 @@ export const createSessionsSlice: SliceCreator<SessionsSlice> = (set, get) => ({
       return null
     }
     const plannedEnd = at.startedAt + at.plannedMin * 60_000
-    // An `early` stop at/after the planned end still counts as completed.
+    // 在计划结束时刻或之后触发的 `early` 停止仍记为已完成。
     const early = !!opts?.early && Date.now() < plannedEnd
     const endedAt = early ? Date.now() : plannedEnd
     if (endedAt - at.startedAt < 60_000) {

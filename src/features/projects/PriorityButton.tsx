@@ -12,7 +12,7 @@ interface Props {
 
 /** 优先级小标签，点击依次切换高、普通、低；圆点与首页分组一致。 */
 export function PriorityButton({ priority, pending, onChange, className }: Props) {
-  // Fall back defensively so an unexpected value never crashes the chip.
+  // 为意外的取值提供回退，使其不会导致标签组件崩溃。
   const meta = pending
     ? {
         label: '待分配',

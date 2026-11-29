@@ -1,20 +1,17 @@
 import type { Project } from './types'
 
 /**
- * What the browser uploads for the Apple Calendar subscription. Whitelisted
- * fields only: notes, priority and everything else never leave the device.
+ * 浏览器为 苹果日历订阅上传的内容。只包含白名单字段，备注、优先级等其他数据不会离开本机。
  *
- * Imported at runtime by the Vercel function (api/), so this file must not
- * import anything except types: Node ESM there cannot resolve extensionless
- * or `@/` specifiers.
+ * 由 Vercel 函数（api/）在运行时导入，因此本文件只能导入类型：Node ESM 无法解析不带扩展名的路径或 `@/` 路径。
  */
 export interface CalendarTodo {
   id: string
   projectId: string
-  /** Project title. */
+  /** 项目标题。 */
   project: string
   title: string
-  /** YYYY-MM-DD, or '' when the todo has no due date. */
+  /** YYYY-MM-DD，任务没有截止日期时为 ''。 */
   due: string
   done: boolean
 }
@@ -24,12 +21,7 @@ export interface CalendarSnapshot {
   todos: CalendarTodo[]
 }
 
-/**
- * Only what the calendar shows: todos with a due date that are not done, from
- * projects that are not archived (matching the in-app calendar view). Less
- * data stored, and edits that cannot change the calendar leave the snapshot
- * identical, so the client can skip the upload.
- */
+/** 只保留日历会显示的内容：未完成且有截止日期的任务，所属项目未归档（与应用内日历视图一致）。存储的数据更少，并且不影响日历的编辑会使快照保持不变，客户端因此可以跳过上传。 */
 export function buildSnapshot(projects: Project[]): CalendarSnapshot {
   const todos: CalendarTodo[] = []
   for (const p of projects) {
@@ -49,10 +41,7 @@ export function buildSnapshot(projects: Project[]): CalendarSnapshot {
   return { v: 1, todos }
 }
 
-/**
- * Server side validation of an uploaded body. Copies whitelisted fields into
- * fresh objects; any unexpected shape is rejected with a reason.
- */
+/** 服务端对上传内容的校验。把白名单字段复制到新对象中，任何不符合预期的结构都会被拒绝并给出原因。 */
 export function parseSnapshot(
   raw: unknown,
 ): { ok: true; snapshot: CalendarSnapshot } | { ok: false; reason: string } {

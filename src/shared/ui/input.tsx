@@ -1,7 +1,7 @@
 import { forwardRef, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { cn } from '@/shared/lib/cn'
 
-/** shadcn/ui field styling (tokens + focus ring), shared by input-like controls. */
+/** shadcn/ui 的输入框样式（token 和焦点环），由类似输入框的控件共用。 */
 const fieldCls =
   'flex w-full min-w-0 rounded-md border-[0.5px] border-transparent bg-secondary px-2.5 py-1 text-sm outline-none transition-[background-color,box-shadow] hover:bg-input ' +
   'placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground ' +
@@ -31,10 +31,7 @@ export const Textarea = forwardRef<
   )
 })
 
-/**
- * Native <select> kept as a lightweight fallback for the few remaining plain
- * pickers; the primary selects use the Radix `Select` in ui/select.tsx.
- */
+/** 原生 <select>，作为保留的轻量替代，供少数仍在使用的简单选择器使用；主要的选择器使用 ui/select.tsx 中的 Radix `Select`。 */
 export const Select = forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(
   function Select({ className, children, ...rest }, ref) {
     return (

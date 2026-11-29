@@ -11,7 +11,7 @@ export class MemFs implements DataFs {
   log: string[] = []
   /** 接下来这么多次 writeFile 会失败。 */
   failWrites = 0
-  /** 设置后，writeFile 等这个 Promise 完成才返回，用来制造“写入进行中”。 */
+  /** 设置后，writeFile 等这个 Promise 完成才返回，用来制造「写入进行中」。 */
   gate: Promise<void> | null = null
 
   async exists(path: string): Promise<boolean> {

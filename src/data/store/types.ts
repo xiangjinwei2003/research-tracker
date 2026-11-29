@@ -20,12 +20,7 @@ export type UndoKind =
   | { kind: 'replace-state'; prev: AppState }
   | { kind: 'clear-all'; prev: AppState; prevTimer: ActiveTimer | null }
 
-/**
- * A stack entry carries a stable `token` so a specific toast can undo *its own*
- * action, not merely whatever happens to be newest on the stack. (Two deletes
- * within the toast window used to make an older toast's 撤销 revert the newer
- * action.)
- */
+/** 栈中的每个条目带有稳定的 `token`，使某个提示可以撤销它自己对应的操作，而不是栈中碰巧最新的操作。（此前在提示显示期间连续删除两次，较早的提示的撤销会还原较新的操作。） */
 export type UndoEntry = UndoKind & { token: string; label: string }
 
 /** 项目与任务 */
@@ -33,9 +28,9 @@ export interface ProjectsSlice {
   projects: Project[]
   addProject: (p: Omit<Project, 'id' | 'createdAt' | 'updatedAt' | 'archived'>) => string
   updateProject: (id: string, patch: Partial<Omit<Project, 'id' | 'createdAt'>>) => void
-  /** Returns the undo token, or '' if nothing was removed. */
+  /** 返回撤销 token；没有删除任何内容时返回 ''。 */
   removeProject: (id: string) => string
-  /** Returns the undo token, or '' if the archived flag was unchanged. */
+  /** 返回撤销 token；归档标记未变化时返回 ''。 */
   archiveProject: (id: string, archived: boolean) => string
   /**
    * 按 `ids` 重排这些项目，只在它们原先占据的位置之间调换，
@@ -45,7 +40,7 @@ export interface ProjectsSlice {
   toggleProjectTag: (id: string, tag: ProjectTag) => void
   addTodo: (projectId: string, t?: Partial<Todo>) => string
   updateTodo: (todoId: string, patch: Partial<Todo>) => void
-  /** Returns the undo token, or '' if nothing was removed. */
+  /** 返回撤销 token；没有删除任何内容时返回 ''。 */
   removeTodo: (todoId: string) => string
   /** 把任务移到另一个项目，排在末尾；阶段在目标项目里不存在时改用目标项目的当前阶段。 */
   moveTodo: (todoId: string, toProjectId: string) => void
@@ -56,19 +51,13 @@ export interface ProjectsSlice {
 /** 专注计时与专注记录 */
 export interface SessionsSlice {
   sessions: FocusSession[]
-  /** The running countdown, or null. Persisted so a reload keeps it ticking. */
+  /** 正在运行的倒计时，没有时为 null。持久化保存，重新加载后继续计时。 */
   activeTimer: ActiveTimer | null
-  /**
-   * Start a countdown. A timer already running is first recorded exactly like
-   * `completeTimer({ early: true })` — elapsed focus is never silently dropped.
-   */
+  /** 开始倒计时。已有正在运行的计时器时，先按 `completeTimer({ early: true })` 的方式记录，已经专注的时长不会被丢弃。 */
   startTimer: (opts: { plannedMin: number; projectId?: string; todoId?: string }) => void
-  /**
-   * Record the running countdown as a session and clear it. `early` marks a
-   * manual stop before 0; elapsed under 1 minute is discarded (returns null).
-   */
+  /** 把正在运行的倒计时记录为一次专注并清除。`early` 表示在倒计时归零前手动停止；不足 1 分钟的时长被丢弃（返回 null）。 */
   completeTimer: (opts?: { early?: boolean }) => FocusSession | null
-  /** Discard the running countdown without recording anything. */
+  /** 丢弃正在运行的倒计时，不记录任何内容。 */
   cancelTimer: () => void
   /**
    * 补记一段没有经过倒计时的专注。区间由 manualSpan 算出；
@@ -83,7 +72,7 @@ export interface SessionsSlice {
     label?: string
     note?: string
   }) => FocusSession
-  /** Returns the undo token, or '' if the session id wasn't found. */
+  /** 返回撤销 token；找不到该专注记录的 id 时返回 ''。 */
   removeSession: (id: string) => string
 }
 
@@ -135,13 +124,13 @@ export interface AnalysesSlice {
 export interface HistorySlice {
   /** 数据的 Schema 版本。 */
   version: number
-  /** Last 20 reversible actions, newest first. Not persisted. */
+  /** 最近 20 个可撤销的操作，最新的在前。不持久化。 */
   undoStack: UndoEntry[]
-  /** Returns the undo token. */
+  /** 返回撤销 token。 */
   replaceState: (state: AppState) => string
-  /** Empty projects, sessions, and the running timer. Returns the undo token. */
+  /** 清空项目、专注记录和正在运行的计时器。返回撤销 token。 */
   clearAll: () => string
-  /** Undo a specific entry by token, or the newest action when no token is given. */
+  /** 按 token 撤销指定条目；未提供 token 时撤销最新的操作。 */
   undo: (token?: string) => UndoEntry | null
 }
 

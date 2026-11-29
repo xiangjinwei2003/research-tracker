@@ -2,7 +2,7 @@ import type { PersistStorage, StorageValue } from 'zustand/middleware'
 import type { ActiveTimer, AppState } from './types'
 
 /**
- * localStorage key for zustand persist.
+ * zustand persist 使用的 localStorage 键。
  * 2026年11月25日起改用 v2：部署前打开的旧标签页还在运行旧代码，收到新版本写入的
  * storage 事件后会按旧规则迁移并写回，去掉笔记等新字段，两边来回覆盖。换键后旧标签页
  * 只读写 v1，与新代码分开。第一次读取时把 v1 的内容原样复制到 v2，v1 保持不动。
@@ -132,12 +132,7 @@ export interface WebPersistStorage extends PersistStorage<Persisted> {
   flushNow: () => void
 }
 
-/**
- * Coalesce rapid writes. Flush immediately when the tab is hidden or closing.
- * A failed setItem keeps the pending snapshot so a later flush can retry.
- * Unreadable JSON does not count as an empty key: writes stay blocked until
- * unlockPersistWrites (清空 or 导入).
- */
+/** 合并密集的写入。标签页隐藏或关闭时立即写出。setItem 失败时保留待写的快照，以便之后的写出重试。无法解析的 JSON 不视为空键：写入保持阻塞，直到调用 unlockPersistWrites（清空或导入）。 */
 export function createDebouncedLocalStorage(delayMs = defaultDelayMs()): WebPersistStorage {
   const pending = new Map<string, StorageValue<Persisted>>()
   let timer: ReturnType<typeof setTimeout> | null = null

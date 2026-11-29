@@ -2,62 +2,45 @@ import { parseSnapshot, type CalendarSnapshot } from '../data/calendarSnapshot.j
 import { buildIcs } from '../data/ics.js'
 
 /**
- * Request handling for the Apple Calendar subscription, independent of Vercel
- * and of Redis so tests can drive it with `new Request(...)` and an in-memory
- * store. api/calendar/[id].ts wires it to Upstash.
+ * 苹果日历订阅的请求处理，不依赖 Vercel 和 Redis，使测试可以用 `new Request(...)` 和内存存储驱动。api/calendar/[id].ts 把它接到 Upstash。
  *
- *   PUT    /api/calendar/:id       Authorization: Bearer <key>, JSON snapshot
- *                                  → 200 { url } (https URL of the .ics)
+ *   PUT    /api/calendar/:id       Authorization: Bearer <key>，JSON 快照
+ *                                  返回 200 { url }（.ics 的 https URL）
  *   DELETE /api/calendar/:id       Authorization: Bearer <key>
  *   GET    /api/calendar/:id.ics   text/calendar
  *
- * Only the SHA-256 of the write key is stored. The first PUT registers it;
- * afterwards a different key gets 401.
+ * 只保存写入密钥的 SHA-256。第一次 PUT 登记该值，之后使用不同密钥会返回 401。
  *
- * Runtime imports use `.js` specifiers because the Vercel function runs this
- * file as Node ESM.
+ * 运行时导入使用 `.js` 路径，因为 Vercel 函数把本文件作为 Node ESM 运行。
  */
 
-/**
- * One key per id. The stored value is the 64 character SHA-256 hex of the write
- * key, a newline, then the JSON of {@link Stored}. Ownership checks and writes
- * happen inside the store in one round trip (a Lua script on Redis), so each
- * request costs one command.
- */
+/** 每个 id 对应一个键。保存的值依次为：写入密钥的 64 位 SHA-256 十六进制串、一个换行符、{@link Stored} 的 JSON。所有权检查和写入在存储内部一次往返完成（Redis 上是一个 Lua 脚本），因此每个请求只需一条命令。 */
 export interface CalendarStore {
   /**
-   * Write `value` unless a different hash owns the id. Refreshes the expiry.
-   * 'forbidden' = another key registered first.
+   * 该 id 已由另一个哈希登记时不写入；否则写入 `value` 并刷新过期时间。
+   * 'forbidden' 表示另一个密钥先登记了该 id。
    */
   put(id: string, hash: string, value: string, ttlSec: number): Promise<'ok' | 'forbidden'>
-  /** Read the JSON part and slide the expiry forward. Null when absent. */
+  /** 读取 JSON 部分并顺延过期时间。不存在时返回 null。 */
   read(id: string, ttlSec: number): Promise<string | null>
-  /** Delete when `hash` owns the id. */
+  /** `hash` 与登记该 id 时的哈希相同才删除。 */
   remove(id: string, hash: string): Promise<'ok' | 'forbidden' | 'missing'>
 }
 
 export type CalendarEnv =
   | {
       store: CalendarStore
-      /**
-       * Host the subscription URL should use. On Vercel this is the production
-       * domain: other deployment URLs can sit behind Vercel Authentication,
-       * which Apple Calendar cannot pass. Absent = the host of the request.
-       */
+      /** 订阅 URL 应使用的主机。在 Vercel 上是生产域名：其他部署 URL 可能处于 Vercel Authentication 之后，苹果日历无法通过。未提供时使用请求的主机。 */
       publicHost?: string
     }
   | { missing: string[] }
 
 export const MAX_BODY_BYTES = 256 * 1024
 
-/**
- * Data expires 180 days after the last read or write. Apple Calendar polling
- * keeps a live subscription alive; an address nobody polls or writes to any
- * more is dropped without manual cleanup.
- */
+/** 数据在最后一次读写 180 天后过期。苹果日历每次轮询都会顺延过期时间，仍在使用的订阅因此不会过期；不再有轮询或写入的地址到期后自动删除，不需要手动清理。 */
 export const TTL_SECONDS = 180 * 24 * 60 * 60
 
-/** 128 bits or more of base64url. The client generates 43 characters (256 bits). */
+/** 至少 128 位的 base64url。客户端生成 43 个字符（256 位）。 */
 const ID_RE = /^[A-Za-z0-9_-]{22,128}$/
 const KEY_RE = /^[A-Za-z0-9_-]{22,128}$/
 
@@ -87,7 +70,7 @@ function bearer(req: Request): string | null {
   return m && KEY_RE.test(m[1]) ? m[1] : null
 }
 
-/** Reads the body, stopping as soon as it exceeds `limit` bytes. Null = too large. */
+/** 读取请求体，超过 `limit` 字节时立即停止。返回 null 表示过大。 */
 async function readLimited(req: Request, limit: number): Promise<string | null> {
   const declared = Number(req.headers.get('content-length'))
   if (Number.isFinite(declared) && declared > limit) return null
@@ -114,7 +97,7 @@ async function readLimited(req: Request, limit: number): Promise<string | null> 
   return new TextDecoder().decode(all)
 }
 
-/** Last path segment after /api/calendar/. */
+/** /api/calendar/ 之后的最后一段路径。 */
 function segment(req: Request): string {
   const path = new URL(req.url).pathname
   const prefix = '/api/calendar/'
@@ -177,7 +160,7 @@ export async function handleCalendarRequest(
     if (method === 'DELETE') {
       const r = await storage(() => store.remove(id, hash))
       if (r === 'forbidden') return json(401, { error: 'unauthorized' })
-      // 'missing': nothing was stored under this id, so it is already deleted.
+      // 'missing'：该 id 下没有存储任何内容，因此已经是删除状态。
       return new Response(null, { status: 204 })
     }
 

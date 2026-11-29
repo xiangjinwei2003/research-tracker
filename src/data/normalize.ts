@@ -27,7 +27,7 @@ export const SCHEMA_VERSION = 10
 const COLOR_FN = /^(oklch|oklab|lab|lch|rgb|rgba|hsl|hsla|hwb|color)\(/i
 const COLOR_BAD = /url\s*\(|image\s*\(|image-set\s*\(|-moz-binding/i
 
-/** Keep a single concrete color. Drop CSS url() and extra layers. */
+/** 只保留单个具体颜色，丢弃 CSS `url()` 和多层叠加。 */
 export function sanitizeColor(v: unknown, fallback = ''): string {
   if (typeof v !== 'string') return fallback
   const s = v
@@ -149,7 +149,7 @@ export function withDefaultColors(projects: Project[]): Project[] {
   )
 }
 
-/** Rewrite a project only when its color is the old auto slot at that index. */
+/** 仅当项目颜色等于该下标上旧的自动分配色时才改写。 */
 export function respreadAutoColors(projects: Project[]): Project[] {
   const n = LEGACY_PROJECT_COLOR_PRESETS.length
   return projects.map((p, i) =>
@@ -159,7 +159,7 @@ export function respreadAutoColors(projects: Project[]): Project[] {
   )
 }
 
-/** Largest instant `Date` can represent. One millisecond past this makes `format` throw. */
+/** `Date` 能表示的最大时刻。再增加 1 毫秒会使 `format` 抛出异常。 */
 const MAX_DATE_MS = 8_640_000_000_000_000
 
 function clockMs(value: unknown): number {

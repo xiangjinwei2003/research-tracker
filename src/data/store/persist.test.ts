@@ -1,7 +1,4 @@
-/**
- * Persist hydrate through a fresh store module: mock localStorage, import the
- * store, then rehydrate (the store skips hydration at module load).
- */
+/** 通过全新的 store 模块测试持久化恢复：模拟 localStorage，导入 store，再执行恢复（store 在模块加载时跳过恢复）。 */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

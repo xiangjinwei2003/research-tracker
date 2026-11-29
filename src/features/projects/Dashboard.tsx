@@ -16,16 +16,16 @@ function readCollapsed(): boolean {
     if (value === '0') return false
     if (value === '1') return true
   } catch {
-    /* private mode */
+    /* 隐私模式 */
   }
   return true
 }
 
 interface Props {
   showArchived: boolean
-  /** Forwarded to each row so its todos can be dragged into the task list. */
+  /** 传给每一行，使行内的任务可以拖入任务列表。 */
   draggableTodos?: boolean
-  /** Show a fold/unfold toggle for the project list (home only). */
+  /** 显示项目列表的折叠开关（仅首页）。 */
   collapsible?: boolean
 }
 
@@ -47,7 +47,7 @@ export function Dashboard({ showArchived, draggableTodos = false, collapsible = 
     try {
       localStorage.setItem(COLLAPSE_KEY, next ? '1' : '0')
     } catch {
-      /* ignore persistence failures (e.g. private mode) */
+      /* 忽略持久化失败（例如隐私模式） */
     }
   }
 
@@ -69,9 +69,9 @@ export function Dashboard({ showArchived, draggableTodos = false, collapsible = 
   }
 
   const visible = useMemo(
-    // Keep the store's array order (newest created first, or the order set by
-    // dragging): rows hold a fixed position instead of reshuffling as deadlines
-    // shift or todos change.
+    // 保持 store 中数组的顺序（按创建时间从新到旧，或拖动设定的顺序）：
+    // 行的位置固定，不会因为截止日期
+    // 或任务变化而重新排序。
     () => projects.filter((p) => p.archived === showArchived),
     [projects, showArchived],
   )

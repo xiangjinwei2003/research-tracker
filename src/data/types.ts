@@ -1,15 +1,15 @@
-/** A stage ID local to a single project's `stages` array. */
+/** 阶段 ID，只在单个项目的 `stages` 数组内有效。 */
 export type Stage = string
 
 export interface StageDef {
   id: string
   name: string
   shortLabel: string
-  /** Concrete CSS color (hex, rgb, oklch, named). url() is rejected on import. */
+  /** 具体的 CSS 颜色（hex、rgb、oklch、颜色名）。导入时拒绝 `url()`。 */
   color: string
 }
 
-/** The default 9-stage HCI / CSCW pipeline. New projects start with this. */
+/** 默认的 9 个阶段的 HCI / CSCW 流程。新项目以此开始。 */
 export function defaultStages(): StageDef[] {
   return [
     { id: 'literature', name: '文献调研', shortLabel: '文献', color: 'oklch(0.78 0.10 250)' },
@@ -30,26 +30,26 @@ export interface Collaborator {
   id: string
   name: string
   role: CollaboratorRole
-  /** What we're waiting on them for. Empty string = not blocked on them. */
+  /** 正在等待对方提供的内容。空字符串表示没有在等对方。 */
   waitingFor: string
 }
 
-/** Todo importance / priority. Absent on a todo means 'normal'. */
+/** 任务的重要程度（优先级）。任务上没有该字段时视为 'normal'。 */
 export type Priority = 'high' | 'normal' | 'low'
 
-/** Most-important-first; also the cycle order for the priority toggle. */
+/** 按重要程度从高到低排列，也是优先级切换按钮的循环顺序。 */
 export const PRIORITY_ORDER: Priority[] = ['high', 'normal', 'low']
 
 export interface PriorityMeta {
-  /** Full label, e.g. weekly-view group headers. */
+  /** 完整名称，例如周视图的分组标题。 */
   label: string
-  /** Compact label for chips. */
+  /** 用于标签的简短名称。 */
   short: string
-  /** Lower = more important. Used for sorting. */
+  /** 数值越小越重要，用于排序。 */
   rank: number
-  /** Accent text color (dark-only) for counts / labels. */
+  /** 用于数量和标签的强调文字颜色（仅深色主题）。 */
   text: string
-  /** Dot indicator background (dark-only). */
+  /** 圆点指示器的背景色（仅深色主题）。 */
   dot: string
 }
 
@@ -77,11 +77,7 @@ export const PRIORITY_META: Record<Priority, PriorityMeta> = {
   },
 }
 
-/**
- * Priority of a todo. Legacy todos without the field — and any out-of-union
- * value from imported / hand-edited JSON — resolve to 'normal', so the
- * `PRIORITY_META[...]` lookups in sorting and rendering never crash.
- */
+/** 任务的优先级。没有该字段的旧任务，以及导入或手工编辑的 JSON 中超出联合类型的值，都解析为 'normal'，这样排序和渲染中的 `PRIORITY_META[...]` 查找不会出错。 */
 export function todoPriority(t: { priority?: Priority }): Priority {
   return t.priority && t.priority in PRIORITY_META ? t.priority : 'normal'
 }
@@ -89,10 +85,10 @@ export function todoPriority(t: { priority?: Priority }): Priority {
 export interface Todo {
   id: string
   title: string
-  /** Due date — ISO YYYY-MM-DD. */
+  /** 截止日期，ISO 格式 YYYY-MM-DD。 */
   endDate: string
   done: boolean
-  /** Stage ID referencing one of the project's stages. */
+  /** 阶段 ID，引用项目 `stages` 中的某个阶段。 */
   stage: Stage
   /** Importance / priority (drives the 本周 view ordering); absent = 'normal'. */
   priority?: Priority
@@ -107,11 +103,11 @@ export interface Todo {
 }
 
 export interface Venue {
-  /** e.g. CHI / CSCW / JMIR / custom */
+  /** 例如 CHI / CSCW / JMIR / 自定义 */
   name: string
-  /** ISO date string YYYY-MM-DD — submission deadline */
+  /** 投稿截止日期，ISO 日期字符串 YYYY-MM-DD */
   deadline: string
-  /** rebuttal start (optional) */
+  /** 反驳（rebuttal）开始日期（可选） */
   rebuttalAt?: string
 }
 
@@ -140,18 +136,18 @@ export interface Project {
    * 归一化后一定非空（未设置时从 PROJECT_COLOR_PRESETS 自动分配）。
    */
   color: string
-  /** Current main stage; must be an id in `stages`. */
+  /** 当前所在的主阶段，必须是 `stages` 中的某个 id。 */
   stage: Stage
-  /** Ordered list of stages available for this project. Each project has its own pipeline. */
+  /** 该项目可用的阶段列表，有序。每个项目有各自的流程。 */
   stages: StageDef[]
-  /** ISO date string — when the project was started, used for Gantt left edge */
+  /** 项目开始日期，ISO 日期字符串，用作甘特图的左边界 */
   startDate: string
   venue?: Venue
   collaborators: Collaborator[]
   todos: Todo[]
-  /** Free-form notes */
+  /** 自由格式的备注 */
   notes: string
-  /** Hidden from main views (kept for history) */
+  /** 不在主视图显示（保留作历史记录） */
   archived: boolean
   /** 本机项目目录的绝对路径，发送到 Claude Code 时作工作目录。Absent = 未设置。 */
   folder?: string
@@ -159,15 +155,15 @@ export interface Project {
   updatedAt: string
 }
 
-/** One recorded focus session — a countdown that ran, fully or partially. */
+/** 一次已记录的专注：一段完整或中途结束的倒计时。 */
 export interface FocusSession {
   id: string
-  /** Chosen countdown length in minutes (30 | 60). */
+  /** 所选的倒计时时长，单位为分钟（30 或 60）。 */
   plannedMin: number
-  /** Epoch ms. */
+  /** 毫秒时间戳（Epoch）。 */
   startedAt: number
   endedAt: number
-  /** True when the countdown ran to 0 (vs ended early). 补记的记录为 true。 */
+  /** 倒计时跑到 0 时为 true（否则为提前结束）。补记的记录为 true。 */
   completed: boolean
   /** 事后手动补记，没有经过倒计时，开始与结束时刻只用于归到某一天。Absent = 计时器记录。 */
   manual?: true
@@ -175,17 +171,17 @@ export interface FocusSession {
   label?: string
   /** 备注。 */
   note?: string
-  /** Binding to a todo/project; absent = 自由专注. */
+  /** 与任务或项目的绑定；不存在表示自由专注。 */
   projectId?: string
   todoId?: string
-  /** Denormalized snapshots so 回顾 survives project/todo deletion. */
+  /** 非规范化的快照，使回顾在项目或任务被删除后仍然可用。 */
   projectTitle?: string
   todoTitle?: string
-  /** Project accent color snapshot (raw CSS color). */
+  /** 项目强调色的快照（原始 CSS 颜色）。 */
   color?: string
 }
 
-/** The running countdown. Persisted so a reload keeps it ticking. */
+/** 正在运行的倒计时。持久化保存，重新加载后继续计时。 */
 export interface ActiveTimer {
   startedAt: number
   plannedMin: number
@@ -263,43 +259,33 @@ export const ANALYSIS_KEEP = 20
 
 export interface AppState {
   projects: Project[]
-  /** Recorded focus sessions, newest first. */
+  /** 已记录的专注，最新的在前。 */
   sessions: FocusSession[]
   /** 每日笔记，Schema 8 起。 */
   notes: NoteEntry[]
   /** 博士申请模块的点评，新的在前，Schema 9 起。 */
   analyses: AnalysisRecord[]
-  /** Schema version, for future migrations */
+  /** Schema 版本，用于以后的迁移 */
   version: number
 }
 
-/**
- * Per-project accent palette. Ordered so that CONSECUTIVE entries are far apart
- * on the hue wheel — projects are auto-assigned colours by position, so this
- * ordering makes the first several projects maximally distinguishable (the first
- * five are ≥120° apart) instead of a blue→green run that's hard to tell apart.
- */
+/** 各项目的强调色调色板。排列顺序使相邻的颜色在色相环上相距较远：项目按位置自动分配颜色，因此前几个项目的颜色区分度最大（前五个至少相差 120°），避免出现难以区分的蓝到绿的连续色。 */
 export const PROJECT_COLOR_PRESETS = [
-  'oklch(0.72 0.15 264)', // indigo
-  'oklch(0.71 0.16 40)', // orange
-  'oklch(0.74 0.14 162)', // green
-  'oklch(0.69 0.16 328)', // magenta
-  'oklch(0.80 0.13 96)', // yellow
-  'oklch(0.72 0.13 230)', // blue
-  'oklch(0.68 0.17 18)', // red
-  'oklch(0.74 0.12 196)', // teal
-  'oklch(0.68 0.15 300)', // purple
-  'oklch(0.77 0.15 66)', // amber
-  'oklch(0.78 0.14 132)', // lime
-  'oklch(0.70 0.16 350)', // pink
+  'oklch(0.72 0.15 264)', // 靛蓝
+  'oklch(0.71 0.16 40)', // 橙色
+  'oklch(0.74 0.14 162)', // 绿色
+  'oklch(0.69 0.16 328)', // 洋红
+  'oklch(0.80 0.13 96)', // 黄色
+  'oklch(0.72 0.13 230)', // 蓝色
+  'oklch(0.68 0.17 18)', // 红色
+  'oklch(0.74 0.12 196)', // 青绿
+  'oklch(0.68 0.15 300)', // 紫色
+  'oklch(0.77 0.15 66)', // 琥珀
+  'oklch(0.78 0.14 132)', // 青柠
+  'oklch(0.70 0.16 350)', // 粉色
 ] as const
 
-/**
- * The previous (sequential) preset ordering. Used only to detect a project whose
- * colour was AUTO-assigned under the old order, so a one-time migration can
- * re-spread those to the new distinct order while leaving hand-picked colours
- * (which won't match any of these) untouched.
- */
+/** 之前的（顺序排列的）预设顺序。仅用于识别按旧顺序自动分配了颜色的项目，使一次性迁移可以把这些项目重新分配为新的分散顺序，同时保留手工选择的颜色（不会匹配其中任何一项）。 */
 export const LEGACY_PROJECT_COLOR_PRESETS: readonly string[] = [
   'oklch(0.72 0.15 264)',
   'oklch(0.72 0.13 230)',

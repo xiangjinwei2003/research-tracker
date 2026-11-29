@@ -12,12 +12,12 @@ export function today(): string {
   return format(new Date(), 'yyyy-MM-dd')
 }
 
-/** ISO date `days` after today — the upper bound of a rolling N-day window. */
+/** 今天之后 `days` 天的 ISO 日期，用作滚动 N 天窗口的上界。 */
 export function dateFromToday(days: number): string {
   return format(addDays(new Date(), days), 'yyyy-MM-dd')
 }
 
-/** Compact Chinese month-day, e.g. 6月7日. */
+/** 简短的中文月日，例如 6月7日。 */
 export function fmtMD(iso: string): string {
   const d = parse(iso)
   return d ? `${d.getMonth() + 1}月${d.getDate()}日` : ''
@@ -26,9 +26,9 @@ export function fmtMD(iso: string): string {
 const WEEKDAY_CN = ['日', '一', '二', '三', '四', '五', '六'] as const
 
 /**
- * Week-relative weekday label for near-term dates, e.g. 本周四 / 下周四 / 下下周一.
- * Weeks start on Monday. Falls back to a dated weekday (6月25日周四) past 下下周.
- * Caller handles today/overdue; this is for forward-looking dates.
+ * 近期日期的相对周标签，例如 本周四 / 下周四 / 下下周一。
+ * 周从周一开始。超过下下周时回退为带日期的星期（6月25日周四）。
+ * 今天和已逾期的日期由调用方处理；本函数用于将来的日期。
  */
 export function weekdayLabel(iso: string, todayIso: string): string {
   const d = parse(iso)
@@ -36,7 +36,7 @@ export function weekdayLabel(iso: string, todayIso: string): string {
   if (!d) return ''
   const wd = `周${WEEKDAY_CN[d.getDay()]}`
   const weeks = differenceInCalendarWeeks(d, base, { weekStartsOn: 1 })
-  if (weeks < 0) return `${fmtMD(iso)}${wd}` // past: show the date, not 本周
+  if (weeks < 0) return `${fmtMD(iso)}${wd}` // 过去的日期：显示具体日期，而不是本周
   if (weeks === 0) return `本${wd}`
   if (weeks === 1) return `下${wd}`
   if (weeks === 2) return `下下${wd}`
@@ -68,7 +68,7 @@ export function parse(iso: string): Date | null {
   return isValid(d) ? d : null
 }
 
-/** Days between two ISO dates (b - a). */
+/** 两个 ISO 日期之间的天数（b - a）。 */
 export function daysBetween(aIso: string, bIso: string): number {
   const a = parse(aIso)
   const b = parse(bIso)
@@ -76,17 +76,17 @@ export function daysBetween(aIso: string, bIso: string): number {
   return differenceInCalendarDays(b, a)
 }
 
-/** Monday 00:00 of the week containing `d` (weeks start Monday app-wide). */
+/** `d` 所在周的周一 00:00（应用内的周统一从周一开始）。 */
 export function weekStart(d: Date): Date {
   return startOfWeek(d, { weekStartsOn: 1 })
 }
 
-/** Wall-clock HH:mm of an epoch-ms timestamp, e.g. 13:05. */
+/** 时间戳（毫秒）对应的本地 HH:mm，例如 13:05。 */
 export function fmtHM(epochMs: number): string {
   return format(new Date(epochMs), 'HH:mm')
 }
 
-/** Compact minutes label: 45m → 45 分钟, 90m → 1.5 小时, 120m → 2 小时. */
+/** 简短的分钟标签：45m 显示为 45 分钟，90m 显示为 1.5 小时，120m 显示为 2 小时。 */
 export function fmtMinutes(min: number): string {
   if (min < 60) return `${min} 分钟`
   const h = min / 60

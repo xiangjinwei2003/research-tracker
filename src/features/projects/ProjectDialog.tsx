@@ -192,7 +192,7 @@ export function ProjectDialog({ projectId, onClose }: Props) {
   )
 }
 
-/* ---------- Subcomponents ---------- */
+/* 子组件 */
 
 /**
  * 项目身份色的色块与预设色板。选中的颜色显示为任务行和项目列表里的圆点。
@@ -242,12 +242,9 @@ function ProjectColorPicker({
   )
 }
 
-/* ---------- Todos ---------- */
+/* 任务 */
 
-/**
- * Todoist-style quick add: type → Enter → next one. Keeps focus for chained
- * entry; Enter during IME composition must NOT submit (Chinese input).
- */
+/** Todoist 风格的快速添加：输入后按 Enter，接着输入下一条。保持焦点以便连续输入；输入法（IME）组词期间按 Enter 不能提交（中文输入）。 */
 function QuickAddTodo({
   onAdd,
   onDate,
@@ -321,14 +318,14 @@ function TodoList({
   const dragIdRef = useRef<string | null>(null)
   const [overId, setOverId] = useState<string | null>(null)
 
-  // Completed todos sink to the bottom; relative order within the done and
-  // not-done groups is preserved (Array.prototype.sort is stable).
+  // 已完成的任务排到底部；已完成与未完成两组内部的相对顺序保持不变
+  // （Array.prototype.sort 是稳定排序）。
   const ordered = useMemo(
     () => todos.slice().sort((a, b) => Number(a.done) - Number(b.done)),
     [todos],
   )
-  // Live ref so the stable drop handler always reorders against the order the
-  // user actually sees, without needing `ordered` in its dependency list.
+  // 使用实时的 ref，使稳定的放下处理函数总是按用户当前看到的顺序重排，
+  // 而不必把 `ordered` 放进依赖列表。
   const orderedRef = useRef(ordered)
   useEffect(() => {
     orderedRef.current = ordered
@@ -377,7 +374,7 @@ function TodoList({
     [onReorder],
   )
 
-  // 已完成 todos fold away so past work stops crowding the daily list.
+  // 已完成的任务折叠起来，使过去的工作不再占用每日列表。
   const [doneOpen, setDoneOpen] = useState(false)
   const active = ordered.filter((t) => !t.done)
   const done = ordered.filter((t) => t.done)

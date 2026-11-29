@@ -11,38 +11,29 @@ import {
 } from '@/platform/calendarDesktop'
 
 /**
- * Apple Calendar subscription: uploads a snapshot of todos to
- * /api/calendar/:id whenever `projects` changes (debounced), and the server
- * renders /api/calendar/:id.ics for Calendar to poll.
+ * 苹果日历订阅：`projects` 变化时（防抖后）把任务快照上传到 /api/calendar/:id，服务端生成 /api/calendar/:id.ics，供日历轮询。
  *
- * Token and write key live outside the project schema and the JSON export:
+ * token 和写入密钥保存在项目 Schema 与 JSON 导出之外：
  * 网页版在单独的 localStorage 键里，桌面版在数据目录的 calendar-sync.json。
  * 网页版用同源 fetch 上传，桌面版的页面不能访问网络，用 curl 上传到生产域名（见 platform/calendarDesktop.ts）。
  */
 
 export const CALENDAR_SYNC_KEY = 'research-tracker.calendar-sync'
 const DEBOUNCE_MS = 3000
-/**
- * Server data expires 180 days after the last read or write. Upload at least
- * this often on app start even when nothing changed, so an address whose
- * calendar is not being polled still stays alive while the app is in use.
- */
+/** 服务端数据在最后一次读写 180 天后过期。应用启动时即使没有变化，也至少按这个间隔上传一次，使没有被日历轮询的地址在应用使用期间保持有效。 */
 const FORCE_AFTER_MS = 7 * 24 * 60 * 60 * 1000
 
 interface Settings {
   enabled: boolean
-  /** Read token in the subscription URL. */
+  /** 订阅 URL 中的读取 token。 */
   id: string
-  /** Write key; the server stores only its SHA-256. */
+  /** 写入密钥；服务端只保存它的 SHA-256。 */
   key: string
-  /** Epoch ms of the last successful upload. */
+  /** 最近一次上传成功的毫秒时间戳（Epoch）。 */
   lastSyncAt: number | null
-  /** SHA-256 of the last uploaded body; an identical body is not sent again. */
+  /** 最近一次上传内容的 SHA-256；内容相同时不再发送。 */
   uploadedHash: string | null
-  /**
-   * https URL of the .ics as returned by the server. It may be on a different
-   * host than this page (the unprotected production domain).
-   */
+  /** 服务端返回的 .ics 的 https URL。它的主机可能与当前页面不同（未启用保护的生产域名）。 */
   icsUrl: string | null
 }
 
@@ -51,7 +42,7 @@ export type SyncPhase = 'off' | 'syncing' | 'ok' | 'error' | 'unconfigured'
 interface SyncState {
   settings: Settings | null
   phase: SyncPhase
-  /** Reason for the last failure, or what is missing when unconfigured. */
+  /** 最近一次失败的原因；未配置时为缺少的内容。 */
   error: string | null
 }
 
@@ -122,7 +113,7 @@ function saveSettings(s: Settings): void {
     })
 }
 
-/** 32 random bytes as base64url (43 characters, 256 bits). */
+/** 32 个随机字节，base64url 编码（43 个字符，256 位）。 */
 function randomToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32))
   let bin = ''
@@ -179,7 +170,7 @@ async function call(method: 'PUT' | 'DELETE', s: Settings, body?: string): Promi
   return outcomeOf(method, res)
 }
 
-/** True once a failure toast was shown; reset by the next success. */
+/** 已显示过失败提示时为 true；下一次成功后重置。 */
 let failureNotified = false
 let inFlight = false
 let again = false
@@ -208,10 +199,7 @@ function report(o: Outcome, uploadedHash: string): void {
   }
 }
 
-/**
- * Upload the current snapshot. Skipped when it equals the last successful
- * upload, unless `force`. Overlapping calls coalesce into one follow up.
- */
+/** 上传当前快照。与最近一次成功上传的内容相同时跳过，除非指定 `force`。重叠的调用合并为一次后续上传。 */
 export async function syncNow(force = false): Promise<void> {
   if (timer !== null) {
     clearTimeout(timer)
@@ -248,10 +236,7 @@ function schedule(): void {
   timer = setTimeout(() => void syncNow(), DEBOUNCE_MS)
 }
 
-/**
- * Delete server data for `s`. A 503 means storage was never configured, so
- * nothing can be stored there; that counts as done.
- */
+/** 删除 `s` 在服务端的数据。503 表示存储从未配置，无处可存，视为已完成。 */
 async function deleteRemote(s: Settings): Promise<boolean> {
   const o = await call('DELETE', s)
   if (o.kind === 'error') {
@@ -279,7 +264,7 @@ export async function enableSync(): Promise<void> {
   await syncNow(true)
 }
 
-/** Turning off deletes the server copy; the address is kept for later. */
+/** 关闭时删除服务端的副本，保留地址以便以后使用。 */
 export async function disableSync(): Promise<void> {
   const s = useCalendarSync.getState().settings
   if (!s) return
@@ -292,7 +277,7 @@ export async function disableSync(): Promise<void> {
   useCalendarSync.setState({ phase: 'off', error: null })
 }
 
-/** Invalidate the old address: delete its server data, then mint a new one. */
+/** 使旧地址失效：删除它在服务端的数据，然后生成新地址。 */
 export async function regenerate(): Promise<void> {
   const s = useCalendarSync.getState().settings
   if (s && !(await deleteRemote(s))) return
@@ -311,7 +296,7 @@ export async function regenerate(): Promise<void> {
 let started = false
 
 /**
- * Call once at app start (after the desktop boot, so the right backend is chosen).
+ * 应用启动时调用一次（在桌面版启动流程之后，以便选中正确的后端）。
  * 读取订阅设置，订阅项目改动，开启时同步一次。设置读不出时报错并保持关闭。
  */
 export function startCalendarSync(): void {

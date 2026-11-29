@@ -2,10 +2,7 @@ import { forwardRef, type ButtonHTMLAttributes } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/shared/lib/cn'
 
-/**
- * shadcn/ui Button internals, kept on this project's variant vocabulary
- * (primary / secondary / ghost / danger · sm / md) so no call site changes.
- */
+/** shadcn/ui Button 的内部实现，沿用本项目的变体名称（primary / secondary / ghost / danger，sm / md），因此调用处无需改动。 */
 const buttonVariants = cva(
   "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium outline-none transition-[color,background-color,box-shadow,opacity] focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {

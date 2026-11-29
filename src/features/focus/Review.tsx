@@ -30,7 +30,7 @@ import { PageHeader } from '@/shared/components/PageHeader'
 import { ManualSessionDialog } from './ManualSessionDialog'
 import { IconButton } from '@/shared/components/IconButton'
 
-/** Trailing window of the contribution heatmap, in weeks (~4 months). */
+/** 贡献热力图的尾部窗口，单位为周（约 4 个月）。 */
 const HEATMAP_WEEKS = 16
 
 type Scope = 'week' | 'month'
@@ -48,7 +48,7 @@ export function Review() {
   const undo = useStore((s) => s.undo)
 
   const [scope, setScope] = useState<Scope>('week')
-  // Any day inside the period being viewed; nav moves it by week or month.
+  // 所查看周期内的任意一天；导航按周或按月移动它。
   const [anchor, setAnchor] = useState<Date>(() => new Date())
   const [manualDate, setManualDate] = useState<string | null>(null)
 
@@ -86,8 +86,8 @@ export function Review() {
         prevEnd,
         now,
       }),
-    // The ms bounds pin `start`/`end`/`prevStart`/`prevEnd`; those Date objects are new
-    // every render and would defeat the memo.
+    // 用毫秒值作为边界来固定 `start`/`end`/`prevStart`/`prevEnd`；这些 Date 对象
+    // 每次渲染都是新建的，会使 memo 失效。
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sessions, projectById, startMs, endMs, prevStartMs, prevEndMs, todayIso],
   )
@@ -97,14 +97,14 @@ export function Review() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const heat = useMemo(() => heatmapWeeks(sessions, HEATMAP_WEEKS, now), [sessions, todayIso])
 
-  /** Today when it's in view, else the period's best day, else its first day. */
+  /** 今天在所查看周期内时取今天，否则取该周期内专注最多的一天，再否则取第一天。 */
   const defaultIso = () => {
     if (stats.days.some((d) => d.iso === todayIso)) return todayIso
     return stats.best?.iso ?? stats.days[0]?.iso ?? todayIso
   }
 
-  // Re-pick the selected day whenever the period changes — done during render
-  // (not in an effect) so the detail below never paints a stale day first.
+  // 周期变化时重新选择所选日期，在渲染期间完成
+  // （不放在 effect 中），使下方详情不会先绘制出过期的日期。
   const rangeKey = `${scope}:${format(start, 'yyyy-MM-dd')}`
   const [selectedIso, setSelectedIso] = useState(defaultIso)
   const [prevRangeKey, setPrevRangeKey] = useState(rangeKey)

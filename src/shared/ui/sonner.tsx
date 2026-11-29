@@ -7,10 +7,7 @@ import {
 } from 'lucide-react'
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
 
-/**
- * Sonner toaster. Colours come from semantic popover tokens
- * tokens so toasts match dialogs/menus.
- */
+/** Sonner 提示容器。颜色来自语义化的 popover token，使提示与对话框、菜单一致。 */
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner

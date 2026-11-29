@@ -11,8 +11,8 @@ export const createProjectsSlice: SliceCreator<ProjectsSlice> = (set, get) => ({
     const id = uid()
     const now = stamp()
     set((s) => {
-      // Fall back to the next palette hue so a project without an explicit
-      // pick still gets a distinct accent instead of an empty color.
+      // 回退到调色板中的下一个色相，使没有显式选色的项目
+      // 也能得到不同的强调色，而不是空颜色。
       const color =
         p.color || PROJECT_COLOR_PRESETS[s.projects.length % PROJECT_COLOR_PRESETS.length]
       return {

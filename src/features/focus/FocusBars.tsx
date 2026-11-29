@@ -5,7 +5,7 @@ import { cn } from '@/shared/lib/cn'
 import type { DayTotal } from './sessionStats'
 
 const WEEKDAY_CN = ['一', '二', '三', '四', '五', '六', '日'] as const
-/** Dates that keep a label in the (dense) month view. */
+/** 月视图（日期密集）中保留标签的日期。 */
 const MONTH_TICKS = [1, 5, 10, 15, 20, 25, 30]
 
 interface Props {
@@ -16,17 +16,13 @@ interface Props {
   scope: 'week' | 'month'
 }
 
-/**
- * Per-day focus totals as a stacked bar chart (one colour per project) that doubles as the day picker: clicking
- * (or arrowing to) a bar drives the day detail below it. Empty days stay
- * clickable — "nothing here" is an answer too.
- */
+/** 每天的专注总时长，用堆叠柱状图显示（每个项目一种颜色），同时用作日期选择器：点击柱子（或用方向键移动到某个柱子）会切换其下方的当日详情。没有记录的日期仍可点击，「当天没有记录」也是一种结果。 */
 export function FocusBars({ days, selectedIso, onSelect, todayIso, scope }: Props) {
   const groupRef = useRef<HTMLDivElement>(null)
   const isWeek = scope === 'week'
   const max = Math.max(30, ...days.map((d) => d.minutes))
 
-  // Roving selection: ←/→ moves to the adjacent day and takes focus with it.
+  // 单选焦点：←/→ 移到相邻的日期，焦点随之移动。
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
     const i = days.findIndex((d) => d.iso === selectedIso)
