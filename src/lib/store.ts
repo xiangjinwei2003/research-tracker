@@ -34,14 +34,7 @@ import {
 import { IN_ARTIFACT } from '../platform/runtime'
 import { fileStorage } from '../platform/fileStore'
 
-export {
-  PERSIST_NAME,
-  SCHEMA_VERSION,
-  exportJSON,
-  importJSON,
-  normalizeProject,
-  normalizeState,
-}
+export { PERSIST_NAME, SCHEMA_VERSION, exportJSON, importJSON, normalizeProject, normalizeState }
 
 type UndoKind =
   | { kind: 'project-removed'; project: Project; index: number }
@@ -95,9 +88,7 @@ interface Store extends AppState {
   /** Returns the undo token, or '' if the session id wasn't found. */
   removeSession: (id: string) => string
 
-  addProject: (
-    p: Omit<Project, 'id' | 'createdAt' | 'updatedAt' | 'archived'>,
-  ) => string
+  addProject: (p: Omit<Project, 'id' | 'createdAt' | 'updatedAt' | 'archived'>) => string
   updateProject: (id: string, patch: Partial<Omit<Project, 'id' | 'createdAt'>>) => void
   /** Returns the undo token, or '' if nothing was removed. */
   removeProject: (id: string) => string
@@ -212,9 +203,7 @@ export const useStore = create<Store>()(
       startTimer: ({ plannedMin, projectId, todoId }) => {
         // Record (or discard, if <1min) whatever countdown is already running.
         get().completeTimer({ early: true })
-        const project = projectId
-          ? get().projects.find((p) => p.id === projectId)
-          : undefined
+        const project = projectId ? get().projects.find((p) => p.id === projectId) : undefined
         const todo = todoId ? project?.todos.find((t) => t.id === todoId) : undefined
         set({
           activeTimer: {
@@ -269,9 +258,7 @@ export const useStore = create<Store>()(
         if (!(endedAt - startedAt >= 60_000)) {
           throw new Error(`addManualSession: invalid span ${startedAt}..${endedAt}`)
         }
-        const project = projectId
-          ? get().projects.find((p) => p.id === projectId)
-          : undefined
+        const project = projectId ? get().projects.find((p) => p.id === projectId) : undefined
         const todo = todoId ? project?.todos.find((t) => t.id === todoId) : undefined
         const session: FocusSession = {
           id: uid(),
@@ -769,7 +756,8 @@ export const useStore = create<Store>()(
       skipHydration: IN_ARTIFACT,
       partialize: persistedPart,
       version: SCHEMA_VERSION,
-      migrate: (persisted: unknown, fromVersion: number) => hydratePersisted(persisted, fromVersion),
+      migrate: (persisted: unknown, fromVersion: number) =>
+        hydratePersisted(persisted, fromVersion),
       merge: (persisted, current) => ({
         ...current,
         ...hydratePersisted(persisted, SCHEMA_VERSION),
@@ -798,7 +786,9 @@ export function onStorageWrite(newValue: string | null): void {
     version = undefined
   }
   if (typeof version === 'number' && version < SCHEMA_VERSION) {
-    console.warn(`[research-tracker] 另一个标签页用旧版本（${version}）写入了数据，已保留当前数据并写回。`)
+    console.warn(
+      `[research-tracker] 另一个标签页用旧版本（${version}）写入了数据，已保留当前数据并写回。`,
+    )
     useStore.setState({})
     return
   }
@@ -840,7 +830,9 @@ function hydratePersisted(persisted: unknown, fromVersion: number) {
   // 数据由更新版本的代码写入：按旧规则读会去掉新字段，写回就丢数据。停止写入并让水合失败。
   if (fromVersion > SCHEMA_VERSION) {
     markPersistHealth('outdated')
-    throw new Error(`[research-tracker] 数据版本 ${fromVersion} 比当前代码的 ${SCHEMA_VERSION} 新，请刷新页面`)
+    throw new Error(
+      `[research-tracker] 数据版本 ${fromVersion} 比当前代码的 ${SCHEMA_VERSION} 新，请刷新页面`,
+    )
   }
   const state = normalizeState(persisted)
   const raw =

@@ -9,7 +9,9 @@ const SRC = 'dist-artifact/index.html'
 const OUT = 'dist-artifact/research-tracker.html'
 
 // 桌面应用的权限清单：只列页面实际调用的权限（desktop.d.ts 的 Manifest 说明）。
-const MANIFEST = { permissions: ["full-access", "shortcuts", "notifications", "menu-bar", "overlay"] }
+const MANIFEST = {
+  permissions: ['full-access', 'shortcuts', 'notifications', 'menu-bar', 'overlay'],
+}
 
 function fail(message) {
   console.error(`[artifact-page] ${message}`)
@@ -35,7 +37,8 @@ if (/<\/script/i.test(code)) fail('脚本内容里含有 </script，会截断页
 const body = html.match(/<body[^>]*>([\s\S]*?)<\/body>/)?.[1]
 if (body === undefined) fail('没有找到 <body>')
 const bodyMarkup = body.replace(/<script\b[\s\S]*?<\/script>/g, '').trim()
-if (bodyMarkup !== '<div id="root"></div>') fail(`body 里有预期之外的内容：${bodyMarkup.slice(0, 120)}`)
+if (bodyMarkup !== '<div id="root"></div>')
+  fail(`body 里有预期之外的内容：${bodyMarkup.slice(0, 120)}`)
 
 const page = [
   `<title>${title}</title>`,

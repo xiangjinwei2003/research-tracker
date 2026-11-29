@@ -20,14 +20,7 @@ const sizeCls = {
   xl: 'sm:max-w-[880px]',
 }
 
-export function Dialog({
-  open,
-  onOpenChange,
-  title,
-  description,
-  children,
-  size = '2xl',
-}: Props) {
+export function Dialog({ open, onOpenChange, title, description, children, size = '2xl' }: Props) {
   return (
     <Radix.Root open={open} onOpenChange={onOpenChange}>
       <Radix.Portal>
@@ -45,9 +38,7 @@ export function Dialog({
         >
           <div className="flex items-start justify-between gap-4 px-6 pb-2 pt-5">
             <div className="grid gap-1">
-              <Radix.Title className="text-base font-semibold text-foreground">
-                {title}
-              </Radix.Title>
+              <Radix.Title className="text-base font-semibold text-foreground">{title}</Radix.Title>
               {description ? (
                 <Radix.Description className="text-sm text-muted-foreground">
                   {description}

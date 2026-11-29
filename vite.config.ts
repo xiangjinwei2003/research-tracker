@@ -9,7 +9,11 @@ import path from 'node:path'
 export default defineConfig(({ mode }) => {
   const artifact = mode === 'artifact'
   return {
-    plugins: [react(), tailwindcss(), ...(artifact ? [viteSingleFile({ removeViteModuleLoader: true })] : [])],
+    plugins: [
+      react(),
+      tailwindcss(),
+      ...(artifact ? [viteSingleFile({ removeViteModuleLoader: true })] : []),
+    ],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

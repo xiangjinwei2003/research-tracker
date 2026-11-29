@@ -5,7 +5,10 @@ import { updateSettings, type DesktopSettings, type WindowMode } from './setting
  * 选项和窗口现有的不同时，平台会重建窗口并重新加载页面，所以每次都要传完全相同的选项；
  * 宽高会随用户拖动改变，放进选项可能导致反复重载，摆放位置改用 window.place。
  */
-export function windowOptions(mode: WindowMode, systemTitleBar: boolean): ClaudeDesktop.WindowOptions {
+export function windowOptions(
+  mode: WindowMode,
+  systemTitleBar: boolean,
+): ClaudeDesktop.WindowOptions {
   if (mode === 'compact') {
     // 置顶需要无边框（alwaysOnTop 不能和隐藏标题栏同用），拖动区由页面的 app-region 决定。
     return { frame: false, alwaysOnTop: true, dragHeight: 0, minWidth: 280, minHeight: 320 }
@@ -35,7 +38,9 @@ const GUARD_KEY = 'research-tracker.window-reloads'
 function reloadGuardTripped(): boolean {
   try {
     const now = Date.now()
-    const recent = (JSON.parse(sessionStorage.getItem(GUARD_KEY) ?? '[]') as number[]).filter((t) => now - t < 15_000)
+    const recent = (JSON.parse(sessionStorage.getItem(GUARD_KEY) ?? '[]') as number[]).filter(
+      (t) => now - t < 15_000,
+    )
     if (recent.length >= 3) return true
     sessionStorage.setItem(GUARD_KEY, JSON.stringify([...recent, now]))
     return false
@@ -45,13 +50,21 @@ function reloadGuardTripped(): boolean {
 }
 
 /** setOptions 整体替换之前的选项，所以按两边键的并集比较；从隐藏标题栏改回系统标题栏时键会减少。 */
-export function sameOptions(a: ClaudeDesktop.WindowOptions, b: ClaudeDesktop.WindowOptions): boolean {
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof ClaudeDesktop.WindowOptions>
+export function sameOptions(
+  a: ClaudeDesktop.WindowOptions,
+  b: ClaudeDesktop.WindowOptions,
+): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<
+    keyof ClaudeDesktop.WindowOptions
+  >
   return [...keys].every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]))
 }
 
 /** 实际生效的选项里只看我们设置的那些键（平台可能附带别的键）。 */
-function pick(applied: ClaudeDesktop.WindowOptions, wanted: ClaudeDesktop.WindowOptions): ClaudeDesktop.WindowOptions {
+function pick(
+  applied: ClaudeDesktop.WindowOptions,
+  wanted: ClaudeDesktop.WindowOptions,
+): ClaudeDesktop.WindowOptions {
   const out: Record<string, unknown> = {}
   for (const k of Object.keys(wanted) as (keyof ClaudeDesktop.WindowOptions)[]) {
     if (applied[k] !== undefined) out[k] = applied[k]
@@ -65,12 +78,18 @@ export interface ApplyResult {
 }
 
 /** 每次打开时按设置应用窗口选项；需要时把窗口摆到切换后的位置。 */
-export async function applyWindowOptions(desktop: ClaudeDesktop, settings: DesktopSettings): Promise<ApplyResult> {
+export async function applyWindowOptions(
+  desktop: ClaudeDesktop,
+  settings: DesktopSettings,
+): Promise<ApplyResult> {
   const mode = settings.windowMode ?? 'full'
   const options = windowOptions(mode, !!settings.systemTitleBar)
   try {
     const saved = await desktop.window.getOptions()
-    if (!sameOptions(saved.options, options) || !sameOptions(pick(saved.applied, options), options)) {
+    if (
+      !sameOptions(saved.options, options) ||
+      !sameOptions(pick(saved.applied, options), options)
+    ) {
       if (reloadGuardTripped()) return { reloading: false, error: '窗口选项没有生效，已停止重试' }
       const res = await desktop.window.setOptions(options)
       if (res.reloading) return { reloading: true }

@@ -104,7 +104,10 @@ export function notifyFocusDone(body: string): void {
   const desktop = getDesktop()
   if (desktop) {
     desktop.notification.show({ body: `专注完成：${body}`.slice(0, 300) }).catch((err) => {
-      console.warn('[research-tracker] 系统通知没有发出（可能未允许通知权限），已改用页面内提示。', err)
+      console.warn(
+        '[research-tracker] 系统通知没有发出（可能未允许通知权限），已改用页面内提示。',
+        err,
+      )
     })
     return
   }

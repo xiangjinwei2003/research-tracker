@@ -1,15 +1,9 @@
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { ExternalLink, Ellipsis, Flag, StickyNote, Timer } from "lucide-react";
-import { useStore } from "@/lib/store";
-import {
-  PRIORITY_META,
-  PRIORITY_ORDER,
-  todoPriority,
-  type Project,
-  type Todo,
-} from "@/lib/types";
-import { dueLabel } from "@/lib/date";
-import { completeTodo, startTodoFocus } from "@/lib/todoActions";
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { ExternalLink, Ellipsis, Flag, StickyNote, Timer } from 'lucide-react'
+import { useStore } from '@/lib/store'
+import { PRIORITY_META, PRIORITY_ORDER, todoPriority, type Project, type Todo } from '@/lib/types'
+import { dueLabel } from '@/lib/date'
+import { completeTodo, startTodoFocus } from '@/lib/todoActions'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,7 +11,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "./ui/DropdownMenu";
+} from './ui/DropdownMenu'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -25,45 +19,45 @@ import {
   ContextMenuLabel,
   ContextMenuSeparator,
   ContextMenuTrigger,
-} from "./ui/ContextMenu";
-import { Checkbox } from "./Checkbox";
-import { TodoPromptDialog } from "./TodoPromptDialog";
-import { PromptMenuItem } from "./PromptMenuItem";
-import { cn } from "@/lib/cn";
+} from './ui/ContextMenu'
+import { Checkbox } from './Checkbox'
+import { TodoPromptDialog } from './TodoPromptDialog'
+import { PromptMenuItem } from './PromptMenuItem'
+import { cn } from '@/lib/cn'
 
 interface Props {
-  project: Project;
-  todo: Todo;
-  today: string;
-  dragging: boolean;
+  project: Project
+  todo: Todo
+  today: string
+  dragging: boolean
   /** 打开任务详情。 */
-  onOpen: () => void;
-  onOpenProject: () => void;
-  onDragStart: (event: DragEvent<HTMLElement>) => void;
-  onDragEnd: () => void;
+  onOpen: () => void
+  onOpenProject: () => void
+  onDragStart: (event: DragEvent<HTMLElement>) => void
+  onDragEnd: () => void
 }
 
 /** 勾选后先显示完成态，再从列表移除，让完成动作有可见反馈。 */
-const COMPLETE_DELAY_MS = 420;
+const COMPLETE_DELAY_MS = 420
 
 /** 下拉菜单与右键菜单共用同一组菜单项，两套组件的属性一致。 */
 interface MenuParts {
-  Item: (props: { children: ReactNode; onSelect?: () => void; disabled?: boolean }) => ReactNode;
-  Separator: () => ReactNode;
-  Label: (props: { children: ReactNode }) => ReactNode;
+  Item: (props: { children: ReactNode; onSelect?: () => void; disabled?: boolean }) => ReactNode
+  Separator: () => ReactNode
+  Label: (props: { children: ReactNode }) => ReactNode
 }
 
 const DROPDOWN_PARTS: MenuParts = {
   Item: DropdownMenuItem,
   Separator: DropdownMenuSeparator,
   Label: DropdownMenuLabel,
-};
+}
 
 const CONTEXT_PARTS: MenuParts = {
   Item: ContextMenuItem,
   Separator: ContextMenuSeparator,
   Label: ContextMenuLabel,
-};
+}
 
 export function TaskRow({
   project,
@@ -75,30 +69,29 @@ export function TaskRow({
   onDragStart,
   onDragEnd,
 }: Props) {
-  const updateTodo = useStore((s) => s.updateTodo);
-  const [checking, setChecking] = useState(false);
-  const [prompting, setPrompting] = useState(false);
-  const timer = useRef<number | null>(null);
+  const updateTodo = useStore((s) => s.updateTodo)
+  const [checking, setChecking] = useState(false)
+  const [prompting, setPrompting] = useState(false)
+  const timer = useRef<number | null>(null)
   useEffect(
     () => () => {
-      if (timer.current != null) window.clearTimeout(timer.current);
+      if (timer.current != null) window.clearTimeout(timer.current)
     },
     [],
-  );
-  const due = dueLabel(todo.endDate, today);
-  const title = todo.title || "未命名任务";
-  const notes = todo.notes?.trim();
+  )
+  const due = dueLabel(todo.endDate, today)
+  const title = todo.title || '未命名任务'
+  const notes = todo.notes?.trim()
 
   const complete = () => {
-    if (checking) return;
-    setChecking(true);
+    if (checking) return
+    setChecking(true)
     timer.current = window.setTimeout(() => {
-      timer.current = null;
-      completeTodo(project.id, todo.id, todo.title);
-    }, COMPLETE_DELAY_MS);
-  };
-  const focus = (plannedMin: number) =>
-    startTodoFocus(project.id, todo.id, plannedMin);
+      timer.current = null
+      completeTodo(project.id, todo.id, todo.title)
+    }, COMPLETE_DELAY_MS)
+  }
+  const focus = (plannedMin: number) => startTodoFocus(project.id, todo.id, plannedMin)
 
   const manageItems = ({ Item, Separator, Label }: MenuParts) => (
     <>
@@ -113,12 +106,12 @@ export function TaskRow({
           onSelect={() => updateTodo(project.id, todo.id, { priority: p })}
           disabled={!todo.pending && todoPriority(todo) === p}
         >
-          <span className={cn("size-2 rounded-full", PRIORITY_META[p].dot)} />
+          <span className={cn('size-2 rounded-full', PRIORITY_META[p].dot)} />
           {PRIORITY_META[p].label}
         </Item>
       ))}
     </>
-  );
+  )
 
   return (
     <>
@@ -131,9 +124,9 @@ export function TaskRow({
             onDragStart={onDragStart}
             onDragEnd={onDragEnd}
             className={cn(
-              "group relative flex items-start gap-3 rounded-lg px-2 py-1.5 transition-[background-color,opacity] hover:bg-hover data-[state=open]:bg-hover has-[[data-state=open]]:bg-hover",
-              dragging && "opacity-40",
-              checking && "opacity-60",
+              'group relative flex items-start gap-3 rounded-lg px-2 py-1.5 transition-[background-color,opacity] hover:bg-hover data-[state=open]:bg-hover has-[[data-state=open]]:bg-hover',
+              dragging && 'opacity-40',
+              checking && 'opacity-60',
             )}
           >
             <Checkbox
@@ -149,9 +142,9 @@ export function TaskRow({
             >
               <span
                 className={cn(
-                  "block min-w-0 break-words text-base leading-6 text-foreground transition-colors @3xl/pane:flex-1",
-                  checking && "text-muted-foreground line-through decoration-muted-foreground",
-                  !todo.title && "italic text-muted-foreground",
+                  'block min-w-0 break-words text-base leading-6 text-foreground transition-colors @3xl/pane:flex-1',
+                  checking && 'text-muted-foreground line-through decoration-muted-foreground',
+                  !todo.title && 'italic text-muted-foreground',
                 )}
               >
                 {title}
@@ -163,17 +156,17 @@ export function TaskRow({
                     className="size-2 shrink-0 rounded-full"
                     style={{ background: project.color }}
                   />
-                  <span className="truncate">{project.title || "未命名项目"}</span>
+                  <span className="truncate">{project.title || '未命名项目'}</span>
                 </span>
                 {due ? (
                   <span
                     className={cn(
-                      "inline-flex shrink-0 items-center gap-1 tabular-nums",
-                      due.tone === "overdue" && "text-destructive",
-                      due.tone === "today" && "text-today",
+                      'inline-flex shrink-0 items-center gap-1 tabular-nums',
+                      due.tone === 'overdue' && 'text-destructive',
+                      due.tone === 'today' && 'text-today',
                     )}
                   >
-                    {due.tone === "overdue" ? <Flag size={11} strokeWidth={2.4} /> : null}
+                    {due.tone === 'overdue' ? <Flag size={11} strokeWidth={2.4} /> : null}
                     {due.text}
                   </span>
                 ) : null}
@@ -241,5 +234,5 @@ export function TaskRow({
         />
       ) : null}
     </>
-  );
+  )
 }

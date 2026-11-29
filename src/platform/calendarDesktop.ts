@@ -47,29 +47,49 @@ export async function writeCalendarFile(text: string): Promise<void> {
 }
 
 /** 发一次请求。curl 自身失败（网络不通、域名解析失败）时报错，HTTP 错误码照常返回给调用方判断。 */
-export async function curlRequest(method: 'PUT' | 'DELETE', id: string, key: string, body?: string): Promise<HttpResult> {
+export async function curlRequest(
+  method: 'PUT' | 'DELETE',
+  id: string,
+  key: string,
+  body?: string,
+): Promise<HttpResult> {
   const desktop = requireDesktop()
   const authFile = await expandHome(AUTH_FILE)
   await desktop.fs.mkdir(DATA_DIR, { recursive: true })
   await desktop.fs.writeFile(authFile, `header = "Authorization: Bearer ${key}"\n`, 'utf8')
   try {
-    const args = ['-sS', '-X', method, '-K', authFile, '-w', `${STATUS_MARK}%{http_code}`, '--max-time', '30']
+    const args = [
+      '-sS',
+      '-X',
+      method,
+      '-K',
+      authFile,
+      '-w',
+      `${STATUS_MARK}%{http_code}`,
+      '--max-time',
+      '30',
+    ]
     if (body !== undefined) args.push('-H', 'Content-Type: application/json', '--data-binary', '@-')
     args.push(`${CALENDAR_API_BASE}/api/calendar/${id}`)
-    const { code, stdout, stderr } = await new Promise<{ code: number | null; stdout: string; stderr: string }>(
-      (resolve, reject) => {
-        const child = desktop.childProcess.spawn('/usr/bin/curl', args)
-        let out = ''
-        let err = ''
-        child.stdout.on('data', (chunk) => (out += chunk))
-        child.stderr.on('data', (chunk) => (err += chunk))
-        child.on('error', reject)
-        child.on('close', (exit) => resolve({ code: exit, stdout: out, stderr: err }))
-        if (body !== undefined) void child.stdin.write(body).then(() => child.stdin.end())
-        else void child.stdin.end()
-      },
-    )
-    if (code !== 0) throw new Error(`curl 退出码 ${code}${stderr.trim() ? `：${stderr.trim().slice(0, 200)}` : ''}`)
+    const { code, stdout, stderr } = await new Promise<{
+      code: number | null
+      stdout: string
+      stderr: string
+    }>((resolve, reject) => {
+      const child = desktop.childProcess.spawn('/usr/bin/curl', args)
+      let out = ''
+      let err = ''
+      child.stdout.on('data', (chunk) => (out += chunk))
+      child.stderr.on('data', (chunk) => (err += chunk))
+      child.on('error', reject)
+      child.on('close', (exit) => resolve({ code: exit, stdout: out, stderr: err }))
+      if (body !== undefined) void child.stdin.write(body).then(() => child.stdin.end())
+      else void child.stdin.end()
+    })
+    if (code !== 0)
+      throw new Error(
+        `curl 退出码 ${code}${stderr.trim() ? `：${stderr.trim().slice(0, 200)}` : ''}`,
+      )
     return parseCurlOutput(stdout)
   } finally {
     await desktop.fs.rm(authFile, { force: true }).catch(() => undefined)

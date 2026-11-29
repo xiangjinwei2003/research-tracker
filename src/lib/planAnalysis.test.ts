@@ -35,7 +35,11 @@ const project = (id: string, title: string, extra: Partial<Project> = {}): Proje
   ...extra,
 })
 
-const session = (start: string, minutes: number, extra: Partial<FocusSession> = {}): FocusSession => ({
+const session = (
+  start: string,
+  minutes: number,
+  extra: Partial<FocusSession> = {},
+): FocusSession => ({
   id: `${start}-${minutes}`,
   plannedMin: minutes,
   startedAt: at(start),
@@ -49,10 +53,18 @@ test('weekRange：一周从周一 00:00 开始，周日也属于这一周', () =
   assert.equal(w.start.getTime(), at('2026-11-23T00:00:00'))
   assert.equal(w.end.getTime(), at('2026-11-30T00:00:00'))
   assert.equal(w.prevStart.getTime(), at('2026-11-16T00:00:00'))
-  assert.equal(weekRange(new Date('2026-11-29T23:00:00')).start.getTime(), at('2026-11-23T00:00:00'))
+  assert.equal(
+    weekRange(new Date('2026-11-29T23:00:00')).start.getTime(),
+    at('2026-11-23T00:00:00'),
+  )
 })
 
-const note = (id: string, date: string, text: string, extra: Partial<NoteEntry> = {}): NoteEntry => ({
+const note = (
+  id: string,
+  date: string,
+  text: string,
+  extra: Partial<NoteEntry> = {},
+): NoteEntry => ({
   id,
   date,
   text,
@@ -69,8 +81,22 @@ test('weekDigest：按开始时刻归周；项目的专注、完成、笔记、�
       todos: [
         { id: 't2', title: '写 Method', endDate: '2026-12-02', done: false, stage: 'literature' },
         { id: 't3', title: '逾期的', endDate: '2026-11-20', done: false, stage: 'literature' },
-        { id: 'd1', title: '本周完成', endDate: '', done: true, doneAt: '2026-11-24T10:00:00', stage: 'literature' },
-        { id: 'd2', title: '上周完成', endDate: '', done: true, doneAt: '2026-11-21T10:00:00', stage: 'literature' },
+        {
+          id: 'd1',
+          title: '本周完成',
+          endDate: '',
+          done: true,
+          doneAt: '2026-11-24T10:00:00',
+          stage: 'literature',
+        },
+        {
+          id: 'd2',
+          title: '上周完成',
+          endDate: '',
+          done: true,
+          doneAt: '2026-11-21T10:00:00',
+          stage: 'literature',
+        },
       ],
     }),
     project('p2', '没有动静的项目'),
@@ -93,7 +119,10 @@ test('weekDigest：按开始时刻归周；项目的专注、完成、笔记、�
   const d = weekDigest(projects, sessions, notes, weekRange(NOW))
   assert.equal(d.totalMinutes, 300)
   assert.equal(d.prevTotalMinutes, 60)
-  assert.deepEqual(d.projects.map((p) => p.name), ['示例项目', '没有动静的项目'])
+  assert.deepEqual(
+    d.projects.map((p) => p.name),
+    ['示例项目', '没有动静的项目'],
+  )
   const p1 = d.projects[0]
   assert.equal(p1.folder, '/Users/me/Documents/Projects/proj-a')
   assert.deepEqual([p1.minutes, p1.prevMinutes], [120, 60])
@@ -122,14 +151,23 @@ test('dueDigest：两周内到期与已逾期按日期排列，归档项目不�
     }),
     project('p2', '归档的', {
       archived: true,
-      todos: [{ id: 'g', title: '不该出现', endDate: '2026-11-26', done: false, stage: 'literature' }],
+      todos: [
+        { id: 'g', title: '不该出现', endDate: '2026-11-26', done: false, stage: 'literature' },
+      ],
     }),
   ]
-  assert.deepEqual(dueDigest(projects, NOW), ['示例项目：逾期的，截止 2026-11-20（已逾期）', '示例项目：下周的，截止 2026-12-02'])
+  assert.deepEqual(dueDigest(projects, NOW), [
+    '示例项目：逾期的，截止 2026-11-20（已逾期）',
+    '示例项目：下周的，截止 2026-12-02',
+  ])
 })
 
 test('notesDigest：本周有文字的笔记条数，发送次数按目录名统计', () => {
-  const sentNote = (date: string, text: string, sent: NoteEntry['sent'] = undefined): NoteEntry => ({
+  const sentNote = (
+    date: string,
+    text: string,
+    sent: NoteEntry['sent'] = undefined,
+  ): NoteEntry => ({
     id: `${date}${text}`,
     date,
     text,
@@ -139,23 +177,34 @@ test('notesDigest：本周有文字的笔记条数，发送次数按目录名统
     ...(sent ? { sent } : {}),
   })
   const notes = [
-    sentNote('2026-11-23', '周一的想法', [{ at: at('2026-11-23T10:00:00'), folder: '/w/proj-a', prompt: 'p' }]),
+    sentNote('2026-11-23', '周一的想法', [
+      { at: at('2026-11-23T10:00:00'), folder: '/w/proj-a', prompt: 'p' },
+    ]),
     sentNote('2026-11-24', ''),
     sentNote('2026-11-25', '今天', [
       { at: at('2026-11-25T10:00:00'), folder: '/w/proj-a', prompt: 'p' },
       { at: at('2026-11-25T11:00:00'), folder: '/w/todo web', prompt: 'p' },
     ]),
-    sentNote('2026-11-20', '上周', [{ at: at('2026-11-20T10:00:00'), folder: '/w/proj-a', prompt: 'p' }]),
+    sentNote('2026-11-20', '上周', [
+      { at: at('2026-11-20T10:00:00'), folder: '/w/proj-a', prompt: 'p' },
+    ]),
   ]
   const w = weekRange(NOW)
-  assert.deepEqual(notesDigest(notes, w.start, w.end), { count: 2, sent: ['proj-a 2 次', 'todo web 1 次'] })
+  assert.deepEqual(notesDigest(notes, w.start, w.end), {
+    count: 2,
+    sent: ['proj-a 2 次', 'todo web 1 次'],
+  })
 })
 
 test('roleSection 取「## 角色」到下一节之前；latestReviewName 取日期最新的周报', () => {
-  const md = '# 标题\n\n## 这个文件夹的用途\n用途\n\n## 角色\n\n1. 判断依据\n2. 每项工作先问\n\n## 每周同步\n同步'
+  const md =
+    '# 标题\n\n## 这个文件夹的用途\n用途\n\n## 角色\n\n1. 判断依据\n2. 每项工作先问\n\n## 每周同步\n同步'
   assert.equal(roleSection(md), '## 角色\n\n1. 判断依据\n2. 每项工作先问')
   assert.equal(roleSection('没有角色一节'), '没有角色一节')
-  assert.equal(latestReviewName(['2026-11-08.md', '2026-11-22.md', 'notes.md', '2026-11-16.md']), '2026-11-22.md')
+  assert.equal(
+    latestReviewName(['2026-11-08.md', '2026-11-22.md', 'notes.md', '2026-11-16.md']),
+    '2026-11-22.md',
+  )
   assert.equal(latestReviewName([]), null)
 })
 
@@ -248,7 +297,13 @@ test('parseAnalysis：状态不在四种之内记为未确认，没有项目名�
   const result = parseAnalysis({
     summary: ' 本周 proj-a 投入不足 ',
     plan: [
-      { item: 'proj-a', plannedHours: 8, actualHours: 2.04, status: '部分完成', note: '只写了一节' },
+      {
+        item: 'proj-a',
+        plannedHours: 8,
+        actualHours: 2.04,
+        status: '部分完成',
+        note: '只写了一节',
+      },
       { item: '英语', plannedHours: 6, actualHours: null, status: '还行', note: '' },
       { item: '', plannedHours: 1 },
     ],
@@ -257,15 +312,24 @@ test('parseAnalysis：状态不在四种之内记为未确认，没有项目名�
       { name: '只有名字' },
       { update: '没有名字' },
     ],
-    issues: Array.from({ length: 6 }, (_, i) => ({ phenomenon: `问题${i}`, impact: '影响', suggestion: '建议' })),
+    issues: Array.from({ length: 6 }, (_, i) => ({
+      phenomenon: `问题${i}`,
+      impact: '影响',
+      suggestion: '建议',
+    })),
     questions: ['问一', '问二', '问三', '问四', 5],
   })
   assert.equal(result.summary, '本周 proj-a 投入不足')
-  assert.deepEqual(result.plan.map((r) => [r.item, r.actualHours, r.status]), [
-    ['proj-a', 2, '部分完成'],
-    ['英语', null, '未确认'],
+  assert.deepEqual(
+    result.plan.map((r) => [r.item, r.actualHours, r.status]),
+    [
+      ['proj-a', 2, '部分完成'],
+      ['英语', null, '未确认'],
+    ],
+  )
+  assert.deepEqual(result.projects, [
+    { name: '示例项目', update: '写完方法部分', comment: '下周补参与者描述' },
   ])
-  assert.deepEqual(result.projects, [{ name: '示例项目', update: '写完方法部分', comment: '下周补参与者描述' }])
   assert.deepEqual(parseAnalysis({ summary: '判断', plan: [] }).projects, [])
   assert.equal(result.issues.length, 4)
   assert.deepEqual(result.questions, ['问一', '问二', '问三'])
@@ -275,28 +339,49 @@ test('parseAnalysis：状态不在四种之内记为未确认，没有项目名�
 
 test('Schema 10：旧数据补空的 analyses；保存的分析结构不完整的整条丢弃，最多 20 条；没有项目点评的旧分析补空', () => {
   assert.equal(SCHEMA_VERSION, 10)
-  assert.deepEqual(normalizeState({ projects: [], sessions: [], notes: [], version: 8 }).analyses, [])
+  assert.deepEqual(
+    normalizeState({ projects: [], sessions: [], notes: [], version: 8 }).analyses,
+    [],
+  )
   const good = {
     id: 'a1',
     createdAt: '2026-11-25T16:00:00.000Z',
     weekStart: '2026-11-23',
     tier: 'default',
     sources: { review: '2026-11-22.md', scan: 'ok' },
-    result: { summary: '判断', plan: [{ item: 'proj-a', plannedHours: 8, actualHours: 3, status: '部分完成', note: '' }], issues: [], questions: [] },
+    result: {
+      summary: '判断',
+      plan: [{ item: 'proj-a', plannedHours: 8, actualHours: 3, status: '部分完成', note: '' }],
+      issues: [],
+      questions: [],
+    },
   }
-  const list = normalizeAnalyses([good, { result: { plan: [] } }, 'x', ...Array.from({ length: 25 }, (_, i) => ({ ...good, id: `b${i}` }))])
+  const list = normalizeAnalyses([
+    good,
+    { result: { plan: [] } },
+    'x',
+    ...Array.from({ length: 25 }, (_, i) => ({ ...good, id: `b${i}` })),
+  ])
   assert.equal(list.length, 20)
   assert.equal(list[0].id, 'a1')
   assert.deepEqual(list[0].sources, { review: '2026-11-22.md', scan: 'ok' })
-  assert.equal(normalizeAnalyses([{ ...good, sources: { scan: 'weird' } }])[0].sources.scan, 'failed')
+  assert.equal(
+    normalizeAnalyses([{ ...good, sources: { scan: 'weird' } }])[0].sources.scan,
+    'failed',
+  )
   assert.deepEqual(list[0].result.projects, [])
   const withProjects = normalizeAnalyses([
     {
       ...good,
       sources: { review: null, scan: 'ok', commits: 2 },
-      result: { ...good.result, projects: [{ name: '示例项目', update: '更新', comment: '点评' }, 'x'] },
+      result: {
+        ...good.result,
+        projects: [{ name: '示例项目', update: '更新', comment: '点评' }, 'x'],
+      },
     },
   ])[0]
-  assert.deepEqual(withProjects.result.projects, [{ name: '示例项目', update: '更新', comment: '点评' }])
+  assert.deepEqual(withProjects.result.projects, [
+    { name: '示例项目', update: '更新', comment: '点评' },
+  ])
   assert.equal(withProjects.sources.commits, 2)
 })

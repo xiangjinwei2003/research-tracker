@@ -27,7 +27,8 @@ const localStorageMock = {
     return mem.size
   },
 }
-;(globalThis as unknown as { localStorage: typeof localStorageMock }).localStorage = localStorageMock
+;(globalThis as unknown as { localStorage: typeof localStorageMock }).localStorage =
+  localStorageMock
 ;(globalThis as unknown as { window: { addEventListener: () => void } }).window = {
   addEventListener: () => {},
 }
@@ -136,10 +137,7 @@ test('unlockPersistWrites allows a later flush to replace a corrupt blob', () =>
 })
 
 test('an AppState JSON blob is wrapped as a persist envelope', () => {
-  mem.set(
-    PERSIST_NAME,
-    JSON.stringify({ projects: [{ title: 'from-export' }], version: 4 }),
-  )
+  mem.set(PERSIST_NAME, JSON.stringify({ projects: [{ title: 'from-export' }], version: 4 }))
   const storage = createDebouncedLocalStorage(0)
   const got = storage.getItem(PERSIST_NAME)
   assert.ok(got)

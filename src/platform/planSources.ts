@@ -52,7 +52,10 @@ export async function readPlanSources(planDir: string): Promise<PlanSources> {
 
   let scan: PlanSources['scan']
   try {
-    const res = await desktop.childProcess.exec('/bin/zsh scripts/scan.sh 7', { cwd: dir, timeout: 60_000 })
+    const res = await desktop.childProcess.exec('/bin/zsh scripts/scan.sh 7', {
+      cwd: dir,
+      timeout: 60_000,
+    })
     scan =
       res.code === 0 && res.stdout.trim()
         ? { ok: true, text: res.stdout }
@@ -94,7 +97,13 @@ export async function readProjectCommits(
       )
       out[p.id] =
         res.code === 0
-          ? { ok: true, lines: res.stdout.split('\n').map((l) => l.trim()).filter(Boolean) }
+          ? {
+              ok: true,
+              lines: res.stdout
+                .split('\n')
+                .map((l) => l.trim())
+                .filter(Boolean),
+            }
           : { ok: false, reason: gitReason(res.stderr, res.code) }
     } catch (err) {
       out[p.id] = { ok: false, reason: err instanceof Error ? err.message : String(err) }

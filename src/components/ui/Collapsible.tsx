@@ -35,7 +35,9 @@ export function Collapsible({ title, summary, defaultOpen = false, children }: P
             open && 'rotate-90',
           )}
         />
-        <span className="shrink-0 whitespace-nowrap text-sm font-medium text-foreground">{title}</span>
+        <span className="shrink-0 whitespace-nowrap text-sm font-medium text-foreground">
+          {title}
+        </span>
         {!open && summary ? (
           <span className="ml-auto min-w-0 truncate pl-3 text-xs text-muted-foreground">
             {summary}

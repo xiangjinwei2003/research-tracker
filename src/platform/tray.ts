@@ -18,7 +18,9 @@ function actions(desktop: ClaudeDesktop): TrayActions {
     finish: () => {
       const s = useStore.getState().completeTimer({ early: true })
       toast({
-        message: s ? `已记录 ${Math.max(1, Math.round((s.endedAt - s.startedAt) / 60_000))} 分钟专注` : '不足 1 分钟，未记录',
+        message: s
+          ? `已记录 ${Math.max(1, Math.round((s.endedAt - s.startedAt) / 60_000))} 分钟专注`
+          : '不足 1 分钟，未记录',
       })
     },
     cancel: () => {
@@ -27,7 +29,9 @@ function actions(desktop: ClaudeDesktop): TrayActions {
     },
     quickNote: () => showThenNote(desktop),
     open: () => {
-      desktop.window.show().catch((err: unknown) => console.warn('[research-tracker] 窗口没有拿到前面。', err))
+      desktop.window
+        .show()
+        .catch((err: unknown) => console.warn('[research-tracker] 窗口没有拿到前面。', err))
     },
   }
 }
@@ -60,7 +64,9 @@ export async function enableTray(desktop: ClaudeDesktop): Promise<void> {
     }
   }
   const render = () => {
-    desktop.tray.set(options()).catch((err) => console.warn('[research-tracker] 菜单栏项更新失败。', err))
+    desktop.tray
+      .set(options())
+      .catch((err) => console.warn('[research-tracker] 菜单栏项更新失败。', err))
   }
   const restartTicker = () => {
     if (ticker) clearInterval(ticker)

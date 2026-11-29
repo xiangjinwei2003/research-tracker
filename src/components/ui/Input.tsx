@@ -11,7 +11,9 @@ const fieldCls =
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   function Input({ className, ...rest }, ref) {
-    return <input ref={ref} data-slot="input" className={cn(fieldCls, 'h-8', className)} {...rest} />
+    return (
+      <input ref={ref} data-slot="input" className={cn(fieldCls, 'h-8', className)} {...rest} />
+    )
   },
 )
 
@@ -36,17 +38,19 @@ export const Textarea = forwardRef<
 export const Select = forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(
   function Select({ className, children, ...rest }, ref) {
     return (
-      <select ref={ref} data-slot="native-select" className={cn(fieldCls, 'h-8 pr-8', className)} {...rest}>
+      <select
+        ref={ref}
+        data-slot="native-select"
+        className={cn(fieldCls, 'h-8 pr-8', className)}
+        {...rest}
+      >
         {children}
       </select>
     )
   },
 )
 
-export function Label({
-  className,
-  ...rest
-}: React.LabelHTMLAttributes<HTMLLabelElement>) {
+export function Label({ className, ...rest }: React.LabelHTMLAttributes<HTMLLabelElement>) {
   return (
     <label
       data-slot="label"

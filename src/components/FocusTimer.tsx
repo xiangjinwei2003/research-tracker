@@ -102,32 +102,32 @@ export function FocusTimer() {
   if (!activeTimer) {
     return (
       <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-hover data-[state=open]:text-foreground"
-          aria-label="开始专注倒计时"
-        >
-          <Timer size={15} /> 专注
-        </DropdownMenuTrigger>
-        <DropdownMenuContent>
-          <DropdownMenuLabel>自由专注</DropdownMenuLabel>
-          <DropdownMenuItem onSelect={() => begin(30)}>
-            <Timer /> 30 分钟
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => begin(60)}>
-            <Timer /> 1 小时
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setManualDate(today())}>
-            <History /> 补记专注
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => void toggleRemind()}>
-            {remindOn ? <Bell /> : <BellOff />}
-            {remindOn ? '结束时提醒：开' : '结束时提醒：关'}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <ManualSessionDialog date={manualDate} onClose={() => setManualDate(null)} />
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-hover data-[state=open]:text-foreground"
+            aria-label="开始专注倒计时"
+          >
+            <Timer size={15} /> 专注
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuLabel>自由专注</DropdownMenuLabel>
+            <DropdownMenuItem onSelect={() => begin(30)}>
+              <Timer /> 30 分钟
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => begin(60)}>
+              <Timer /> 1 小时
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setManualDate(today())}>
+              <History /> 补记专注
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => void toggleRemind()}>
+              {remindOn ? <Bell /> : <BellOff />}
+              {remindOn ? '结束时提醒：开' : '结束时提醒：关'}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <ManualSessionDialog date={manualDate} onClose={() => setManualDate(null)} />
       </>
     )
   }

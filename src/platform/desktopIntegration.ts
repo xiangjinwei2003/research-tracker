@@ -23,7 +23,9 @@ function applicationMenu(desktop: ClaudeDesktop): ClaudeDesktop.MenuItem[] {
     { role: 'editMenu' },
     {
       label: '笔记',
-      submenu: [{ label: '记一条笔记', accelerator: 'CmdOrCtrl+Shift+N', click: () => requestQuickNote() }],
+      submenu: [
+        { label: '记一条笔记', accelerator: 'CmdOrCtrl+Shift+N', click: () => requestQuickNote() },
+      ],
     },
     {
       label: '窗口',
@@ -66,7 +68,9 @@ export async function startDesktopIntegration(desktop: ClaudeDesktop): Promise<s
   }
 
   await step('应用图标没有设置成功', async () => desktop.app.dock.setIcon(await appIconPng()))
-  await step('应用菜单没有设置成功', () => desktop.Menu.setApplicationMenu(applicationMenu(desktop)))
+  await step('应用菜单没有设置成功', () =>
+    desktop.Menu.setApplicationMenu(applicationMenu(desktop)),
+  )
 
   const settings = currentSettings()
   let perms: Record<ClaudeDesktop.Permission, ClaudeDesktop.PermissionState> | null = null
@@ -74,10 +78,12 @@ export async function startDesktopIntegration(desktop: ClaudeDesktop): Promise<s
     perms = await desktop.permissions.state()
   })
   const granted = (name: ClaudeDesktop.Permission) =>
-    (perms as Record<ClaudeDesktop.Permission, ClaudeDesktop.PermissionState> | null)?.[name] === 'granted'
+    (perms as Record<ClaudeDesktop.Permission, ClaudeDesktop.PermissionState> | null)?.[name] ===
+    'granted'
   if (settings.quickNote && granted('shortcuts')) {
     await step('全局快捷键没有注册', async () => {
-      if (!(await enableQuickNoteShortcut(desktop))) throw new Error(`${QUICK_NOTE_KEYS} 被其他应用占用`)
+      if (!(await enableQuickNoteShortcut(desktop)))
+        throw new Error(`${QUICK_NOTE_KEYS} 被其他应用占用`)
     })
   }
   if (settings.menuBar && granted('menu-bar')) {

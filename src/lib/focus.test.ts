@@ -1,7 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { hourProfile, manualSpan, projectShare, recentLabels, resolveSession, streakDays, sessionMinutes } from './focus.ts'
+import {
+  hourProfile,
+  manualSpan,
+  projectShare,
+  recentLabels,
+  resolveSession,
+  streakDays,
+  sessionMinutes,
+} from './focus.ts'
 import type { FocusSession } from './types.ts'
 
 function sess(id: string, startedAt: number): FocusSession {
@@ -73,13 +81,14 @@ test('a bound session with an empty title is not free focus', () => {
     projectId: 'p1',
     projectTitle: '',
   }
-  const projects = new Map([
-    ['p1', { id: 'p1', title: '   ' } as never],
-  ])
+  const projects = new Map([['p1', { id: 'p1', title: '   ' } as never]])
   const resolved = resolveSession(session, projects)
   assert.equal(resolved.projectTitle, '未命名项目')
   assert.equal(resolved.label, '未命名项目')
-  const unbound = resolveSession({ ...session, projectId: undefined, projectTitle: undefined }, projects)
+  const unbound = resolveSession(
+    { ...session, projectId: undefined, projectTitle: undefined },
+    projects,
+  )
   assert.equal(unbound.projectTitle, '自由专注')
 })
 
@@ -111,7 +120,9 @@ test('manualSpan ends today at now and starts past days at midnight', () => {
   assert.deepEqual(manualSpan({ iso: '2026-11-02', minutes: 11 * 60, now }), {
     error: '超过今天已经过去的时长',
   })
-  assert.deepEqual(manualSpan({ iso: '2026-11-03', minutes: 30, now }), { error: '不能补记未来的日子' })
+  assert.deepEqual(manualSpan({ iso: '2026-11-03', minutes: 30, now }), {
+    error: '不能补记未来的日子',
+  })
   assert.deepEqual(manualSpan({ iso: '2026-11-02', minutes: 0, now }), { error: '请选择时长' })
   assert.deepEqual(manualSpan({ iso: '', minutes: 30, now }), { error: '请选择日期' })
 })
@@ -125,7 +136,10 @@ test('custom labels resolve as their own item and their own share row', () => {
   assert.equal(r[0].projectTitle, '英语')
   assert.deepEqual(
     projectShare(r).map((x) => [x.name, x.minutes]),
-    [['英语', 60], ['健身', 30]],
+    [
+      ['英语', 60],
+      ['健身', 30],
+    ],
   )
   assert.deepEqual(recentLabels([a, b, c]), ['健身', '英语'])
 })
@@ -141,13 +155,17 @@ test('projectShare 按任务汇总，只有未关联任务时不列任务', () =
   })
   const q: FocusSession = { ...sess('q', t0), projectId: 'p2', projectTitle: '综述' }
   const share = projectShare(
-    [p('a', 't1', '问卷分析'), p('b', 't1', '问卷分析'), p('c', 't2', '写引言'), p('d'), q].map((s) =>
-      resolveSession(s, new Map()),
+    [p('a', 't1', '问卷分析'), p('b', 't1', '问卷分析'), p('c', 't2', '写引言'), p('d'), q].map(
+      (s) => resolveSession(s, new Map()),
     ),
   )
   assert.deepEqual(
     share[0].tasks.map((t) => [t.title, t.minutes]),
-    [['问卷分析', 60], ['写引言', 30], ['未关联任务', 30]],
+    [
+      ['问卷分析', 60],
+      ['写引言', 30],
+      ['未关联任务', 30],
+    ],
   )
   assert.deepEqual(share[1].tasks, [])
 })
@@ -159,5 +177,8 @@ test('hourProfile 跨整点拆分，补记不计入', () => {
   const hours = hourProfile([a, m].map((s) => resolveSession(s, new Map())))
   assert.equal(hours[9], 20)
   assert.equal(hours[10], 20)
-  assert.equal(hours.reduce((x, y) => x + y, 0), 40)
+  assert.equal(
+    hours.reduce((x, y) => x + y, 0),
+    40,
+  )
 })

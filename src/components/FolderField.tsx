@@ -25,7 +25,8 @@ export function FolderField({ id, value, onChange, invalid, className }: Props) 
       (list) => {
         if (alive) setOptions(list)
       },
-      (err) => console.warn('[research-tracker] 读取 ~/Documents/Projects 失败，目录候选为空。', err),
+      (err) =>
+        console.warn('[research-tracker] 读取 ~/Documents/Projects 失败，目录候选为空。', err),
     )
     return () => {
       alive = false

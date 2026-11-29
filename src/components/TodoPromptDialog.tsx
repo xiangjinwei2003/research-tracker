@@ -32,7 +32,9 @@ function todoContext(projectId: string, todoId: string): PromptContext | null {
  * 从任务生成一段交给 Claude 的提示词：打开即由内置的 Claude 生成，用户复制后自己打开 Claude 开始。
  */
 export function TodoPromptDialog({ projectId, todoId, onClose }: Props) {
-  const todo = useStore((s) => s.projects.find((p) => p.id === projectId)?.todos.find((t) => t.id === todoId))
+  const todo = useStore((s) =>
+    s.projects.find((p) => p.id === projectId)?.todos.find((t) => t.id === todoId),
+  )
   const ai = usePromptWriter({ startRunning: true })
   const [prompt, setPrompt] = useState('')
   const area = useRef<HTMLTextAreaElement>(null)
@@ -114,7 +116,12 @@ export function TodoPromptDialog({ projectId, todoId, onClose }: Props) {
             </Button>
           )
         ) : null}
-        <Button variant="primary" className="ml-auto" disabled={ai.running || !prompt.trim()} onClick={copy}>
+        <Button
+          variant="primary"
+          className="ml-auto"
+          disabled={ai.running || !prompt.trim()}
+          onClick={copy}
+        >
           <Copy /> 复制
         </Button>
       </div>

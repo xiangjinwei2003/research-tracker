@@ -166,9 +166,7 @@ export function DateField({
           className,
         )}
       >
-        <span className="truncate">
-          {d ? `${d.getFullYear()}年${fmtMD(value)}` : placeholder}
-        </span>
+        <span className="truncate">{d ? `${d.getFullYear()}年${fmtMD(value)}` : placeholder}</span>
         <CalendarDays className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
     </DatePopover>

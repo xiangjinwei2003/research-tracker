@@ -34,7 +34,9 @@ export class MemFs implements DataFs {
     this.log.push(`write ${path}`)
   }
 
-  async readdir(path: string): Promise<{ name: string; isFile: boolean; isDirectory: boolean; isSymbolicLink: boolean }[]> {
+  async readdir(
+    path: string,
+  ): Promise<{ name: string; isFile: boolean; isDirectory: boolean; isSymbolicLink: boolean }[]> {
     const prefix = `${path}/`
     const child = (k: string) => k.startsWith(prefix) && !k.slice(prefix.length).includes('/')
     const files = [...this.files.keys()].filter(child).map((k) => k.slice(prefix.length))

@@ -1,6 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { handleCalendarRequest, MAX_BODY_BYTES, TTL_SECONDS, sha256Hex, type CalendarStore } from './calendarApi.ts'
+import {
+  handleCalendarRequest,
+  MAX_BODY_BYTES,
+  TTL_SECONDS,
+  sha256Hex,
+  type CalendarStore,
+} from './calendarApi.ts'
 import type { CalendarSnapshot } from '../lib/calendarSnapshot.ts'
 
 /** Same value layout and ownership rules as the Redis store: `<hash>\n<json>`. */
@@ -39,8 +45,22 @@ const NOW = () => new Date('2026-10-07T08:30:00.000Z')
 const SNAP: CalendarSnapshot = {
   v: 1,
   todos: [
-    { id: 't1', projectId: 'p1', project: 'CHI 论文', title: '改 discussion', due: '2026-10-20', done: false },
-    { id: 't2', projectId: 'p1', project: 'CHI 论文', title: '已交', due: '2026-10-21', done: true },
+    {
+      id: 't1',
+      projectId: 'p1',
+      project: 'CHI 论文',
+      title: '改 discussion',
+      due: '2026-10-20',
+      done: false,
+    },
+    {
+      id: 't2',
+      projectId: 'p1',
+      project: 'CHI 论文',
+      title: '已交',
+      due: '2026-10-21',
+      done: true,
+    },
   ],
 }
 
@@ -88,7 +108,11 @@ test('snapshot fields outside the whitelist are dropped', async () => {
 test('PUT with a different key after registration returns 401', async () => {
   const env = { store: new MemoryStore() }
   assert.equal((await handleCalendarRequest(put(JSON.stringify(SNAP)), env, NOW)).status, 200)
-  const r = await handleCalendarRequest(put(JSON.stringify({ v: 1, todos: [] }), OTHER_KEY), env, NOW)
+  const r = await handleCalendarRequest(
+    put(JSON.stringify({ v: 1, todos: [] }), OTHER_KEY),
+    env,
+    NOW,
+  )
   assert.equal(r.status, 401)
   // The original snapshot is untouched.
   const ics = await (await handleCalendarRequest(get(), env, NOW)).text()
@@ -187,7 +211,10 @@ test('writes and reads both refresh the expiry', async () => {
 })
 
 test('DELETE of an id that was never written returns 204', async () => {
-  const req = new Request(BASE + ID, { method: 'DELETE', headers: { authorization: `Bearer ${KEY}` } })
+  const req = new Request(BASE + ID, {
+    method: 'DELETE',
+    headers: { authorization: `Bearer ${KEY}` },
+  })
   assert.equal((await handleCalendarRequest(req, { store: new MemoryStore() }, NOW)).status, 204)
 })
 

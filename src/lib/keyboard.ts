@@ -14,14 +14,17 @@ export function isSubmitEnter(e: {
  * 单键快捷键（N、/、M、1 到 5）是否应当响应：没有修饰键、不在输入中、
  * 页面上没有打开的对话框或菜单。
  */
-export function isBareShortcut(e: {
-  key: string
-  metaKey: boolean
-  ctrlKey: boolean
-  altKey: boolean
-  isComposing?: boolean
-  target: unknown
-}, overlayOpen: boolean): boolean {
+export function isBareShortcut(
+  e: {
+    key: string
+    metaKey: boolean
+    ctrlKey: boolean
+    altKey: boolean
+    isComposing?: boolean
+    target: unknown
+  },
+  overlayOpen: boolean,
+): boolean {
   if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return false
   if (overlayOpen) return false
   const target = e.target as { tagName?: string; isContentEditable?: boolean } | null

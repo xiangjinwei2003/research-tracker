@@ -82,7 +82,11 @@ test('UID is built from project id and todo id and survives a date change', () =
 
 test('todos without a valid due date are excluded', () => {
   const ics = buildIcs(
-    snap(todo({ id: 'a', due: '' }), todo({ id: 'b', due: '2026-02-30' }), todo({ id: 'c', due: 'soon' })),
+    snap(
+      todo({ id: 'a', due: '' }),
+      todo({ id: 'b', due: '2026-02-30' }),
+      todo({ id: 'c', due: 'soon' }),
+    ),
     STAMP,
   )
   assert.equal(ics.includes('BEGIN:VEVENT'), false)

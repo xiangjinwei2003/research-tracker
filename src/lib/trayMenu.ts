@@ -10,7 +10,10 @@ export interface TrayActions {
 }
 
 /** 菜单栏的菜单。计时中显示任务名、提前结束与取消；空闲时显示开始专注。 */
-export function trayMenu(timer: ActiveTimer | null, act: TrayActions): ClaudeDesktop.TrayMenuItem[] {
+export function trayMenu(
+  timer: ActiveTimer | null,
+  act: TrayActions,
+): ClaudeDesktop.TrayMenuItem[] {
   const common: ClaudeDesktop.TrayMenuItem[] = [
     { type: 'separator' },
     { label: '记一条笔记', click: act.quickNote },

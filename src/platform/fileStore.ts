@@ -56,7 +56,8 @@ export class FileBackend {
   constructor(
     fs: DataFs,
     now: () => Date = () => new Date(),
-    onBackupError: (err: unknown) => void = (err) => console.warn('[research-tracker] 今天的备份没有写成。', err),
+    onBackupError: (err: unknown) => void = (err) =>
+      console.warn('[research-tracker] 今天的备份没有写成。', err),
   ) {
     this.fs = fs
     this.now = now

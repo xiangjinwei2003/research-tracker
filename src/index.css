@@ -1,5 +1,5 @@
-@import "tailwindcss";
-@import "tw-animate-css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
 
 /* 文档（plan/spec 里的类名词典）不得作为工具类候选来源 */
 @source not "../docs";
@@ -11,8 +11,8 @@
 
 @theme {
   --font-sans:
-    ui-sans-serif, system-ui, -apple-system, "SF Pro Text", "Segoe UI",
-    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    ui-sans-serif, system-ui, -apple-system, 'SF Pro Text', 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* 动效：过渡与浮层出现统一为 250ms ease-out */
@@ -159,20 +159,20 @@ h3 {
   text-wrap: balance;
 }
 
-input[type="number"]::-webkit-outer-spin-button,
-input[type="number"]::-webkit-inner-spin-button {
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
 
-input[type="checkbox"],
-input[type="radio"] {
+input[type='checkbox'],
+input[type='radio'] {
   accent-color: var(--primary);
 }
 
 /* 小组件里的大号数字：系统圆体（Apple 平台为 SF Pro Rounded） */
 .num-rounded {
-  font-family: ui-rounded, "SF Pro Rounded", var(--font-sans);
+  font-family: ui-rounded, 'SF Pro Rounded', var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 
@@ -183,8 +183,7 @@ input[type="radio"] {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent)
-    transparent;
+  scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent) transparent;
 }
 
 /* 壳层：侧栏宽度只写在这一处，顶栏和主区都落在旁边那一列里。 */
@@ -267,7 +266,7 @@ input[type="radio"] {
   app-region: drag;
 }
 
-.app-drag :is(button, a, input, textarea, select, [role="button"], [role="timer"]) {
+.app-drag :is(button, a, input, textarea, select, [role='button'], [role='timer']) {
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }
@@ -310,8 +309,8 @@ input[type="radio"] {
 }
 
 /* 浮层（菜单、对话框、提示）只淡入淡出，不缩放不位移 */
-[data-state="open"],
-[data-state="closed"] {
+[data-state='open'],
+[data-state='closed'] {
   --tw-animation-duration: 250ms;
   --tw-ease: cubic-bezier(0, 0, 0.2, 1);
 }

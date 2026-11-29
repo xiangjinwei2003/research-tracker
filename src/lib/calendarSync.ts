@@ -3,7 +3,12 @@ import { useStore } from './store'
 import { toast } from './toast'
 import { buildSnapshot } from './calendarSnapshot'
 import { getDesktop } from '../platform/desktop'
-import { curlRequest, readCalendarFile, writeCalendarFile, type HttpResult } from '../platform/calendarDesktop'
+import {
+  curlRequest,
+  readCalendarFile,
+  writeCalendarFile,
+  type HttpResult,
+} from '../platform/calendarDesktop'
 
 /**
  * Apple Calendar subscription: uploads a snapshot of todos to
@@ -166,7 +171,10 @@ async function call(method: 'PUT' | 'DELETE', s: Settings, body?: string): Promi
   try {
     res = await backend().request(method, s, body)
   } catch (err) {
-    return { kind: 'error', message: `网络错误：${err instanceof Error ? err.message : String(err)}` }
+    return {
+      kind: 'error',
+      message: `网络错误：${err instanceof Error ? err.message : String(err)}`,
+    }
   }
   return outcomeOf(method, res)
 }
@@ -186,7 +194,8 @@ function report(o: Outcome, uploadedHash: string): void {
   if (o.kind === 'ok') {
     failureNotified = false
     const s = useCalendarSync.getState().settings
-    if (s) saveSettings({ ...s, lastSyncAt: Date.now(), uploadedHash, icsUrl: o.icsUrl ?? s.icsUrl })
+    if (s)
+      saveSettings({ ...s, lastSyncAt: Date.now(), uploadedHash, icsUrl: o.icsUrl ?? s.icsUrl })
     useCalendarSync.setState({ phase: 'ok', error: null })
   } else if (o.kind === 'unconfigured') {
     useCalendarSync.setState({ phase: 'unconfigured', error: o.message })
@@ -255,7 +264,18 @@ async function deleteRemote(s: Settings): Promise<boolean> {
 
 export async function enableSync(): Promise<void> {
   const cur = useCalendarSync.getState().settings
-  saveSettings(cur ? { ...cur, enabled: true, uploadedHash: null } : { enabled: true, id: randomToken(), key: randomToken(), lastSyncAt: null, uploadedHash: null, icsUrl: null })
+  saveSettings(
+    cur
+      ? { ...cur, enabled: true, uploadedHash: null }
+      : {
+          enabled: true,
+          id: randomToken(),
+          key: randomToken(),
+          lastSyncAt: null,
+          uploadedHash: null,
+          icsUrl: null,
+        },
+  )
   await syncNow(true)
 }
 
@@ -306,10 +326,14 @@ export function startCalendarSync(): void {
       (raw) => {
         const s = parseCalendarSettings(raw)
         useCalendarSync.setState({ settings: s })
-        if (s?.enabled) void syncNow(s.lastSyncAt === null || Date.now() - s.lastSyncAt > FORCE_AFTER_MS)
+        if (s?.enabled)
+          void syncNow(s.lastSyncAt === null || Date.now() - s.lastSyncAt > FORCE_AFTER_MS)
       },
       (err: unknown) => {
-        useCalendarSync.setState({ phase: 'error', error: `订阅设置读不出：${err instanceof Error ? err.message : String(err)}` })
+        useCalendarSync.setState({
+          phase: 'error',
+          error: `订阅设置读不出：${err instanceof Error ? err.message : String(err)}`,
+        })
       },
     )
 }

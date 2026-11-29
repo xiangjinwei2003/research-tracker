@@ -70,7 +70,10 @@ function nextDay(ymd: string): string {
 }
 
 function icsStamp(d: Date): string {
-  return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+  return d
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}/, '')
 }
 
 /** Stable per todo, so moving a due date updates the same event. */

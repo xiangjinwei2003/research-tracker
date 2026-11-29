@@ -94,7 +94,12 @@ export function NoteLinkPicker({ current, onSelect }: Props) {
         </button>
       ) : null}
       {options.length ? (
-        <ul ref={listRef} role="listbox" aria-label="项目与任务" className="-mx-1 max-h-72 overflow-y-auto">
+        <ul
+          ref={listRef}
+          role="listbox"
+          aria-label="项目与任务"
+          className="-mx-1 max-h-72 overflow-y-auto"
+        >
           {options.map((o, i) => {
             const selected = current?.projectId === o.projectId && current?.todoId === o.todoId
             return (
@@ -105,15 +110,23 @@ export function NoteLinkPicker({ current, onSelect }: Props) {
                   onClick={() => choose(o)}
                   className={cn(
                     'flex w-full min-w-0 items-center gap-2 rounded-md py-1 pr-2 text-left text-sm',
-                    o.kind === 'project' ? 'pl-2 font-medium text-foreground' : 'pl-6 text-secondary-foreground',
+                    o.kind === 'project'
+                      ? 'pl-2 font-medium text-foreground'
+                      : 'pl-6 text-secondary-foreground',
                     i === active && 'bg-hover',
                   )}
                 >
                   {o.kind === 'project' ? (
-                    <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: o.color }} />
+                    <span
+                      aria-hidden
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ background: o.color }}
+                    />
                   ) : null}
                   <span className="truncate">{o.label}</span>
-                  {selected ? <span className="ml-auto shrink-0 text-xs text-muted-foreground">已关联</span> : null}
+                  {selected ? (
+                    <span className="ml-auto shrink-0 text-xs text-muted-foreground">已关联</span>
+                  ) : null}
                 </button>
               </li>
             )

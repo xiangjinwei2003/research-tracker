@@ -1,50 +1,43 @@
-import { useRef, useState, type FormEvent, type RefObject } from "react";
-import { ExternalLink, Trash2 } from "lucide-react";
-import { useStore } from "@/lib/store";
-import { boardGroup, groupPatch, type BoardGroup } from "@/lib/board";
-import { toast } from "@/lib/toast";
-import { deleteTodo } from "@/lib/todoActions";
-import { isSubmitEnter } from "@/lib/keyboard";
-import type { Project, Todo } from "@/lib/types";
-import { Dialog } from "./ui/Dialog";
-import { DateField } from "./DatePicker";
-import { Button } from "./ui/Button";
-import { Input, Label, Textarea } from "./ui/Input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "./ui/select";
+import { useRef, useState, type FormEvent, type RefObject } from 'react'
+import { ExternalLink, Trash2 } from 'lucide-react'
+import { useStore } from '@/lib/store'
+import { boardGroup, groupPatch, type BoardGroup } from '@/lib/board'
+import { toast } from '@/lib/toast'
+import { deleteTodo } from '@/lib/todoActions'
+import { isSubmitEnter } from '@/lib/keyboard'
+import type { Project, Todo } from '@/lib/types'
+import { Dialog } from './ui/Dialog'
+import { DateField } from './DatePicker'
+import { Button } from './ui/Button'
+import { Input, Label, Textarea } from './ui/Input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 
 /** 打开任务弹窗的目标：新建（可带默认项目和分组），或编辑某个已有任务。 */
 export type TaskTarget =
-  | { mode: "create"; projectId?: string; group: BoardGroup }
-  | { mode: "edit"; todoId: string };
+  { mode: 'create'; projectId?: string; group: BoardGroup } | { mode: 'edit'; todoId: string }
 
 interface Props {
-  target: TaskTarget | null;
-  onClose: () => void;
-  onOpenProject: (project: Project) => void;
+  target: TaskTarget | null
+  onClose: () => void
+  onOpenProject: (project: Project) => void
   /** 新建成功后回调，首页据此判断新任务是否被当前筛选隐藏。 */
-  onCreated?: (projectId: string, todoId: string) => void;
+  onCreated?: (projectId: string, todoId: string) => void
 }
 
 const GROUP_OPTIONS: { value: BoardGroup; label: string }[] = [
-  { value: "pending", label: "待分配" },
-  { value: "high", label: "高优先级" },
-  { value: "normal", label: "普通优先级" },
-  { value: "low", label: "低优先级" },
-];
+  { value: 'pending', label: '待分配' },
+  { value: 'high', label: '高优先级' },
+  { value: 'normal', label: '普通优先级' },
+  { value: 'low', label: '低优先级' },
+]
 
 /**
  * 任务弹窗。新建时是表单，点「创建」才写入；编辑时每个字段改动即时保存，
  * 与项目弹窗一致。两种模式字段相同：标题、项目、优先级、截止日期、备注。
  */
 export function TaskDialog({ target, onClose, onOpenProject, onCreated }: Props) {
-  const open = target !== null;
-  return target?.mode === "edit" ? (
+  const open = target !== null
+  return target?.mode === 'edit' ? (
     <EditTask
       key={target.todoId}
       todoId={target.todoId}
@@ -53,32 +46,32 @@ export function TaskDialog({ target, onClose, onOpenProject, onCreated }: Props)
     />
   ) : (
     <CreateTask
-      key={open ? "open" : "closed"}
+      key={open ? 'open' : 'closed'}
       open={open}
       projectId={target?.projectId}
-      group={target?.group ?? "pending"}
+      group={target?.group ?? 'pending'}
       onClose={onClose}
       onCreated={onCreated}
     />
-  );
+  )
 }
 
 function useActiveProjects() {
-  const projects = useStore((s) => s.projects);
-  return projects.filter((p) => !p.archived);
+  const projects = useStore((s) => s.projects)
+  return projects.filter((p) => !p.archived)
 }
 
-const LAST_PROJECT_KEY = "rt-last-task-project";
+const LAST_PROJECT_KEY = 'rt-last-task-project'
 function readLastProject(): string | null {
   try {
-    return localStorage.getItem(LAST_PROJECT_KEY);
+    return localStorage.getItem(LAST_PROJECT_KEY)
   } catch {
-    return null;
+    return null
   }
 }
 function writeLastProject(id: string) {
   try {
-    localStorage.setItem(LAST_PROJECT_KEY, id);
+    localStorage.setItem(LAST_PROJECT_KEY, id)
   } catch {
     /* 隐私模式下不记住，默认回到第一个项目 */
   }
@@ -91,53 +84,48 @@ function CreateTask({
   onClose,
   onCreated,
 }: {
-  open: boolean;
-  projectId?: string;
-  group: BoardGroup;
-  onClose: () => void;
-  onCreated?: (projectId: string, todoId: string) => void;
+  open: boolean
+  projectId?: string
+  group: BoardGroup
+  onClose: () => void
+  onCreated?: (projectId: string, todoId: string) => void
 }) {
-  const projects = useActiveProjects();
-  const addTodo = useStore((s) => s.addTodo);
+  const projects = useActiveProjects()
+  const addTodo = useStore((s) => s.addTodo)
   // 优先用首页筛选的项目，其次是上次新建任务时选的项目。
   const [projectId, setProjectId] = useState(() => {
     for (const id of [preferredProjectId, readLastProject()])
-      if (id && projects.some((p) => p.id === id)) return id;
-    return projects[0]?.id ?? "";
-  });
-  const [title, setTitle] = useState("");
-  const [group, setGroup] = useState<BoardGroup>(initialGroup);
-  const [endDate, setEndDate] = useState("");
-  const [notes, setNotes] = useState("");
-  const titleRef = useRef<HTMLInputElement>(null);
-  const [dateOpen, setDateOpen] = useState(false);
+      if (id && projects.some((p) => p.id === id)) return id
+    return projects[0]?.id ?? ''
+  })
+  const [title, setTitle] = useState('')
+  const [group, setGroup] = useState<BoardGroup>(initialGroup)
+  const [endDate, setEndDate] = useState('')
+  const [notes, setNotes] = useState('')
+  const titleRef = useRef<HTMLInputElement>(null)
+  const [dateOpen, setDateOpen] = useState(false)
   // 新建任务默认要设截止日期：还没有日期时，标题里的第一次回车先弹出月历，
   // 选好后焦点回到标题，再回车创建；关掉月历不选，再回车就不带日期创建。
-  const [dateAsked, setDateAsked] = useState(false);
+  const [dateAsked, setDateAsked] = useState(false)
 
   const submit = (e?: FormEvent) => {
-    e?.preventDefault();
-    const clean = title.trim();
-    if (!clean || !projectId) return;
-    writeLastProject(projectId);
+    e?.preventDefault()
+    const clean = title.trim()
+    if (!clean || !projectId) return
+    writeLastProject(projectId)
     const todoId = addTodo(projectId, {
       title: clean,
       ...groupPatch(group),
       endDate,
       ...(notes.trim() ? { notes: notes.trim() } : {}),
-    });
-    onClose();
-    onCreated?.(projectId, todoId);
-    toast({ message: `已创建任务「${clean}」` });
-  };
+    })
+    onClose()
+    onCreated?.(projectId, todoId)
+    toast({ message: `已创建任务「${clean}」` })
+  }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => !o && onClose()}
-      title="新建任务"
-      size="md"
-    >
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title="新建任务" size="md">
       <form onSubmit={submit} className="space-y-4">
         <Input
           ref={titleRef}
@@ -147,16 +135,16 @@ function CreateTask({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key !== "Enter") return;
+            if (e.key !== 'Enter') return
             // 输入法组字时的回车不提交。
             if (!isSubmitEnter(e)) {
-              e.preventDefault();
-              return;
+              e.preventDefault()
+              return
             }
             if (title.trim() && !endDate && !dateAsked) {
-              e.preventDefault();
-              setDateAsked(true);
-              setDateOpen(true);
+              e.preventDefault()
+              setDateAsked(true)
+              setDateOpen(true)
             }
           }}
           placeholder="下一步要完成什么？"
@@ -181,17 +169,13 @@ function CreateTask({
           <Button type="button" onClick={onClose}>
             取消
           </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={!title.trim() || !projectId}
-          >
+          <Button type="submit" variant="primary" disabled={!title.trim() || !projectId}>
             创建
           </Button>
         </div>
       </form>
     </Dialog>
-  );
+  )
 }
 
 function EditTask({
@@ -199,29 +183,22 @@ function EditTask({
   onClose,
   onOpenProject,
 }: {
-  todoId: string;
-  onClose: () => void;
-  onOpenProject: (project: Project) => void;
+  todoId: string
+  onClose: () => void
+  onOpenProject: (project: Project) => void
 }) {
-  const projects = useActiveProjects();
-  const updateTodo = useStore((s) => s.updateTodo);
-  const moveTodo = useStore((s) => s.moveTodo);
+  const projects = useActiveProjects()
+  const updateTodo = useStore((s) => s.updateTodo)
+  const moveTodo = useStore((s) => s.moveTodo)
   // 改项目会让任务换到另一个项目下，所以按 todoId 在全部项目里找它的当前位置。
   // 选择器返回 store 里已有的项目引用，不新建对象，否则每次读取都判定为变化而无限重渲染。
-  const project = useStore((s) =>
-    s.projects.find((p) => p.todos.some((t) => t.id === todoId)),
-  );
-  const todo = project?.todos.find((t) => t.id === todoId);
-  if (!project || !todo) return null;
-  const patch = (p: Partial<Todo>) => updateTodo(project.id, todo.id, p);
+  const project = useStore((s) => s.projects.find((p) => p.todos.some((t) => t.id === todoId)))
+  const todo = project?.todos.find((t) => t.id === todoId)
+  if (!project || !todo) return null
+  const patch = (p: Partial<Todo>) => updateTodo(project.id, todo.id, p)
 
   return (
-    <Dialog
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title="编辑任务"
-      size="md"
-    >
+    <Dialog open onOpenChange={(o) => !o && onClose()} title="编辑任务" size="md">
       <div className="space-y-4">
         <Input
           aria-label="任务标题"
@@ -238,7 +215,7 @@ function EditTask({
           onGroupChange={(g) => patch(groupPatch(g))}
           endDate={todo.endDate}
           onEndDateChange={(d) => patch({ endDate: d })}
-          notes={todo.notes ?? ""}
+          notes={todo.notes ?? ''}
           onNotesChange={(n) => patch({ notes: n })}
         />
       </div>
@@ -247,8 +224,8 @@ function EditTask({
           variant="danger"
           size="sm"
           onClick={() => {
-            onClose();
-            deleteTodo(project.id, todo.id, todo.title);
+            onClose()
+            deleteTodo(project.id, todo.id, todo.title)
           }}
         >
           <Trash2 size={14} /> 删除
@@ -257,15 +234,15 @@ function EditTask({
           variant="ghost"
           size="sm"
           onClick={() => {
-            onClose();
-            onOpenProject(project);
+            onClose()
+            onOpenProject(project)
           }}
         >
           <ExternalLink size={14} /> 打开项目
         </Button>
       </div>
     </Dialog>
-  );
+  )
 }
 
 function TaskFields({
@@ -280,21 +257,21 @@ function TaskFields({
   notes,
   onNotesChange,
 }: {
-  projects: Project[];
-  projectId: string;
-  onProjectChange: (id: string) => void;
-  group: BoardGroup;
-  onGroupChange: (g: BoardGroup) => void;
-  endDate: string;
-  onEndDateChange: (d: string) => void;
+  projects: Project[]
+  projectId: string
+  onProjectChange: (id: string) => void
+  group: BoardGroup
+  onGroupChange: (g: BoardGroup) => void
+  endDate: string
+  onEndDateChange: (d: string) => void
   /** 新建时由标题的回车打开月历，关闭后焦点回到标题。编辑时不传。 */
   dateControl?: {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    returnFocus: RefObject<HTMLInputElement | null>;
-  };
-  notes: string;
-  onNotesChange: (n: string) => void;
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    returnFocus: RefObject<HTMLInputElement | null>
+  }
+  notes: string
+  onNotesChange: (n: string) => void
 }) {
   return (
     <>
@@ -312,7 +289,7 @@ function TaskFields({
                   className="size-2 shrink-0 rounded-full"
                   style={{ background: p.color }}
                 />
-                {p.title || "未命名项目"}
+                {p.title || '未命名项目'}
               </SelectItem>
             ))}
           </SelectContent>
@@ -321,10 +298,7 @@ function TaskFields({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor="task-priority">优先级</Label>
-          <Select
-            value={group}
-            onValueChange={(v) => onGroupChange(v as BoardGroup)}
-          >
+          <Select value={group} onValueChange={(v) => onGroupChange(v as BoardGroup)}>
             <SelectTrigger id="task-priority" className="w-full">
               <SelectValue />
             </SelectTrigger>
@@ -339,22 +313,13 @@ function TaskFields({
         </div>
         <div>
           <Label htmlFor="task-date">截止日期</Label>
-          <DateField
-            id="task-date"
-            value={endDate}
-            onChange={onEndDateChange}
-            {...dateControl}
-          />
+          <DateField id="task-date" value={endDate} onChange={onEndDateChange} {...dateControl} />
         </div>
       </div>
       <div>
         <Label htmlFor="task-notes">备注</Label>
-        <Textarea
-          id="task-notes"
-          value={notes}
-          onChange={(e) => onNotesChange(e.target.value)}
-        />
+        <Textarea id="task-notes" value={notes} onChange={(e) => onNotesChange(e.target.value)} />
       </div>
     </>
-  );
+  )
 }

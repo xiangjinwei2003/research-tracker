@@ -55,7 +55,8 @@ export function CalendarSubscribeDialog({ open, onOpenChange }: Props) {
   let status: string
   if (!enabled) status = '同步未开启'
   else if (phase === 'syncing') status = '正在同步'
-  else if (phase === 'unconfigured') status = `未配置：服务端没有连接存储（${error}）。需要在 Vercel 项目里创建 Upstash Redis 并连接。`
+  else if (phase === 'unconfigured')
+    status = `未配置：服务端没有连接存储（${error}）。需要在 Vercel 项目里创建 Upstash Redis 并连接。`
   else if (phase === 'error') status = `同步失败：${error}`
   else status = settings?.lastSyncAt ? `上次同步 ${fmtTime(settings.lastSyncAt)}` : '尚未同步'
 
@@ -85,7 +86,12 @@ export function CalendarSubscribeDialog({ open, onOpenChange }: Props) {
           </p>
           <div className="flex shrink-0 items-center gap-1">
             {enabled && phase !== 'syncing' ? (
-              <Button variant="ghost" size="sm" disabled={busy} onClick={() => void run(() => syncNow(true))}>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={busy}
+                onClick={() => void run(() => syncNow(true))}
+              >
                 立即同步
               </Button>
             ) : null}
@@ -111,7 +117,12 @@ export function CalendarSubscribeDialog({ open, onOpenChange }: Props) {
                 onFocus={(e) => e.currentTarget.select()}
                 className="font-mono text-xs"
               />
-              <Button variant="ghost" size="icon" aria-label="复制订阅地址" onClick={() => void copy()}>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="复制订阅地址"
+                onClick={() => void copy()}
+              >
                 <Copy />
               </Button>
             </div>
@@ -124,14 +135,19 @@ export function CalendarSubscribeDialog({ open, onOpenChange }: Props) {
                   className="-ml-2.5"
                   onClick={() =>
                     void openSchemeUrl(url).catch((err: unknown) =>
-                      toast({ message: `没有打开日历：${err instanceof Error ? err.message : String(err)}` }),
+                      toast({
+                        message: `没有打开日历：${err instanceof Error ? err.message : String(err)}`,
+                      }),
                     )
                   }
                 >
                   在日历中打开
                 </Button>
               ) : enabled ? (
-                <a href={url} className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-2.5')}>
+                <a
+                  href={url}
+                  className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-2.5')}
+                >
                   在日历中打开
                 </a>
               ) : (
@@ -158,7 +174,12 @@ export function CalendarSubscribeDialog({ open, onOpenChange }: Props) {
                   </Button>
                 </span>
               ) : (
-                <Button variant="ghost" size="sm" disabled={busy} onClick={() => setConfirmRegen(true)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => setConfirmRegen(true)}
+                >
                   重新生成地址
                 </Button>
               )}
@@ -168,16 +189,21 @@ export function CalendarSubscribeDialog({ open, onOpenChange }: Props) {
 
         <div className="grid gap-2 text-sm leading-relaxed text-muted-foreground">
           <p>
-            改动会在几分钟内出现在日历里，不是即时的：苹果日历按自己的周期拉取。Mac 上可把自动刷新设为每 5 分钟；iPhone 的刷新时间由系统决定，可能更久。
+            改动会在几分钟内出现在日历里，不是即时的：苹果日历按自己的周期拉取。Mac
+            上可把自动刷新设为每 5 分钟；iPhone 的刷新时间由系统决定，可能更久。
           </p>
           <p>
-            <span className="text-foreground">Mac</span>：点「在日历中打开」，或在日历 App 菜单选 文件 › 新建日历订阅 并粘贴地址。位置选「我的 Mac」时可以每 5 分钟刷新；选 iCloud 会同步到 iPhone，刷新时间由 iCloud 决定。
+            <span className="text-foreground">Mac</span>：点「在日历中打开」，或在日历 App 菜单选
+            文件 › 新建日历订阅 并粘贴地址。位置选「我的 Mac」时可以每 5 分钟刷新；选 iCloud
+            会同步到 iPhone，刷新时间由 iCloud 决定。
           </p>
           <p>
-            <span className="text-foreground">iPhone</span>：设置 › 日历 › 日历账户 › 添加账户 › 其他 › 添加已订阅的日历，粘贴地址。不同 iOS 版本的入口名称可能略有不同。
+            <span className="text-foreground">iPhone</span>：设置 › 日历 › 日历账户 › 添加账户 ›
+            其他 › 添加已订阅的日历，粘贴地址。不同 iOS 版本的入口名称可能略有不同。
           </p>
           <p>
-            开启后，任务标题、到期日和项目名会存到本应用在 Vercel 上的存储里。知道这个地址的人都能读取，地址泄露时请重新生成。关闭同步会删除服务端数据。
+            开启后，任务标题、到期日和项目名会存到本应用在 Vercel
+            上的存储里。知道这个地址的人都能读取，地址泄露时请重新生成。关闭同步会删除服务端数据。
           </p>
         </div>
       </div>

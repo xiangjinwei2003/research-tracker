@@ -52,7 +52,9 @@ export function buildPromptInput(ctx: PromptContext): string {
   const words = ctx.words.trim()
   const context = [
     ctx.projectTitle ? `项目：${ctx.projectTitle}` : null,
-    ctx.todoTitle ? `任务：${ctx.todoTitle}${ctx.todoDue ? `（截止 ${fmtMD(ctx.todoDue)}）` : ''}` : null,
+    ctx.todoTitle
+      ? `任务：${ctx.todoTitle}${ctx.todoDue ? `（截止 ${fmtMD(ctx.todoDue)}）` : ''}`
+      : null,
   ].filter((x): x is string => x !== null)
 
   return [
@@ -92,7 +94,10 @@ export function todoWords(todo: Todo, notes: NoteEntry[]): string {
     .filter((n) => n.todoId === todo.id && n.text.trim() !== '')
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt))
     .slice(-TODO_NOTES_MAX)
-  const parts = [todo.notes?.trim() ?? '', ...roots.map((n) => outlineText(subtree(notes, n.id)))].filter(Boolean)
+  const parts = [
+    todo.notes?.trim() ?? '',
+    ...roots.map((n) => outlineText(subtree(notes, n.id))),
+  ].filter(Boolean)
   const text = parts.join('\n')
   return text.length > TODO_WORDS_MAX ? text.slice(0, TODO_WORDS_MAX) : text
 }
@@ -101,13 +106,22 @@ const FILE_UNSAFE = /[\\/:*?"<>|\n\r\t]+/g
 
 /** 任务文件的标题：提示词第一行非空文字，去掉文件名不允许的字符，最长 24 个字符。 */
 export function taskFileTitle(prompt: string): string {
-  const first = prompt.split('\n').map((l) => l.replace(/^[\s\-*#\d.、]+/, '').trim()).find(Boolean) ?? ''
+  const first =
+    prompt
+      .split('\n')
+      .map((l) => l.replace(/^[\s\-*#\d.、]+/, '').trim())
+      .find(Boolean) ?? ''
   const clean = first.replace(FILE_UNSAFE, ' ').replace(/\s+/g, ' ').trim().slice(0, 24).trim()
   return clean || '笔记任务'
 }
 
 /** 任务文件的内容，格式与用户项目里的 docs/tasks 文件一致：标题、改动记录、正文。 */
-export function taskFileContent(opts: { title: string; prompt: string; noteDate: string; createdOn: Date }): string {
+export function taskFileContent(opts: {
+  title: string
+  prompt: string
+  noteDate: string
+  createdOn: Date
+}): string {
   const d = opts.createdOn
   const created = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`
   const noted = fmtMD(opts.noteDate) || opts.noteDate
@@ -131,7 +145,10 @@ export function taskFilePrompt(relativePath: string): string {
 }
 
 /** sample 失败时给用户看的说明。`hide` 表示这次打开期间不再显示 AI 整理按钮。 */
-export function sampleErrorMessage(code?: string, reason?: string): { message: string; hide: boolean } {
+export function sampleErrorMessage(
+  code?: string,
+  reason?: string,
+): { message: string; hide: boolean } {
   switch (code) {
     case 'not_granted':
       return { message: '没有允许本应用使用 Claude', hide: true }
@@ -142,7 +159,10 @@ export function sampleErrorMessage(code?: string, reason?: string): { message: s
       return { message: '当前账号在这里不能使用 Claude', hide: true }
     case 'rate_limited':
       return {
-        message: reason === 'usage_limit' ? '已达到 Claude 套餐的用量上限，稍后再试' : '请求太频繁，稍后再试',
+        message:
+          reason === 'usage_limit'
+            ? '已达到 Claude 套餐的用量上限，稍后再试'
+            : '请求太频繁，稍后再试',
         hide: false,
       }
     case 'session_expired':

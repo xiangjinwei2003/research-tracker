@@ -81,7 +81,9 @@ export function NotesView({ days, today, compact = false, focusTick = 0 }: Props
       const all = useStore.getState().notes
       return shown.flatMap((date) => {
         const entries = notesOfDay(all, date)
-        return entries.length === 0 && date === now ? [`${ghostSeed}-${date}`] : entries.map((n) => n.id)
+        return entries.length === 0 && date === now
+          ? [`${ghostSeed}-${date}`]
+          : entries.map((n) => n.id)
       })
     }
 
@@ -126,7 +128,8 @@ export function NotesView({ days, today, compact = false, focusTick = 0 }: Props
             state.updateNote(note.id, { level: note.level - 1 })
             return
           }
-          if (start !== end) state.updateNote(note.id, { text: value.slice(0, start) + value.slice(end) })
+          if (start !== end)
+            state.updateNote(note.id, { text: value.slice(0, start) + value.slice(end) })
           const id = state.splitNote(note.id, start)
           if (id) focusEntry({ id, caret: 0 })
           return
@@ -154,7 +157,12 @@ export function NotesView({ days, today, compact = false, focusTick = 0 }: Props
             if (note.projectId || note.sent?.length) return
             const ids = visibleIds()
             const at = ids.indexOf(note.id)
-            const target = at > 0 ? { id: ids[at - 1], caret: 'end' as const } : ids[at + 1] ? { id: ids[at + 1], caret: 0 } : null
+            const target =
+              at > 0
+                ? { id: ids[at - 1], caret: 'end' as const }
+                : ids[at + 1]
+                  ? { id: ids[at + 1], caret: 0 }
+                  : null
             state.removeNote(note.id)
             if (target) focusEntry(target)
             return
@@ -172,10 +180,17 @@ export function NotesView({ days, today, compact = false, focusTick = 0 }: Props
           return
         }
 
-        if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.shiftKey && plainKey(e) && start === end) {
+        if (
+          (e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
+          !e.shiftKey &&
+          plainKey(e) &&
+          start === end
+        ) {
           const up = e.key === 'ArrowUp'
           // 只在第一行按上、最后一行按下时跨到相邻条目。
-          const atEdge = up ? !value.slice(0, start).includes('\n') : !value.slice(end).includes('\n')
+          const atEdge = up
+            ? !value.slice(0, start).includes('\n')
+            : !value.slice(end).includes('\n')
           if (!atEdge) return
           const ids = visibleIds()
           const target = ids[ids.indexOf(entry.id) + (up ? -1 : 1)]
@@ -194,7 +209,8 @@ export function NotesView({ days, today, compact = false, focusTick = 0 }: Props
       onDelete: (entry) => {
         const { removeNote, undo } = useStore.getState()
         const token = removeNote(entry.id, { undoable: true })
-        if (token) toast({ message: '已删除笔记', action: { label: '撤销', onClick: () => undo(token) } })
+        if (token)
+          toast({ message: '已删除笔记', action: { label: '撤销', onClick: () => undo(token) } })
       },
 
       onCompose: (entry) => setComposing(entry.id),
@@ -208,7 +224,11 @@ export function NotesView({ days, today, compact = false, focusTick = 0 }: Props
     const state = useStore.getState()
     const todays = notesOfDay(state.notes, now)
     const last = todays[todays.length - 1]
-    const id = !last ? `${ghostSeed}-${now}` : last.text.trim() ? state.addNote({ date: now }) : last.id
+    const id = !last
+      ? `${ghostSeed}-${now}`
+      : last.text.trim()
+        ? state.addNote({ date: now })
+        : last.id
     const el = refs.current.get(id)
     if (el) placeCaret(el, 'end')
     else pending.current = { id, caret: 'end' }
@@ -220,8 +240,12 @@ export function NotesView({ days, today, compact = false, focusTick = 0 }: Props
         <section key={date} aria-label={date === today ? '今天' : dayLabel(date)}>
           {compact && date === today ? null : (
             <h2 className="mb-2 flex items-baseline gap-2 text-sm">
-              <span className="font-semibold text-foreground">{date === today ? '今天' : dayLabel(date)}</span>
-              {date === today ? <span className="text-muted-foreground">{dayLabel(date)}</span> : null}
+              <span className="font-semibold text-foreground">
+                {date === today ? '今天' : dayLabel(date)}
+              </span>
+              {date === today ? (
+                <span className="text-muted-foreground">{dayLabel(date)}</span>
+              ) : null}
             </h2>
           )}
           <ul className={cn('grid', compact ? 'gap-0.5' : 'gap-1')}>

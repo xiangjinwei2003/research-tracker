@@ -1,6 +1,12 @@
 import { create } from 'zustand'
 import { useStore } from '@/lib/store'
-import { MATCH_WINDOW_MS, matchSessions, parseSessionMeta, type CodeSessionInfo, type PendingSend } from '@/lib/codeSessions'
+import {
+  MATCH_WINDOW_MS,
+  matchSessions,
+  parseSessionMeta,
+  type CodeSessionInfo,
+  type PendingSend,
+} from '@/lib/codeSessions'
 import { getDesktop } from './desktop'
 import { expandHome } from './folders'
 
@@ -39,13 +45,16 @@ function find(args: string[]): Promise<string[]> {
     child.on('close', (code) => {
       const lines = out.split('\n').filter(Boolean)
       if (code === 0 || lines.length) resolve(lines)
-      else reject(new Error(`find 退出码 ${code}${err.trim() ? `：${err.trim().slice(0, 200)}` : ''}`))
+      else
+        reject(new Error(`find 退出码 ${code}${err.trim() ? `：${err.trim().slice(0, 200)}` : ''}`))
     })
   })
 }
 
 async function readMeta(path: string): Promise<CodeSessionInfo | null> {
-  const text = await requireDesktop().fs.readFile(path, 'utf8').catch(() => null)
+  const text = await requireDesktop()
+    .fs.readFile(path, 'utf8')
+    .catch(() => null)
   const info = text === null ? null : parseSessionMeta(text)
   if (info) pathCache.set(info.sessionId, path)
   return info

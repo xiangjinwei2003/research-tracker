@@ -1,7 +1,12 @@
 import type { ComponentType, ReactNode } from 'react'
 
 interface Props {
-  icon: ComponentType<{ size?: number; strokeWidth?: number; className?: string; 'aria-hidden'?: boolean }>
+  icon: ComponentType<{
+    size?: number
+    strokeWidth?: number
+    className?: string
+    'aria-hidden'?: boolean
+  }>
   /** 图标颜色类，与侧栏同一分区的图标一致。 */
   tint: string
   title: string

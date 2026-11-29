@@ -36,10 +36,20 @@ test('buildSnapshot keeps only whitelisted fields', () => {
   const s = buildSnapshot([project()])
   assert.deepEqual(s, {
     v: 1,
-    todos: [{ id: 't1', projectId: 'p1', project: 'CHI 论文', title: '改 discussion', due: '2026-10-20', done: false }],
+    todos: [
+      {
+        id: 't1',
+        projectId: 'p1',
+        project: 'CHI 论文',
+        title: '改 discussion',
+        due: '2026-10-20',
+        done: false,
+      },
+    ],
   })
   const text = JSON.stringify(s)
-  for (const leaked of ['私人备注', '项目备注', 'high', '描述']) assert.equal(text.includes(leaked), false)
+  for (const leaked of ['私人备注', '项目备注', 'high', '描述'])
+    assert.equal(text.includes(leaked), false)
 })
 
 test('buildSnapshot leaves out archived projects', () => {
@@ -76,6 +86,11 @@ test('buildSnapshot leaves out done todos and todos without a due date', () => {
 
 test('edits outside the calendar fields leave the snapshot unchanged', () => {
   const a = buildSnapshot([project()])
-  const b = buildSnapshot([project({ notes: '改了', todos: [{ ...project().todos[0], notes: '也改了', priority: 'low' }] })])
+  const b = buildSnapshot([
+    project({
+      notes: '改了',
+      todos: [{ ...project().todos[0], notes: '也改了', priority: 'low' }],
+    }),
+  ])
   assert.equal(JSON.stringify(a), JSON.stringify(b))
 })

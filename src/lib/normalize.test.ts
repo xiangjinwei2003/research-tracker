@@ -16,7 +16,10 @@ import { PROJECT_COLOR_PRESETS, LEGACY_PROJECT_COLOR_PRESETS, defaultStages } fr
 test('sanitizeColor keeps oklch and hex, drops url()', () => {
   assert.equal(sanitizeColor('oklch(0.72 0.15 264)'), 'oklch(0.72 0.15 264)')
   assert.equal(sanitizeColor('#abc'), '#abc')
-  assert.equal(sanitizeColor('url(https://attacker.example/p.png)', 'oklch(0.7 0.02 250)'), 'oklch(0.7 0.02 250)')
+  assert.equal(
+    sanitizeColor('url(https://attacker.example/p.png)', 'oklch(0.7 0.02 250)'),
+    'oklch(0.7 0.02 250)',
+  )
   assert.equal(sanitizeColor('red'), 'red')
   assert.equal(sanitizeColor('#fff url/**/(https://attacker.example/p.png)', ''), '')
 })
@@ -77,7 +80,15 @@ test('normalizeProject rejects a url() color', () => {
 test('importJSON accepts a persist envelope', () => {
   const text = JSON.stringify({
     state: {
-      projects: [{ title: 'from-envelope', stage: 'literature', stages: defaultStages(), todos: [], collaborators: [] }],
+      projects: [
+        {
+          title: 'from-envelope',
+          stage: 'literature',
+          stages: defaultStages(),
+          todos: [],
+          collaborators: [],
+        },
+      ],
       version: 7,
     },
     version: 7,
@@ -145,7 +156,10 @@ test('exportJSON round trip keeps known fields and drops unknown ones', () => {
     sessions: [{ id: 'bad' }],
   })
   const state = importJSON(incoming)
-  const back = JSON.parse(exportJSON(state)) as { projects: { extra?: string }[]; sessions: unknown[] }
+  const back = JSON.parse(exportJSON(state)) as {
+    projects: { extra?: string }[]
+    sessions: unknown[]
+  }
   assert.equal(back.projects[0].extra, undefined)
   assert.equal(back.sessions.length, 0)
   assert.equal(SCHEMA_VERSION, 10)
@@ -163,7 +177,13 @@ test('normalizeProject keeps known tags in canonical order and drops the rest', 
 })
 
 test('normalizeSession keeps manual only when it is exactly true', () => {
-  const base = { id: 'm', plannedMin: 30, startedAt: 1_000_000, endedAt: 2_800_000, completed: true }
+  const base = {
+    id: 'm',
+    plannedMin: 30,
+    startedAt: 1_000_000,
+    endedAt: 2_800_000,
+    completed: true,
+  }
   assert.equal(normalizeSession({ ...base, manual: true })?.manual, true)
   assert.equal('manual' in (normalizeSession({ ...base, manual: 'yes' }) ?? {}), false)
   assert.equal('manual' in (normalizeSession(base) ?? {}), false)

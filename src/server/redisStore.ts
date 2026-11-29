@@ -29,7 +29,11 @@ export function createRedisStore(url: string, token: string): CalendarStore {
   const redis = new Redis({ url, token, automaticDeserialization: false })
   return {
     async put(id, hash, value, ttlSec) {
-      const r = await redis.eval<string[], number>(PUT_SCRIPT, [keyOf(id)], [hash, value, String(ttlSec)])
+      const r = await redis.eval<string[], number>(
+        PUT_SCRIPT,
+        [keyOf(id)],
+        [hash, value, String(ttlSec)],
+      )
       return Number(r) === 1 ? 'ok' : 'forbidden'
     },
     async read(id, ttlSec) {

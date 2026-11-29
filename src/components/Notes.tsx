@@ -32,7 +32,12 @@ export function Notes({ pinned, onTogglePin, focusTick }: Props) {
           title="笔记"
           actions={
             // 右侧栏只在宽窗口出现，窄窗口不显示这个按钮。
-            <Button variant="ghost" size="sm" className="hidden min-[68.75rem]:inline-flex" onClick={onTogglePin}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="hidden min-[68.75rem]:inline-flex"
+              onClick={onTogglePin}
+            >
               {pinned ? <PanelRightClose /> : <PanelRight />}
               {pinned ? '取消固定' : '固定到右侧'}
             </Button>
@@ -42,7 +47,12 @@ export function Notes({ pinned, onTogglePin, focusTick }: Props) {
       <div className="max-w-[46rem] pl-9">
         <NotesView days={days} today={today} focusTick={focusTick} />
         {more ? (
-          <Button variant="ghost" size="sm" className="-ml-2.5 mt-8" onClick={() => setLimit((n) => n + PAGE_DAYS)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-2.5 mt-8"
+            onClick={() => setLimit((n) => n + PAGE_DAYS)}
+          >
             显示更早的笔记
           </Button>
         ) : null}

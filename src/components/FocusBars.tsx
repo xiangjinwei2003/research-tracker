@@ -35,9 +35,7 @@ export function FocusBars({ days, selectedIso, onSelect, todayIso, scope }: Prop
     if (next === i) return
     e.preventDefault()
     onSelect(days[next].iso)
-    groupRef.current
-      ?.querySelector<HTMLButtonElement>(`[data-iso="${days[next].iso}"]`)
-      ?.focus()
+    groupRef.current?.querySelector<HTMLButtonElement>(`[data-iso="${days[next].iso}"]`)?.focus()
   }
 
   return (
@@ -124,9 +122,7 @@ export function FocusBars({ days, selectedIso, onSelect, todayIso, scope }: Prop
               )}
             >
               {label}
-              {isToday ? (
-                <span aria-hidden className="h-1 w-1 rounded-full bg-today" />
-              ) : null}
+              {isToday ? <span aria-hidden className="h-1 w-1 rounded-full bg-today" /> : null}
             </span>
           </button>
         )

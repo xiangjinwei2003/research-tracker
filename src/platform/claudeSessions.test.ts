@@ -23,10 +23,15 @@ setDesktop({
   childProcess: {
     spawn: (_cmd: string, args: string[]) => {
       findCalls.push(args)
-      const child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter() })
+      const child = Object.assign(new EventEmitter(), {
+        stdout: new EventEmitter(),
+        stderr: new EventEmitter(),
+      })
       const name = args[args.indexOf('-name') + 1]
       const re = new RegExp(`^${name.replace(/[.]/g, '\\.').replace('*', '.*')}$`)
-      const hits = [...fs.files.keys()].filter((k) => k.startsWith(ROOT) && re.test(k.split('/').pop()!))
+      const hits = [...fs.files.keys()].filter(
+        (k) => k.startsWith(ROOT) && re.test(k.split('/').pop()!),
+      )
       setTimeout(() => {
         child.stdout.emit('data', hits.join('\n') + (hits.length ? '\n' : ''))
         child.emit('close', 0, null)
@@ -37,14 +42,27 @@ setDesktop({
 } as unknown as ClaudeDesktop)
 
 const meta = (id: string, cwd: string, createdAt: number, title: string) =>
-  JSON.stringify({ sessionId: `local_${id}`, cwd, createdAt, lastActivityAt: createdAt + 1000, title, isArchived: false })
+  JSON.stringify({
+    sessionId: `local_${id}`,
+    cwd,
+    createdAt,
+    lastActivityAt: createdAt + 1000,
+    title,
+    isArchived: false,
+  })
 
 test('resolvePendingSessions：只看发送之后改动的记录，配上的写进笔记；再次运行不重复配对', async () => {
   const now = Date.now()
   const id = useStore.getState().addNote({ date: '2026-11-25', text: '整理访谈记录' })
   useStore.getState().markNoteSent(id, { at: now - 60_000, folder: '/w/proj-a', prompt: 'p' })
-  fs.files.set(`${ROOT}/acc/org/local_s1.json`, meta('s1', '/w/proj-a', now - 30_000, '整理访谈记录'))
-  fs.files.set(`${ROOT}/acc/org/local_s0.json`, meta('s0', '/w/proj-a', now - 600_000, '更早的会话'))
+  fs.files.set(
+    `${ROOT}/acc/org/local_s1.json`,
+    meta('s1', '/w/proj-a', now - 30_000, '整理访谈记录'),
+  )
+  fs.files.set(
+    `${ROOT}/acc/org/local_s0.json`,
+    meta('s0', '/w/proj-a', now - 600_000, '更早的会话'),
+  )
   assert.equal(await resolvePendingSessions(), 1)
   const args = findCalls.at(-1)!
   assert.deepEqual(args.slice(0, 4), [ROOT, '-name', 'local_*.json', '-mmin'])

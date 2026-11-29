@@ -1,7 +1,7 @@
-import * as React from "react"
-import { Tooltip as TooltipPrimitive } from "radix-ui"
+import * as React from 'react'
+import { Tooltip as TooltipPrimitive } from 'radix-ui'
 
-import { cn } from "@/lib/cn"
+import { cn } from '@/lib/cn'
 
 function TooltipProvider({
   delayDuration = 0,
@@ -16,15 +16,11 @@ function TooltipProvider({
   )
 }
 
-function Tooltip({
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Root>) {
+function Tooltip({ ...props }: React.ComponentProps<typeof TooltipPrimitive.Root>) {
   return <TooltipPrimitive.Root data-slot="tooltip" {...props} />
 }
 
-function TooltipTrigger({
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
+function TooltipTrigger({ ...props }: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
   return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
 }
 
@@ -40,8 +36,8 @@ function TooltipContent({
         data-slot="tooltip-content"
         sideOffset={sideOffset}
         className={cn(
-          "z-50 w-fit origin-(--radix-tooltip-content-transform-origin) animate-in rounded-md border-[0.5px] border-border bg-popover px-2.5 py-1 text-xs text-balance text-popover-foreground shadow-popover fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0",
-          className
+          'z-50 w-fit origin-(--radix-tooltip-content-transform-origin) animate-in rounded-md border-[0.5px] border-border bg-popover px-2.5 py-1 text-xs text-balance text-popover-foreground shadow-popover fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0',
+          className,
         )}
         {...props}
       >

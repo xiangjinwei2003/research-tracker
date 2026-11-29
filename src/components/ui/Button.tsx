@@ -12,11 +12,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary: 'bg-primary text-primary-foreground hover:bg-primary-hover',
-        secondary:
-          'bg-secondary text-secondary-foreground hover:bg-input',
+        secondary: 'bg-secondary text-secondary-foreground hover:bg-input',
         ghost: 'text-muted-foreground hover:bg-hover hover:text-foreground',
-        danger:
-          'text-destructive hover:bg-destructive/12',
+        danger: 'text-destructive hover:bg-destructive/12',
       },
       size: {
         sm: 'h-7 gap-1.5 px-2.5 text-sm has-[>svg]:pl-2',
@@ -29,8 +27,7 @@ const buttonVariants = cva(
 )
 
 interface Props
-  extends ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {}
+  extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {}
 
 export const Button = forwardRef<HTMLButtonElement, Props>(function Button(
   { variant, size, className, ...rest },

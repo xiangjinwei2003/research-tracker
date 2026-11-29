@@ -37,7 +37,8 @@ export function DayDetail({ date, iso, todayIso, rows, onRemove, onAdd, classNam
         <>
           {rows.length > 0 ? (
             <span className="text-sm text-muted-foreground">
-              <span className="mono font-semibold text-foreground">{fmtMinutes(minutes)}</span>，{rows.length} 次
+              <span className="mono font-semibold text-foreground">{fmtMinutes(minutes)}</span>，
+              {rows.length} 次
             </span>
           ) : null}
           {iso <= todayIso ? (
@@ -55,56 +56,56 @@ export function DayDetail({ date, iso, todayIso, rows, onRemove, onAdd, classNam
       }
     >
       {rows.length > 0 ? (
-          <ul className="-mx-2 mt-3 space-y-0.5">
-            {rows.map((r) => (
-              // Narrow screens wrap the title onto its own line rather than
-              // truncating it to two characters next to the fixed time columns.
-              <li
-                key={r.session.id}
-                className="group flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-xl px-2 py-1.5 text-sm hover:bg-hover"
-              >
-                <span className="w-24 shrink-0 mono text-sm text-muted-foreground">
-                  {r.session.manual
-                    ? '补记'
-                    : `${fmtHM(r.session.startedAt)}–${fmtHM(r.session.endedAt)}`}
-                </span>
-                <span className="w-24 shrink-0 whitespace-nowrap mono text-sm text-muted-foreground">
-                  {fmtMinutes(r.minutes)}
-                  {r.session.completed ? '' : ' 提前结束'}
-                </span>
-                <span className="order-last min-w-0 basis-full truncate text-secondary-foreground sm:order-none sm:basis-0 sm:flex-1">
-                  <span
-                    aria-hidden
-                    className="mr-2 inline-block h-1.5 w-1.5 shrink-0 rounded-full align-middle"
-                    style={{ background: r.color || 'var(--muted-foreground)' }}
-                  />
-                  {r.label}
-                  {r.session.todoTitle && r.projectTitle !== '自由专注' ? (
-                    <span className="ml-2 text-muted-foreground">{r.projectTitle}</span>
-                  ) : null}
-                </span>
-                {r.session.note ? (
-                  <span className="order-last basis-full whitespace-pre-wrap pl-[14px] text-sm text-muted-foreground sm:pl-[calc(12rem+1.5rem+14px)]">
-                    {r.session.note}
-                  </span>
+        <ul className="-mx-2 mt-3 space-y-0.5">
+          {rows.map((r) => (
+            // Narrow screens wrap the title onto its own line rather than
+            // truncating it to two characters next to the fixed time columns.
+            <li
+              key={r.session.id}
+              className="group flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-xl px-2 py-1.5 text-sm hover:bg-hover"
+            >
+              <span className="w-24 shrink-0 mono text-sm text-muted-foreground">
+                {r.session.manual
+                  ? '补记'
+                  : `${fmtHM(r.session.startedAt)}–${fmtHM(r.session.endedAt)}`}
+              </span>
+              <span className="w-24 shrink-0 whitespace-nowrap mono text-sm text-muted-foreground">
+                {fmtMinutes(r.minutes)}
+                {r.session.completed ? '' : ' 提前结束'}
+              </span>
+              <span className="order-last min-w-0 basis-full truncate text-secondary-foreground sm:order-none sm:basis-0 sm:flex-1">
+                <span
+                  aria-hidden
+                  className="mr-2 inline-block h-1.5 w-1.5 shrink-0 rounded-full align-middle"
+                  style={{ background: r.color || 'var(--muted-foreground)' }}
+                />
+                {r.label}
+                {r.session.todoTitle && r.projectTitle !== '自由专注' ? (
+                  <span className="ml-2 text-muted-foreground">{r.projectTitle}</span>
                 ) : null}
-                <button
-                  type="button"
-                  onClick={() => onRemove(r)}
-                  aria-label="删除这条专注记录"
-                  title="删除记录"
-                  className={cn(
-                    'ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition sm:ml-0',
-                    '[@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-hover:opacity-100',
-                    'hover:text-destructive focus-visible:opacity-100',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  )}
-                >
-                  <Trash2 size={14} />
-                </button>
-              </li>
-            ))}
-          </ul>
+              </span>
+              {r.session.note ? (
+                <span className="order-last basis-full whitespace-pre-wrap pl-[14px] text-sm text-muted-foreground sm:pl-[calc(12rem+1.5rem+14px)]">
+                  {r.session.note}
+                </span>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => onRemove(r)}
+                aria-label="删除这条专注记录"
+                title="删除记录"
+                className={cn(
+                  'ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition sm:ml-0',
+                  '[@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-hover:opacity-100',
+                  'hover:text-destructive focus-visible:opacity-100',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                )}
+              >
+                <Trash2 size={14} />
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : (
         <p className="mt-3 text-sm text-muted-foreground">这一天没有专注记录。</p>
       )}

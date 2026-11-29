@@ -14,7 +14,9 @@ export async function openSchemeUrl(url: string): Promise<'opened' | 'requested'
     await new Promise<void>((resolve, reject) => {
       const child = desktop.childProcess.spawn('open', [url])
       child.on('error', reject)
-      child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`open 命令退出码 ${code}`))))
+      child.on('exit', (code) =>
+        code === 0 ? resolve() : reject(new Error(`open 命令退出码 ${code}`)),
+      )
     })
     return 'opened'
   }

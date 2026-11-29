@@ -74,7 +74,10 @@ export function PhdReview() {
 
   const todayIso = today()
   const week = useMemo(() => weekRange(parseISO(todayIso)), [todayIso])
-  const digest = useMemo(() => weekDigest(projects, sessions, notes, week), [projects, sessions, notes, week])
+  const digest = useMemo(
+    () => weekDigest(projects, sessions, notes, week),
+    [projects, sessions, notes, week],
+  )
   const weekKey = format(week.start, 'yyyy-MM-dd')
 
   const [phase, setPhase] = useState<'idle' | 'reading' | 'thinking'>('idle')
@@ -153,7 +156,11 @@ export function PhdReview() {
         notes: notesDigest(st.notes, range.start, range.end),
       })
       setPhase('thinking')
-      const answer = await sample(input, { modelTier: 'default', cache: false, signal: controller.signal })
+      const answer = await sample(input, {
+        modelTier: 'default',
+        cache: false,
+        signal: controller.signal,
+      })
       const result = parseAnalysis(extractJson(answer.text))
       const record: AnalysisRecord = {
         id: uid(),
@@ -215,7 +222,11 @@ export function PhdReview() {
                   <Square /> 停止
                 </Button>
               ) : (
-                <Button variant="primary" disabled={!planDir || choosing} onClick={() => void run()}>
+                <Button
+                  variant="primary"
+                  disabled={!planDir || choosing}
+                  onClick={() => void run()}
+                >
                   {analyses[0]?.weekStart === weekKey ? '重新生成点评' : '生成本周点评'}
                 </Button>
               )}
@@ -293,7 +304,12 @@ function SectionHead({ title, children }: { title: string; children?: ReactNode 
 /** 本周各项目与其他专注的汇总表，不需要 AI。 */
 function WeekTable({ digest }: { digest: WeekDigest }) {
   const num = (n: number, text: string) => (
-    <td className={cn('py-2 pr-2 text-right tabular-nums', n === 0 ? 'text-muted-foreground' : 'text-secondary-foreground')}>
+    <td
+      className={cn(
+        'py-2 pr-2 text-right tabular-nums',
+        n === 0 ? 'text-muted-foreground' : 'text-secondary-foreground',
+      )}
+    >
       {text}
     </td>
   )
@@ -325,7 +341,11 @@ function WeekTable({ digest }: { digest: WeekDigest }) {
                 <tr key={p.id} className="border-t-[0.5px] border-border">
                   <td className="py-2 pl-2 pr-3">
                     <span className="inline-flex min-w-0 items-center gap-2">
-                      <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: p.color }} />
+                      <span
+                        aria-hidden
+                        className="size-2 shrink-0 rounded-full"
+                        style={{ background: p.color }}
+                      />
                       <span className="truncate text-foreground">{p.name}</span>
                     </span>
                   </td>
@@ -386,17 +406,26 @@ function AnalysisView({
           <SectionHead title="各项目" />
           <ul>
             {result.projects.map((row, i) => (
-              <li key={i} className="grid gap-1 border-b-[0.5px] border-border px-2 py-3 last:border-b-0">
+              <li
+                key={i}
+                className="grid gap-1 border-b-[0.5px] border-border px-2 py-3 last:border-b-0"
+              >
                 <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
                   <span
                     aria-hidden
                     className="size-2 shrink-0 rounded-full bg-muted-foreground"
-                    style={colorOf.has(row.name) ? { background: colorOf.get(row.name) } : undefined}
+                    style={
+                      colorOf.has(row.name) ? { background: colorOf.get(row.name) } : undefined
+                    }
                   />
                   {row.name}
                 </p>
-                {row.update ? <p className="pl-4 text-sm leading-6 text-muted-foreground">{row.update}</p> : null}
-                {row.comment ? <p className="pl-4 text-sm leading-6 text-foreground">{row.comment}</p> : null}
+                {row.update ? (
+                  <p className="pl-4 text-sm leading-6 text-muted-foreground">{row.update}</p>
+                ) : null}
+                {row.comment ? (
+                  <p className="pl-4 text-sm leading-6 text-foreground">{row.comment}</p>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -427,7 +456,12 @@ function AnalysisView({
                     <td className="whitespace-nowrap py-2 pr-3 tabular-nums text-secondary-foreground">
                       {hoursText(row.actualHours)}
                     </td>
-                    <td className={cn('whitespace-nowrap py-2 pr-3', STATUS_TONE[row.status] ?? 'text-muted-foreground')}>
+                    <td
+                      className={cn(
+                        'whitespace-nowrap py-2 pr-3',
+                        STATUS_TONE[row.status] ?? 'text-muted-foreground',
+                      )}
+                    >
                       {row.status}
                     </td>
                     <td className="py-2 pr-2 text-muted-foreground">{row.note}</td>
@@ -448,8 +482,12 @@ function AnalysisView({
                 <p className="text-foreground">
                   {i + 1}. {issue.phenomenon}
                 </p>
-                {issue.impact ? <p className="pl-4 text-muted-foreground">影响：{issue.impact}</p> : null}
-                {issue.suggestion ? <p className="pl-4 text-secondary-foreground">建议：{issue.suggestion}</p> : null}
+                {issue.impact ? (
+                  <p className="pl-4 text-muted-foreground">影响：{issue.impact}</p>
+                ) : null}
+                {issue.suggestion ? (
+                  <p className="pl-4 text-secondary-foreground">建议：{issue.suggestion}</p>
+                ) : null}
               </li>
             ))}
           </ol>

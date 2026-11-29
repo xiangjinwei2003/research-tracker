@@ -153,11 +153,7 @@ export function DeadlineCalendar({ onEdit }: Props) {
   return (
     <section aria-label="截止月历" className="flex min-w-0 flex-1 flex-col">
       <CalendarSubscribeDialog open={subscribeOpen} onOpenChange={setSubscribeOpen} />
-      <TaskDialog
-        target={taskTarget}
-        onClose={() => setTaskTarget(null)}
-        onOpenProject={onEdit}
-      />
+      <TaskDialog target={taskTarget} onClose={() => setTaskTarget(null)} onOpenProject={onEdit} />
       <div className="mb-5">
         <PageHeader
           icon={CalendarDays}
@@ -166,7 +162,12 @@ export function DeadlineCalendar({ onEdit }: Props) {
           subtitle={subtitle}
           actions={
             <>
-              <Button variant="ghost" size="sm" className="mr-2" onClick={() => setSubscribeOpen(true)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="mr-2"
+                onClick={() => setSubscribeOpen(true)}
+              >
                 <CalendarPlus />
                 订阅到苹果日历
               </Button>

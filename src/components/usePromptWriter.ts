@@ -7,10 +7,7 @@ import { getSample, useSample } from '@/platform/sample'
  * stopped：用户停止；failed：出错，原因已写进 error。
  */
 export type WriteResult =
-  | { kind: 'done'; text: string }
-  | { kind: 'stopped' }
-  | { kind: 'failed' }
-  | { kind: 'superseded' }
+  { kind: 'done'; text: string } | { kind: 'stopped' } | { kind: 'failed' } | { kind: 'superseded' }
 
 /**
  * 用内置的 Claude（sample 能力，计入用户自己的套餐）写提示词。笔记的「AI 整理」与任务的「生成提示词」共用。
@@ -50,7 +47,9 @@ export function usePromptWriter({ startRunning = false }: { startRunning?: boole
             if (ctl.current === controller) onPartial(partial)
           },
         })
-        return ctl.current === controller ? { kind: 'done', text: text.trim() } : { kind: 'superseded' }
+        return ctl.current === controller
+          ? { kind: 'done', text: text.trim() }
+          : { kind: 'superseded' }
       } catch (err) {
         if (ctl.current !== controller) return { kind: 'superseded' }
         const { code, reason } = (err ?? {}) as { code?: string; reason?: string }

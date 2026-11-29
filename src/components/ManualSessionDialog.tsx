@@ -160,7 +160,11 @@ function Form({ initialDate, onClose }: { initialDate: string; onClose: () => vo
             {active.length > 0 ? <SelectSeparator /> : null}
             {active.map((p) => [
               <SelectItem key={p.id} value={`p:${p.id}`} className="font-medium">
-                <span aria-hidden className="size-1.5 rounded-full" style={{ background: p.color }} />
+                <span
+                  aria-hidden
+                  className="size-1.5 rounded-full"
+                  style={{ background: p.color }}
+                />
                 {p.title || '未命名项目'}
               </SelectItem>,
               ...p.todos

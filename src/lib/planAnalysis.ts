@@ -69,12 +69,14 @@ const inRange = (ms: number, start: Date, end: Date) => ms >= start.getTime() &&
 function splitWeekNotes(notes: NoteEntry[], start: Date, end: Date) {
   const startIso = format(start, 'yyyy-MM-dd')
   const endIso = format(end, 'yyyy-MM-dd')
-  const days = [...new Set(notes.filter((n) => n.date >= startIso && n.date < endIso).map((n) => n.date))].sort()
+  const days = [
+    ...new Set(notes.filter((n) => n.date >= startIso && n.date < endIso).map((n) => n.date)),
+  ].sort()
   const byProject = new Map<string, string[]>()
   const loose: string[] = []
   for (const date of days) {
     const day = notesOfDay(notes, date)
-    for (let i = 0; i < day.length; ) {
+    for (let i = 0; i < day.length;) {
       const n = day[i]
       if (n.projectId) {
         let j = i + 1
@@ -114,7 +116,9 @@ export function weekDigest(
   const rows: ProjectWeek[] = live.map((p) => {
     const share = shares.get(p.id)
     const done = p.todos
-      .filter((t) => t.done && t.doneAt && inRange(new Date(t.doneAt).getTime(), week.start, week.end))
+      .filter(
+        (t) => t.done && t.doneAt && inRange(new Date(t.doneAt).getTime(), week.start, week.end),
+      )
       .sort((a, b) => (a.doneAt ?? '').localeCompare(b.doneAt ?? ''))
       .map((t) => ({ title: t.title || '未命名任务', at: format(new Date(t.doneAt!), 'M月d日') }))
     const due = p.todos
@@ -147,7 +151,9 @@ export function weekDigest(
   )
 
   const liveIds = new Set(live.map((p) => p.id))
-  const otherKeys = [...new Set([...shares.keys(), ...prevShares.keys()])].filter((k) => !liveIds.has(k))
+  const otherKeys = [...new Set([...shares.keys(), ...prevShares.keys()])].filter(
+    (k) => !liveIds.has(k),
+  )
   const others = otherKeys
     .map((k) => ({
       name: (shares.get(k) ?? prevShares.get(k))!.name,
@@ -185,7 +191,11 @@ export function dueDigest(projects: Project[], now: Date): string[] {
 }
 
 /** 本周的笔记条数，以及发送到 Claude Code 的提示词按目录统计。 */
-export function notesDigest(notes: NoteEntry[], start: Date, end: Date): { count: number; sent: string[] } {
+export function notesDigest(
+  notes: NoteEntry[],
+  start: Date,
+  end: Date,
+): { count: number; sent: string[] } {
   const startIso = format(start, 'yyyy-MM-dd')
   const endIso = format(end, 'yyyy-MM-dd')
   const week = notes.filter((n) => n.date >= startIso && n.date < endIso && n.text.trim())
@@ -236,7 +246,8 @@ export interface AnalysisInput {
 }
 
 const block = (lines: string[], empty: string) => (lines.length ? lines.join('\n') : empty)
-const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}\n（以下截断）` : text)
+const clip = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max)}\n（以下截断）` : text
 
 /** 一个项目在模型输入里的一节。 */
 function projectSection(p: ProjectWeek, commits: CommitLog | undefined): string {
@@ -266,7 +277,9 @@ export function buildAnalysisInput(i: AnalysisInput): string {
   const from = format(i.week.start, 'yyyy-MM-dd')
   const to = format(i.now, 'yyyy-MM-dd')
   const d = i.digest
-  const others = d.others.map((o) => `${o.name} ${hoursOf(o.minutes)} 小时（上周 ${hoursOf(o.prevMinutes)} 小时）`)
+  const others = d.others.map(
+    (o) => `${o.name} ${hoursOf(o.minutes)} 小时（上周 ${hoursOf(o.prevMinutes)} 小时）`,
+  )
   return [
     '你是用户的 PhD 申请导师。下面「导师规则」是用户为这个角色写的规则，判断时遵守。',
     '',
@@ -330,7 +343,8 @@ export function extractJson(text: string): unknown {
 const STATUSES = ['完成', '部分完成', '未做', '扫描看不到'] as const
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
-const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 10) / 10 : null)
+const num = (v: unknown) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 10) / 10 : null
 
 /** 校验模型返回的 JSON。缺少 summary 或 plan 时报错，其余字段只保留合规的条目。 */
 export function parseAnalysis(raw: unknown): AnalysisResult {
@@ -365,6 +379,9 @@ export function parseAnalysis(raw: unknown): AnalysisResult {
     })
     .filter((row) => row.name && (row.update || row.comment))
     .slice(0, 12)
-  const questions = (Array.isArray(r.questions) ? r.questions : []).map(str).filter(Boolean).slice(0, 3)
+  const questions = (Array.isArray(r.questions) ? r.questions : [])
+    .map(str)
+    .filter(Boolean)
+    .slice(0, 3)
   return { summary, plan, projects, issues, questions }
 }

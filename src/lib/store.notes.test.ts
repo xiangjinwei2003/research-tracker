@@ -18,7 +18,8 @@ const localStorageMock = {
     return mem.size
   },
 }
-;(globalThis as unknown as { localStorage: typeof localStorageMock }).localStorage = localStorageMock
+;(globalThis as unknown as { localStorage: typeof localStorageMock }).localStorage =
+  localStorageMock
 ;(globalThis as unknown as { window: { addEventListener: () => void } }).window = {
   addEventListener: () => {},
 }
@@ -43,8 +44,22 @@ const v7 = {
         startDate: '2026-05-01',
         collaborators: [],
         todos: [
-          { id: 't1', title: '整理访谈记录', endDate: '2026-11-20', done: true, stage: 'data', priority: 'high' },
-          { id: 't2', title: '写方法部分', endDate: '', done: false, stage: 'writing', priority: 'normal' },
+          {
+            id: 't1',
+            title: '整理访谈记录',
+            endDate: '2026-11-20',
+            done: true,
+            stage: 'data',
+            priority: 'high',
+          },
+          {
+            id: 't2',
+            title: '写方法部分',
+            endDate: '',
+            done: false,
+            stage: 'writing',
+            priority: 'normal',
+          },
         ],
         notes: '项目备注保留',
         archived: false,
@@ -53,7 +68,17 @@ const v7 = {
       },
     ],
     sessions: [
-      { id: 's1', plannedMin: 60, startedAt: 1763600000000, endedAt: 1763603600000, completed: true, projectId: 'p1', todoId: 't1', projectTitle: 'proj-a', todoTitle: '整理访谈记录' },
+      {
+        id: 's1',
+        plannedMin: 60,
+        startedAt: 1763600000000,
+        endedAt: 1763603600000,
+        completed: true,
+        projectId: 'p1',
+        todoId: 't1',
+        projectTitle: 'proj-a',
+        todoTitle: '整理访谈记录',
+      },
     ],
     activeTimer: null,
     version: 7,
@@ -70,7 +95,10 @@ test('v7 数据迁移到 Schema 8：项目、待办、专注记录不变，notes
   assert.equal(s.projects[0].notes, '项目备注保留')
   assert.deepEqual(
     s.projects[0].todos.map((t: { title: string; done: boolean }) => [t.title, t.done]),
-    [['整理访谈记录', true], ['写方法部分', false]],
+    [
+      ['整理访谈记录', true],
+      ['写方法部分', false],
+    ],
   )
   assert.equal(s.sessions.length, 1)
   assert.deepEqual(s.notes, [])
@@ -90,7 +118,10 @@ test('addNote：插在指定条目之后；可以用指定的 id 建笔记，id 
   const a = addNote({ date: '2026-11-25', text: 'a' })
   const c = addNote({ date: '2026-11-25', text: 'c' })
   const b = addNote({ date: '2026-11-25', text: 'b', afterId: a })
-  assert.deepEqual(useStore.getState().notes.map((n: { id: string }) => n.id), [a, b, c])
+  assert.deepEqual(
+    useStore.getState().notes.map((n: { id: string }) => n.id),
+    [a, b, c],
+  )
   assert.equal(addNote({ date: '2026-11-25', id: 'ghost-1', text: 'x' }), 'ghost-1')
   assert.notEqual(addNote({ date: '2026-11-25', id: 'ghost-1', text: 'y' }), 'ghost-1')
 })
@@ -100,10 +131,19 @@ test('splitNote 与 mergeNoteUp：拆分保留缩进，合并回到拼接处', (
   const a = addNote({ date: '2026-11-25', text: '先读文献再写摘要', level: 1 })
   const b = splitNote(a, 4)
   let notes = useStore.getState().notes
-  assert.deepEqual(notes.map((n: { text: string; level: number }) => [n.text, n.level]), [['先读文献', 1], ['再写摘要', 1]])
+  assert.deepEqual(
+    notes.map((n: { text: string; level: number }) => [n.text, n.level]),
+    [
+      ['先读文献', 1],
+      ['再写摘要', 1],
+    ],
+  )
   assert.deepEqual(mergeNoteUp(b), { id: a, caret: 4 })
   notes = useStore.getState().notes
-  assert.deepEqual(notes.map((n: { text: string }) => n.text), ['先读文献再写摘要'])
+  assert.deepEqual(
+    notes.map((n: { text: string }) => n.text),
+    ['先读文献再写摘要'],
+  )
   // 当天第一条没有可以并入的上一条。
   assert.equal(mergeNoteUp(a), null)
 })
@@ -125,7 +165,10 @@ test('removeNote：菜单删除可撤销并回到原位置，退格删空行不�
   const token = removeNote(a, { undoable: true })
   assert.ok(token)
   undo(token)
-  assert.deepEqual(useStore.getState().notes.map((n: { id: string }) => n.id), [a, b])
+  assert.deepEqual(
+    useStore.getState().notes.map((n: { id: string }) => n.id),
+    [a, b],
+  )
 })
 
 test('updateNote 的关联：换项目时去掉原任务，去掉项目时一起去掉任务，缩进夹在 0 到 3', () => {
@@ -146,7 +189,8 @@ test('updateNote 的关联：换项目时去掉原任务，去掉项目时一起
 
 test('完成任务时记下 doneAt，取消完成时清除', () => {
   const { updateTodo, toggleTodoDone } = useStore.getState()
-  const todo = () => useStore.getState().projects[0].todos.find((t: { id: string }) => t.id === 't2')
+  const todo = () =>
+    useStore.getState().projects[0].todos.find((t: { id: string }) => t.id === 't2')
   updateTodo('p1', 't2', { done: true })
   assert.match(todo().doneAt, /^\d{4}-\d{2}-\d{2}T/)
   updateTodo('p1', 't2', { done: false })
@@ -181,7 +225,10 @@ test('markNoteSent：发送记录按时间追加', () => {
   markNoteSent(id, { at: 1764030000000, folder: '/work/proj-a', prompt: '第一次' })
   markNoteSent(id, { at: 1764033600000, folder: '/work/proj-a', prompt: '第二次' })
   const sent = useStore.getState().notes.find((n: { id: string }) => n.id === id).sent
-  assert.deepEqual(sent.map((x: { prompt: string }) => x.prompt), ['第一次', '第二次'])
+  assert.deepEqual(
+    sent.map((x: { prompt: string }) => x.prompt),
+    ['第一次', '第二次'],
+  )
 })
 
 test('addAnalysis：新的在最前，只保留 20 条；清空后可撤销', () => {
@@ -214,7 +261,10 @@ test('删除今天第一条后，在同一个预留 id 上新建，再撤销删�
   const ids = useStore.getState().notes.map((n: { id: string }) => n.id)
   assert.equal(new Set(ids).size, ids.length)
   assert.deepEqual(
-    useStore.getState().notes.map((n: { text: string }) => n.text).sort(),
+    useStore
+      .getState()
+      .notes.map((n: { text: string }) => n.text)
+      .sort(),
     ['第一条', '重新写的'],
   )
 })

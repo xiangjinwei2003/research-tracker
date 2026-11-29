@@ -1,16 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
-import { format } from "date-fns";
-import { zhCN } from "date-fns/locale";
-import {
-  Check,
-  CircleCheck,
-  ListFilter,
-  Plus,
-  Search,
-  X,
-} from "lucide-react";
-import { useStore } from "@/lib/store";
-import { fmtMD, parse, today } from "@/lib/date";
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { format } from 'date-fns'
+import { zhCN } from 'date-fns/locale'
+import { Check, CircleCheck, ListFilter, Plus, Search, X } from 'lucide-react'
+import { useStore } from '@/lib/store'
+import { fmtMD, parse, today } from '@/lib/date'
 import {
   BOARD_GROUPS,
   boardGroup,
@@ -20,16 +13,16 @@ import {
   type BoardFilters,
   type BoardGroup,
   type DueFilter,
-} from "@/lib/board";
-import { PRIORITY_META, type Project } from "@/lib/types";
-import { toast } from "@/lib/toast";
-import { isBareShortcut, overlayIsOpen } from "@/lib/keyboard";
-import { cn } from "@/lib/cn";
-import { TaskRow } from "./TaskRow";
-import { TaskDialog, type TaskTarget } from "./TaskDialog";
-import { Dashboard } from "./Dashboard";
-import { PageHeader } from "./PageHeader";
-import { Button } from "./ui/Button";
+} from '@/lib/board'
+import { PRIORITY_META, type Project } from '@/lib/types'
+import { toast } from '@/lib/toast'
+import { isBareShortcut, overlayIsOpen } from '@/lib/keyboard'
+import { cn } from '@/lib/cn'
+import { TaskRow } from './TaskRow'
+import { TaskDialog, type TaskTarget } from './TaskDialog'
+import { Dashboard } from './Dashboard'
+import { PageHeader } from './PageHeader'
+import { Button } from './ui/Button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,140 +30,126 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "./ui/DropdownMenu";
+} from './ui/DropdownMenu'
 
 interface Props {
-  onEdit: (project: Project) => void;
+  onEdit: (project: Project) => void
 }
 
 export function Board({ onEdit }: Props) {
-  const projects = useStore((s) => s.projects);
-  const updateTodo = useStore((s) => s.updateTodo);
-  const [query, setQuery] = useState("");
-  const [projectId, setProjectId] = useState("all");
-  const [due, setDue] = useState<DueFilter>("any");
-  const [taskTarget, setTaskTarget] = useState<TaskTarget | null>(null);
-  const [overCol, setOverCol] = useState<BoardGroup | null>(null);
-  const [draggingKey, setDraggingKey] = useState<string | null>(null);
-  const [dragActive, setDragActive] = useState(false);
+  const projects = useStore((s) => s.projects)
+  const updateTodo = useStore((s) => s.updateTodo)
+  const [query, setQuery] = useState('')
+  const [projectId, setProjectId] = useState('all')
+  const [due, setDue] = useState<DueFilter>('any')
+  const [taskTarget, setTaskTarget] = useState<TaskTarget | null>(null)
+  const [overCol, setOverCol] = useState<BoardGroup | null>(null)
+  const [draggingKey, setDraggingKey] = useState<string | null>(null)
+  const [dragActive, setDragActive] = useState(false)
   const dragRef = useRef<{
-    projectId: string;
-    todoId: string;
-    from: BoardGroup;
-  } | null>(null);
-  const activeProjects = useMemo(
-    () => projects.filter((p) => !p.archived),
-    [projects],
-  );
+    projectId: string
+    todoId: string
+    from: BoardGroup
+  } | null>(null)
+  const activeProjects = useMemo(() => projects.filter((p) => !p.archived), [projects])
   const effectiveProjectId =
-    projectId === "all" || activeProjects.some((p) => p.id === projectId)
-      ? projectId
-      : "all";
-  const now = today();
+    projectId === 'all' || activeProjects.some((p) => p.id === projectId) ? projectId : 'all'
+  const now = today()
   const filters: BoardFilters = useMemo(
     () => ({ today: now, query, projectId: effectiveProjectId, due }),
     [now, query, effectiveProjectId, due],
-  );
-  const result = useMemo(() => buildBoard(projects, filters), [projects, filters]);
+  )
+  const result = useMemo(() => buildBoard(projects, filters), [projects, filters])
   // 标题下的摘要按全部未完成任务统计，不受筛选影响。
   const totals = useMemo(
-    () =>
-      buildBoard(projects, { today: now, query: "", projectId: "all", due: "any" })
-        .stats,
+    () => buildBoard(projects, { today: now, query: '', projectId: 'all', due: 'any' }).stats,
     [projects, now],
-  );
-  const filtered = !!query.trim() || effectiveProjectId !== "all" || due !== "any";
-  const filterCount =
-    (effectiveProjectId !== "all" ? 1 : 0) + (due !== "any" ? 1 : 0);
+  )
+  const filtered = !!query.trim() || effectiveProjectId !== 'all' || due !== 'any'
+  const filterCount = (effectiveProjectId !== 'all' ? 1 : 0) + (due !== 'any' ? 1 : 0)
   const sections = BOARD_GROUPS.map((group) => ({
     group,
     items: result.items.filter((x) => boardGroup(x.todo) === group),
-  }));
-  const projectName =
-    activeProjects.find((p) => p.id === effectiveProjectId)?.title ||
-    "未命名项目";
+  }))
+  const projectName = activeProjects.find((p) => p.id === effectiveProjectId)?.title || '未命名项目'
 
   const clearFilters = () => {
-    setQuery("");
-    setProjectId("all");
-    setDue("any");
-  };
+    setQuery('')
+    setProjectId('all')
+    setDue('any')
+  }
   /** 标题下的逾期、今天到期统计按全部任务算，点击时清掉其他条件，只按日期看。 */
   const showOnly = (next: DueFilter) => {
-    clearFilters();
-    setDue(next);
-  };
-  const openTaskDialog = (group: BoardGroup = "pending") =>
+    clearFilters()
+    setDue(next)
+  }
+  const openTaskDialog = (group: BoardGroup = 'pending') =>
     setTaskTarget({
-      mode: "create",
+      mode: 'create',
       group,
-      projectId: effectiveProjectId === "all" ? undefined : effectiveProjectId,
-    });
+      projectId: effectiveProjectId === 'all' ? undefined : effectiveProjectId,
+    })
   /** 新任务被当前筛选隐藏时清除筛选，保证建完就能看到；看得到就不动筛选。 */
   const revealCreated = (createdProjectId: string, todoId: string) => {
     const visible = buildBoard(useStore.getState().projects, filters).items.some(
       (x) => x.project.id === createdProjectId && x.todo.id === todoId,
-    );
-    if (visible) return;
-    clearFilters();
-  };
+    )
+    if (visible) return
+    clearFilters()
+  }
   // N 新建任务，/ 聚焦搜索。
-  const searchRef = useRef<HTMLInputElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!isBareShortcut(e, overlayIsOpen(document))) return;
-      if (e.key === "n" || e.key === "N") {
-        e.preventDefault();
+      if (!isBareShortcut(e, overlayIsOpen(document))) return
+      if (e.key === 'n' || e.key === 'N') {
+        e.preventDefault()
         setTaskTarget({
-          mode: "create",
-          group: "pending",
-          projectId: effectiveProjectId === "all" ? undefined : effectiveProjectId,
-        });
-      } else if (e.key === "/") {
-        e.preventDefault();
-        searchRef.current?.focus();
+          mode: 'create',
+          group: 'pending',
+          projectId: effectiveProjectId === 'all' ? undefined : effectiveProjectId,
+        })
+      } else if (e.key === '/') {
+        e.preventDefault()
+        searchRef.current?.focus()
       }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [effectiveProjectId]);
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [effectiveProjectId])
   const endDrag = () => {
-    dragRef.current = null;
-    setDraggingKey(null);
-    setOverCol(null);
-    setDragActive(false);
-  };
+    dragRef.current = null
+    setDraggingKey(null)
+    setOverCol(null)
+    setDragActive(false)
+  }
   const handleDrop = (group: BoardGroup, e: DragEvent<HTMLElement>) => {
-    e.preventDefault();
-    const own = dragRef.current;
-    endDrag();
+    e.preventDefault()
+    const own = dragRef.current
+    endDrag()
     if (own) {
-      if (own.from !== group)
-        updateTodo(own.projectId, own.todoId, groupPatch(group));
-      return;
+      if (own.from !== group) updateTodo(own.projectId, own.todoId, groupPatch(group))
+      return
     }
     const parsed = parseTodoDragPayload(
-      e.dataTransfer.getData("application/x-rt-todo") ||
-        e.dataTransfer.getData("text/plain"),
-    );
-    if (!parsed) return;
-    const project = projects.find(
-      (p) => p.id === parsed.projectId && !p.archived,
-    );
-    const todo = project?.todos.find((t) => t.id === parsed.todoId && !t.done);
-    if (!project || !todo || boardGroup(todo) === group) return;
-    updateTodo(project.id, todo.id, groupPatch(group));
-    toast({ message: `已设为${groupMeta(group).label}` });
-  };
+      e.dataTransfer.getData('application/x-rt-todo') || e.dataTransfer.getData('text/plain'),
+    )
+    if (!parsed) return
+    const project = projects.find((p) => p.id === parsed.projectId && !p.archived)
+    const todo = project?.todos.find((t) => t.id === parsed.todoId && !t.done)
+    if (!project || !todo || boardGroup(todo) === group) return
+    updateTodo(project.id, todo.id, groupPatch(group))
+    toast({ message: `已设为${groupMeta(group).label}` })
+  }
 
-  const todayDate = parse(now) ?? new Date();
+  const todayDate = parse(now) ?? new Date()
   const dateLine = (
     <>
-      <span>{format(todayDate, "M月d日 EEEE", { locale: zhCN })}</span>
+      <span>{format(todayDate, 'M月d日 EEEE', { locale: zhCN })}</span>
       {totals.overdue ? (
         <button
           type="button"
-          onClick={() => showOnly("overdue")}
+          onClick={() => showOnly('overdue')}
           className="rounded-sm text-destructive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {totals.overdue} 项逾期
@@ -186,14 +165,13 @@ export function Board({ onEdit }: Props) {
         </button>
       ) : null}
     </>
-  );
+  )
 
   return (
     <main
       className="pb-24"
       onDragEnter={(e) => {
-        if (e.dataTransfer.types.includes("application/x-rt-todo"))
-          setDragActive(true);
+        if (e.dataTransfer.types.includes('application/x-rt-todo')) setDragActive(true)
       }}
       onDrop={() => setDragActive(false)}
     >
@@ -225,55 +203,40 @@ export function Board({ onEdit }: Props) {
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     className={cn(
-                      "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-hover",
+                      'inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-hover',
                       filterCount
-                        ? "text-accent-foreground"
-                        : "text-muted-foreground hover:text-foreground",
+                        ? 'text-accent-foreground'
+                        : 'text-muted-foreground hover:text-foreground',
                     )}
                     aria-label="筛选"
                   >
                     <ListFilter size={15} />
                     <span className="max-sm:sr-only">筛选</span>
-                    {filterCount ? (
-                      <span className="tabular-nums">{filterCount}</span>
-                    ) : null}
+                    {filterCount ? <span className="tabular-nums">{filterCount}</span> : null}
                   </DropdownMenuTrigger>
                   <DropdownMenuContent className="max-h-[70vh] w-60 overflow-y-auto">
                     <DropdownMenuLabel>截止日期</DropdownMenuLabel>
                     {DUE_OPTIONS.map((o) => (
                       <DropdownMenuItem key={o.value} onSelect={() => setDue(o.value)}>
-                        <Check className={due === o.value ? "" : "opacity-0"} />
+                        <Check className={due === o.value ? '' : 'opacity-0'} />
                         {o.label}
                       </DropdownMenuItem>
                     ))}
                     <DropdownMenuSeparator />
                     <DropdownMenuLabel>项目</DropdownMenuLabel>
-                    <DropdownMenuItem onSelect={() => setProjectId("all")}>
-                      <Check
-                        className={
-                          effectiveProjectId === "all" ? "" : "opacity-0"
-                        }
-                      />
+                    <DropdownMenuItem onSelect={() => setProjectId('all')}>
+                      <Check className={effectiveProjectId === 'all' ? '' : 'opacity-0'} />
                       全部项目
                     </DropdownMenuItem>
                     {activeProjects.map((p) => (
-                      <DropdownMenuItem
-                        key={p.id}
-                        onSelect={() => setProjectId(p.id)}
-                      >
-                        <Check
-                          className={
-                            effectiveProjectId === p.id ? "" : "opacity-0"
-                          }
-                        />
+                      <DropdownMenuItem key={p.id} onSelect={() => setProjectId(p.id)}>
+                        <Check className={effectiveProjectId === p.id ? '' : 'opacity-0'} />
                         <span
                           aria-hidden
                           className="size-2 shrink-0 rounded-full"
                           style={{ background: p.color }}
                         />
-                        <span className="truncate">
-                          {p.title || "未命名项目"}
-                        </span>
+                        <span className="truncate">{p.title || '未命名项目'}</span>
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuContent>
@@ -300,19 +263,13 @@ export function Board({ onEdit }: Props) {
             {filtered ? (
               <div className="mt-4 flex flex-wrap items-center gap-1.5 text-xs">
                 {query.trim() ? (
-                  <FilterChip
-                    label={`搜索「${query.trim()}」`}
-                    onClear={() => setQuery("")}
-                  />
+                  <FilterChip label={`搜索「${query.trim()}」`} onClear={() => setQuery('')} />
                 ) : null}
-                {effectiveProjectId !== "all" ? (
-                  <FilterChip
-                    label={projectName}
-                    onClear={() => setProjectId("all")}
-                  />
+                {effectiveProjectId !== 'all' ? (
+                  <FilterChip label={projectName} onClear={() => setProjectId('all')} />
                 ) : null}
-                {due !== "any" ? (
-                  <FilterChip label={dueLabelText(due)} onClear={() => setDue("any")} />
+                {due !== 'any' ? (
+                  <FilterChip label={dueLabelText(due)} onClear={() => setDue('any')} />
                 ) : null}
                 <button
                   type="button"
@@ -327,36 +284,29 @@ export function Board({ onEdit }: Props) {
             {result.items.length || dragActive ? (
               <div className="mt-6 space-y-6">
                 {sections.map(({ group, items }) => {
-                  if (!items.length && !dragActive) return null;
-                  const meta = groupMeta(group);
+                  if (!items.length && !dragActive) return null
+                  const meta = groupMeta(group)
                   return (
                     <section
                       key={group}
                       onDragOver={(e) => {
-                        e.preventDefault();
-                        e.dataTransfer.dropEffect = "move";
-                        setOverCol(group);
+                        e.preventDefault()
+                        e.dataTransfer.dropEffect = 'move'
+                        setOverCol(group)
                       }}
                       onDragLeave={(e) => {
-                        if (!e.currentTarget.contains(e.relatedTarget as Node))
-                          setOverCol(null);
+                        if (!e.currentTarget.contains(e.relatedTarget as Node)) setOverCol(null)
                       }}
                       onDrop={(e) => handleDrop(group, e)}
                       className={cn(
-                        "rounded-xl transition-[background-color,box-shadow]",
-                        overCol === group &&
-                          "bg-accent/40 shadow-[0_0_0_0.5px_var(--ring)]",
+                        'rounded-xl transition-[background-color,box-shadow]',
+                        overCol === group && 'bg-accent/40 shadow-[0_0_0_0.5px_var(--ring)]',
                       )}
                       aria-label={`${meta.label}（${items.length} 项）`}
                     >
                       <div className="group/head flex h-9 items-center gap-2 border-b-[0.5px] border-border px-2">
-                        <span
-                          aria-hidden
-                          className={cn("size-2.5 rounded-full", meta.dot)}
-                        />
-                        <h2 className="text-base font-semibold">
-                          {meta.label}
-                        </h2>
+                        <span aria-hidden className={cn('size-2.5 rounded-full', meta.dot)} />
+                        <h2 className="text-base font-semibold">{meta.label}</h2>
                         <span className="text-sm tabular-nums text-muted-foreground">
                           {items.length}
                         </span>
@@ -372,7 +322,7 @@ export function Board({ onEdit }: Props) {
                       {items.length ? (
                         <ul className="mt-0.5">
                           {items.map((item) => {
-                            const key = `${item.project.id}:${item.todo.id}`;
+                            const key = `${item.project.id}:${item.todo.id}`
                             return (
                               <TaskRow
                                 key={key}
@@ -380,51 +330,40 @@ export function Board({ onEdit }: Props) {
                                 todo={item.todo}
                                 today={now}
                                 dragging={draggingKey === key}
-                                onOpen={() =>
-                                  setTaskTarget({ mode: "edit", todoId: item.todo.id })
-                                }
+                                onOpen={() => setTaskTarget({ mode: 'edit', todoId: item.todo.id })}
                                 onOpenProject={() => onEdit(item.project)}
                                 onDragStart={(e) => {
                                   dragRef.current = {
                                     projectId: item.project.id,
                                     todoId: item.todo.id,
                                     from: group,
-                                  };
-                                  setDraggingKey(key);
-                                  setDragActive(true);
+                                  }
+                                  setDraggingKey(key)
+                                  setDragActive(true)
                                   const payload = JSON.stringify({
                                     projectId: item.project.id,
                                     todoId: item.todo.id,
-                                  });
-                                  e.dataTransfer.effectAllowed = "move";
-                                  e.dataTransfer.setData(
-                                    "application/x-rt-todo",
-                                    payload,
-                                  );
-                                  e.dataTransfer.setData("text/plain", payload);
+                                  })
+                                  e.dataTransfer.effectAllowed = 'move'
+                                  e.dataTransfer.setData('application/x-rt-todo', payload)
+                                  e.dataTransfer.setData('text/plain', payload)
                                 }}
                                 onDragEnd={endDrag}
                               />
-                            );
+                            )
                           })}
                         </ul>
                       ) : (
                         <p className="px-2 py-3 text-xs text-muted-foreground">
-                          {group === "pending"
-                            ? "拖到这里放回待分配"
-                            : `拖到这里设为${meta.label}`}
+                          {group === 'pending' ? '拖到这里放回待分配' : `拖到这里设为${meta.label}`}
                         </p>
                       )}
                     </section>
-                  );
+                  )
                 })}
               </div>
             ) : (
-              <Empty
-                filtered={filtered}
-                onClear={clearFilters}
-                onNew={() => openTaskDialog()}
-              />
+              <Empty filtered={filtered} onClear={clearFilters} onNew={() => openTaskDialog()} />
             )}
           </>
         ) : (
@@ -448,29 +387,29 @@ export function Board({ onEdit }: Props) {
         onCreated={revealCreated}
       />
     </main>
-  );
+  )
 }
 
 const PENDING_META = {
-  label: "待分配",
-  dot: "bg-transparent ring-[1.5px] ring-inset ring-muted-foreground",
-  text: "text-foreground",
-};
+  label: '待分配',
+  dot: 'bg-transparent ring-[1.5px] ring-inset ring-muted-foreground',
+  text: 'text-foreground',
+}
 
 function groupMeta(group: BoardGroup) {
-  return group === "pending" ? PENDING_META : PRIORITY_META[group];
+  return group === 'pending' ? PENDING_META : PRIORITY_META[group]
 }
 
 const DUE_OPTIONS: { value: DueFilter; label: string }[] = [
-  { value: "any", label: "不限" },
-  { value: "overdue", label: "逾期" },
-  { value: "undated", label: "未排期" },
-];
+  { value: 'any', label: '不限' },
+  { value: 'overdue', label: '逾期' },
+  { value: 'undated', label: '未排期' },
+]
 
 function dueLabelText(due: DueFilter): string {
-  if (due === "overdue") return "逾期";
-  if (due === "undated") return "未排期";
-  return `${fmtMD(due)}到期`;
+  if (due === 'overdue') return '逾期'
+  if (due === 'undated') return '未排期'
+  return `${fmtMD(due)}到期`
 }
 
 function FilterChip({ label, onClear }: { label: string; onClear: () => void }) {
@@ -486,7 +425,7 @@ function FilterChip({ label, onClear }: { label: string; onClear: () => void }) 
         <X size={11} strokeWidth={2.5} />
       </button>
     </span>
-  );
+  )
 }
 
 function Empty({
@@ -494,17 +433,17 @@ function Empty({
   onClear,
   onNew,
 }: {
-  filtered: boolean;
-  onClear: () => void;
-  onNew: () => void;
+  filtered: boolean
+  onClear: () => void
+  onNew: () => void
 }) {
   return (
     <div className="mt-12 flex flex-col items-center py-6 text-center">
       <p className="text-base font-medium">
-        {filtered ? "没有符合筛选的任务" : "所有任务都完成了"}
+        {filtered ? '没有符合筛选的任务' : '所有任务都完成了'}
       </p>
       <p className="mt-1 text-sm text-muted-foreground">
-        {filtered ? "调整条件，或清除筛选。" : "新建一项任务，或在项目里添加。"}
+        {filtered ? '调整条件，或清除筛选。' : '新建一项任务，或在项目里添加。'}
       </p>
       <div className="mt-5 flex justify-center gap-2">
         {filtered ? <Button onClick={onClear}>清除筛选</Button> : null}
@@ -514,5 +453,5 @@ function Empty({
         </Button>
       </div>
     </div>
-  );
+  )
 }

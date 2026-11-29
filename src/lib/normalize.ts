@@ -71,7 +71,8 @@ function normalizeTodo(raw: unknown, validIds: Set<string>, projectStage: string
     done: !!t.done,
     stage: typeof t.stage === 'string' && validIds.has(t.stage) ? t.stage : projectStage,
   }
-  if (t.priority === 'high' || t.priority === 'normal' || t.priority === 'low') todo.priority = t.priority
+  if (t.priority === 'high' || t.priority === 'normal' || t.priority === 'low')
+    todo.priority = t.priority
   if (t.pending) todo.pending = true
   if (typeof t.notes === 'string') todo.notes = t.notes
   if (todo.done && typeof t.doneAt === 'string' && t.doneAt) todo.doneAt = t.doneAt
@@ -162,10 +163,7 @@ export function respreadAutoColors(projects: Project[]): Project[] {
 const MAX_DATE_MS = 8_640_000_000_000_000
 
 function clockMs(value: unknown): number {
-  return typeof value === 'number' &&
-    Number.isFinite(value) &&
-    value > 0 &&
-    value <= MAX_DATE_MS
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= MAX_DATE_MS
     ? value
     : NaN
 }
@@ -285,9 +283,15 @@ export function normalizeAnalyses(raw: unknown): AnalysisRecord[] {
   for (const item of raw) {
     if (!item || typeof item !== 'object') continue
     const a = item as Record<string, unknown>
-    const r = (a.result && typeof a.result === 'object' ? a.result : null) as Record<string, unknown> | null
+    const r = (a.result && typeof a.result === 'object' ? a.result : null) as Record<
+      string,
+      unknown
+    > | null
     if (!r || typeof r.summary !== 'string' || !Array.isArray(r.plan)) continue
-    const src = (a.sources && typeof a.sources === 'object' ? a.sources : {}) as Record<string, unknown>
+    const src = (a.sources && typeof a.sources === 'object' ? a.sources : {}) as Record<
+      string,
+      unknown
+    >
     out.push({
       id: asStr(a.id, '') || uid(),
       createdAt: asStr(a.createdAt, stamp()),
@@ -297,7 +301,9 @@ export function normalizeAnalyses(raw: unknown): AnalysisRecord[] {
         review: typeof src.review === 'string' ? src.review : null,
         scan: src.scan === 'ok' ? 'ok' : 'failed',
         ...(typeof src.scanNote === 'string' && src.scanNote ? { scanNote: src.scanNote } : {}),
-        ...(typeof src.commits === 'number' && Number.isFinite(src.commits) ? { commits: src.commits } : {}),
+        ...(typeof src.commits === 'number' && Number.isFinite(src.commits)
+          ? { commits: src.commits }
+          : {}),
       },
       result: {
         summary: r.summary,
@@ -312,11 +318,21 @@ export function normalizeAnalyses(raw: unknown): AnalysisRecord[] {
           })),
         projects: (Array.isArray(r.projects) ? r.projects : [])
           .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object')
-          .map((x) => ({ name: strOf(x.name), update: strOf(x.update), comment: strOf(x.comment) })),
+          .map((x) => ({
+            name: strOf(x.name),
+            update: strOf(x.update),
+            comment: strOf(x.comment),
+          })),
         issues: (Array.isArray(r.issues) ? r.issues : [])
           .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object')
-          .map((x) => ({ phenomenon: strOf(x.phenomenon), impact: strOf(x.impact), suggestion: strOf(x.suggestion) })),
-        questions: (Array.isArray(r.questions) ? r.questions : []).filter((q): q is string => typeof q === 'string'),
+          .map((x) => ({
+            phenomenon: strOf(x.phenomenon),
+            impact: strOf(x.impact),
+            suggestion: strOf(x.suggestion),
+          })),
+        questions: (Array.isArray(r.questions) ? r.questions : []).filter(
+          (q): q is string => typeof q === 'string',
+        ),
       },
     })
     if (out.length === ANALYSIS_KEEP) break

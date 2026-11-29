@@ -11,8 +11,12 @@ const mem = new Map<string, string>()
   setItem: (k: string, v: string) => void mem.set(k, v),
   removeItem: (k: string) => void mem.delete(k),
 }
-;(globalThis as unknown as { window: { addEventListener: () => void } }).window = { addEventListener: () => {} }
-;(globalThis as unknown as { document: { addEventListener: () => void } }).document = { addEventListener: () => {} }
+;(globalThis as unknown as { window: { addEventListener: () => void } }).window = {
+  addEventListener: () => {},
+}
+;(globalThis as unknown as { document: { addEventListener: () => void } }).document = {
+  addEventListener: () => {},
+}
 
 const project = {
   id: 'p1',
@@ -30,11 +34,16 @@ const project = {
   updatedAt: '2026-11-01T00:00:00.000Z',
 }
 const envelope = (version: number, notes: unknown[] = []) =>
-  JSON.stringify({ state: { projects: [project], sessions: [], notes, analyses: [], activeTimer: null, version }, version })
+  JSON.stringify({
+    state: { projects: [project], sessions: [], notes, analyses: [], activeTimer: null, version },
+    version,
+  })
 
 const { PERSIST_NAME, getPersistHealth, unlockPersistWrites } = await import('./persist.ts')
 mem.set(PERSIST_NAME, envelope(99))
-const { useStore, onStorageWrite, SCHEMA_VERSION } = await import(`./store.ts?version=${Date.now()}`)
+const { useStore, onStorageWrite, SCHEMA_VERSION } = await import(
+  `./store.ts?version=${Date.now()}`
+)
 const wait = () => new Promise((r) => setTimeout(r, 20))
 
 test('数据由更新版本写入：停止写入，内存不采用旧规则迁移的结果，存储保持原样', async () => {
@@ -47,7 +56,14 @@ test('数据由更新版本写入：停止写入，内存不采用旧规则迁�
 
 test('另一个标签页用旧版本写入：不采用，把当前数据写回', async () => {
   unlockPersistWrites()
-  const note = { id: 'n1', date: '2026-11-25', text: '保留我', level: 0, createdAt: 'x', updatedAt: 'x' }
+  const note = {
+    id: 'n1',
+    date: '2026-11-25',
+    text: '保留我',
+    level: 0,
+    createdAt: 'x',
+    updatedAt: 'x',
+  }
   mem.set(PERSIST_NAME, envelope(SCHEMA_VERSION, [note]))
   await useStore.persist.rehydrate()
   assert.equal(useStore.getState().notes[0].text, '保留我')
@@ -62,9 +78,19 @@ test('另一个标签页用旧版本写入：不采用，把当前数据写回',
 })
 
 test('另一个标签页用相同版本写入：重新读取', async () => {
-  const other = { id: 'n2', date: '2026-11-25', text: '另一个标签页写的', level: 0, createdAt: 'x', updatedAt: 'x' }
+  const other = {
+    id: 'n2',
+    date: '2026-11-25',
+    text: '另一个标签页写的',
+    level: 0,
+    createdAt: 'x',
+    updatedAt: 'x',
+  }
   mem.set(PERSIST_NAME, envelope(SCHEMA_VERSION, [other]))
   onStorageWrite(mem.get(PERSIST_NAME)!)
   await wait()
-  assert.deepEqual(useStore.getState().notes.map((n: { text: string }) => n.text), ['另一个标签页写的'])
+  assert.deepEqual(
+    useStore.getState().notes.map((n: { text: string }) => n.text),
+    ['另一个标签页写的'],
+  )
 })

@@ -10,7 +10,13 @@ import {
   streamDays,
   subtree,
 } from './notes.ts'
-import { normalizeNote, normalizeState, importJSON, exportJSON, SCHEMA_VERSION } from './normalize.ts'
+import {
+  normalizeNote,
+  normalizeState,
+  importJSON,
+  exportJSON,
+  SCHEMA_VERSION,
+} from './normalize.ts'
 import type { NoteEntry } from './types.ts'
 
 const note = (id: string, date: string, text: string, level = 0): NoteEntry => ({
@@ -33,19 +39,28 @@ test('streamDays：今天总在最前，其后是有内容的日期从新到旧�
     days: ['2026-11-25', '2026-11-23', '2026-11-20'],
     more: false,
   })
-  assert.deepEqual(streamDays(notes, '2026-11-25', 1), { days: ['2026-11-25', '2026-11-23'], more: true })
+  assert.deepEqual(streamDays(notes, '2026-11-25', 1), {
+    days: ['2026-11-25', '2026-11-23'],
+    more: true,
+  })
 })
 
 test('dayHasContent：发出过提示词的空行也算有内容', () => {
   assert.equal(dayHasContent([note('a', '2026-11-25', '')]), false)
   assert.equal(
-    dayHasContent([{ ...note('a', '2026-11-25', ''), sent: [{ at: 1, folder: '/x', prompt: 'p' }] }]),
+    dayHasContent([
+      { ...note('a', '2026-11-25', ''), sent: [{ at: 1, folder: '/x', prompt: 'p' }] },
+    ]),
     true,
   )
 })
 
 test('insertionIndex：插在指定条目之后；没有指定时放在这一天最后，没有这一天时放在末尾', () => {
-  const notes = [note('a', '2026-11-24', '1'), note('b', '2026-11-25', '2'), note('c', '2026-11-24', '3')]
+  const notes = [
+    note('a', '2026-11-24', '1'),
+    note('b', '2026-11-25', '2'),
+    note('c', '2026-11-24', '3'),
+  ]
   assert.equal(insertionIndex(notes, '2026-11-25', 'a'), 1)
   assert.equal(insertionIndex(notes, '2026-11-24'), 3)
   assert.equal(insertionIndex(notes, '2026-11-25'), 2)
@@ -62,11 +77,23 @@ test('subtree：带走同一天里紧随其后、缩进更深的条目', () => {
     note('d', '2026-11-25', '同级', 0),
     note('e', '2026-11-25', '不相干的子', 1),
   ]
-  assert.deepEqual(subtree(notes, 'a').map((n) => n.id), ['a', 'b', 'c'])
-  assert.deepEqual(subtree(notes, 'b').map((n) => n.id), ['b', 'c'])
-  assert.deepEqual(subtree(notes, 'd').map((n) => n.id), ['d', 'e'])
+  assert.deepEqual(
+    subtree(notes, 'a').map((n) => n.id),
+    ['a', 'b', 'c'],
+  )
+  assert.deepEqual(
+    subtree(notes, 'b').map((n) => n.id),
+    ['b', 'c'],
+  )
+  assert.deepEqual(
+    subtree(notes, 'd').map((n) => n.id),
+    ['d', 'e'],
+  )
   assert.deepEqual(subtree(notes, 'missing'), [])
-  assert.deepEqual(notesOfDay(notes, '2026-11-24').map((n) => n.id), ['x'])
+  assert.deepEqual(
+    notesOfDay(notes, '2026-11-24').map((n) => n.id),
+    ['x'],
+  )
 })
 
 test('indentLevel：Tab 不超过上一条加一级和上限 3；第一条不能缩进', () => {
@@ -121,7 +148,12 @@ test('Schema 8：v7 数据没有 notes 时补空数组；doneAt 只在已完成�
         folder: '  /Users/me/proj-a ',
         todos: [
           { id: 't1', title: '已完成', done: true, doneAt: '2026-11-24T10:00:00.000Z' },
-          { id: 't2', title: '未完成但带了 doneAt', done: false, doneAt: '2026-11-24T10:00:00.000Z' },
+          {
+            id: 't2',
+            title: '未完成但带了 doneAt',
+            done: false,
+            doneAt: '2026-11-24T10:00:00.000Z',
+          },
         ],
       },
     ],

@@ -45,12 +45,17 @@ export function SentLine({ sent }: { sent: NoteSent[] }) {
   }
 
   return (
-    <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground" title={last.prompt}>
+    <div
+      className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+      title={last.prompt}
+    >
       <SendHorizontal size={11} className="shrink-0" />
       <span className="shrink-0 tabular-nums">已发送 {when(last.at)}</span>
       {session ? (
         <>
-          <span className="truncate text-secondary-foreground">{session.title || folderName(session.cwd)}</span>
+          <span className="truncate text-secondary-foreground">
+            {session.title || folderName(session.cwd)}
+          </span>
           <span className="shrink-0 tabular-nums">
             {session.isArchived ? '已归档' : `最后活动 ${when(session.lastActivityAt)}`}
           </span>

@@ -7,7 +7,11 @@ import { SETTINGS_FILE, readSettings, updateSettings } from './settings.ts'
 
 const PLAN = '/Users/me/Documents/Projects/plan'
 const fs = new MemFs()
-let execResult: { stdout: string; stderr: string; code: number | null } | Error = { stdout: '# 工作区改动扫描\n', stderr: '', code: 0 }
+let execResult: { stdout: string; stderr: string; code: number | null } | Error = {
+  stdout: '# 工作区改动扫描\n',
+  stderr: '',
+  code: 0,
+}
 const execCalls: { command: string; cwd?: string }[] = []
 
 setDesktop({
@@ -43,7 +47,10 @@ test('读取当前状态、角色一节、最新周报，并在申请计划目�
 
 test('扫描退出码非 0 或命令出错时，记下原因，其余材料照常返回', async () => {
   execResult = { stdout: '', stderr: 'date: illegal option', code: 1 }
-  assert.deepEqual((await readPlanSources(PLAN)).scan, { ok: false, reason: 'date: illegal option' })
+  assert.deepEqual((await readPlanSources(PLAN)).scan, {
+    ok: false,
+    reason: 'date: illegal option',
+  })
   execResult = new Error('ENOSYS: commands are off')
   const sources = await readPlanSources(PLAN)
   assert.deepEqual(sources.scan, { ok: false, reason: 'ENOSYS: commands are off' })
@@ -69,19 +76,25 @@ test('项目提交：只读有目录的项目，在项目目录里运行 git log
   execResult = { stdout: '2026-11-24 写完方法部分\n2026-11-23 加参与者表\n', stderr: '', code: 0 }
   const since = new Date('2026-11-23T00:00:00')
   const ok = await readProjectCommits(
-    [
-      { id: 'p1', folder: '~/Documents/Projects/proj-a' },
-      { id: 'p2' },
-    ],
+    [{ id: 'p1', folder: '~/Documents/Projects/proj-a' }, { id: 'p2' }],
     since,
   )
-  assert.deepEqual(ok, { p1: { ok: true, lines: ['2026-11-24 写完方法部分', '2026-11-23 加参与者表'] } })
+  assert.deepEqual(ok, {
+    p1: { ok: true, lines: ['2026-11-24 写完方法部分', '2026-11-23 加参与者表'] },
+  })
   assert.equal(execCalls.length, 1)
   assert.equal(execCalls[0].cwd, '/Users/me/Documents/Projects/proj-a')
-  assert.match(execCalls[0].command, /^\/usr\/bin\/git log --since=2026-11-23T00:00:00 --no-merges /)
+  assert.match(
+    execCalls[0].command,
+    /^\/usr\/bin\/git log --since=2026-11-23T00:00:00 --no-merges /,
+  )
   assert.doesNotMatch(execCalls[0].command, /proj-a/)
 
-  execResult = { stdout: '', stderr: 'fatal: not a git repository (or any of the parent directories): .git\n', code: 128 }
+  execResult = {
+    stdout: '',
+    stderr: 'fatal: not a git repository (or any of the parent directories): .git\n',
+    code: 128,
+  }
   assert.deepEqual(await readProjectCommits([{ id: 'p1', folder: '/w/p1' }], since), {
     p1: { ok: false, reason: '目录不是 git 仓库' },
   })

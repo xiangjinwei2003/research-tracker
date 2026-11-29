@@ -1,0 +1,17 @@
+# 构建产物与依赖
+dist
+dist-artifact
+node_modules
+package-lock.json
+# Artifact 运行时的类型定义，原样复制
+src/platform/types
+# 文档与工具文件保持原样
+*.md
+docs
+public
+uix.lock.json
+.claude
+.impeccable
+.superpowers
+.vercel
+.playwright-cli

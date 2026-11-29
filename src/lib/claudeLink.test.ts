@@ -29,7 +29,10 @@ test('深链接：桌面应用按 URL 解析后得到原样的提示词和目录
 test('深链接：超过 14336 个字符或目录不是绝对路径时报错', () => {
   assert.equal(CLAUDE_PROMPT_MAX, 14336)
   assert.doesNotThrow(() => claudeCodeNewUrl({ prompt: '字'.repeat(CLAUDE_PROMPT_MAX) }))
-  assert.throws(() => claudeCodeNewUrl({ prompt: '字'.repeat(CLAUDE_PROMPT_MAX + 1) }), /超过 14336/)
+  assert.throws(
+    () => claudeCodeNewUrl({ prompt: '字'.repeat(CLAUDE_PROMPT_MAX + 1) }),
+    /超过 14336/,
+  )
   assert.throws(() => claudeCodeNewUrl({ prompt: 'x', folder: '~/Documents' }), /绝对路径/)
   assert.throws(() => claudeCodeNewUrl({ prompt: 'x', folder: 'Projects/proj-a' }), /绝对路径/)
 })
@@ -55,7 +58,12 @@ const note = (text: string, level = 0): NoteEntry => ({
 test('草稿：子条目按相对缩进排列，每级两个空格，不加列表符号，空条目跳过', () => {
   assert.equal(outlineText([note('只有一条')]), '只有一条')
   assert.equal(
-    outlineText([note('改首页', 1), note('顶部放下一件事', 2), note('', 2), note('第二行\n续写', 3)]),
+    outlineText([
+      note('改首页', 1),
+      note('顶部放下一件事', 2),
+      note('', 2),
+      note('第二行\n续写', 3),
+    ]),
     '改首页\n  顶部放下一件事\n    第二行\n    续写',
   )
   assert.equal(outlineText([]), '')
@@ -81,8 +89,20 @@ test('写提示词的输入：三条要求与风格参照在前，有什么材�
 })
 
 test('任务上用户自己的话：备注在前，关联这个任务的笔记连同子条目按日期从早到晚，只取最近 12 条', () => {
-  const todo = { id: 't1', title: '写方法部分', endDate: '', done: false, stage: 'literature', notes: ' 先写参与者 ' }
-  const linked = (id: string, date: string, text: string, extra: Partial<NoteEntry> = {}): NoteEntry => ({
+  const todo = {
+    id: 't1',
+    title: '写方法部分',
+    endDate: '',
+    done: false,
+    stage: 'literature',
+    notes: ' 先写参与者 ',
+  }
+  const linked = (
+    id: string,
+    date: string,
+    text: string,
+    extra: Partial<NoteEntry> = {},
+  ): NoteEntry => ({
     id,
     date,
     text,
@@ -102,7 +122,9 @@ test('任务上用户自己的话：备注在前，关联这个任务的笔记�
   ]
   assert.equal(todoWords(todo, notes), '先写参与者\n第一天的想法\n第二天的想法\n  子条目')
   assert.equal(todoWords({ ...todo, notes: undefined }, []), '')
-  const many = Array.from({ length: 15 }, (_, i) => linked(`n${i}`, `2026-11-${String(i + 1).padStart(2, '0')}`, `第 ${i + 1} 条`))
+  const many = Array.from({ length: 15 }, (_, i) =>
+    linked(`n${i}`, `2026-11-${String(i + 1).padStart(2, '0')}`, `第 ${i + 1} 条`),
+  )
   const words = todoWords({ ...todo, notes: undefined }, many).split('\n')
   assert.equal(words.length, 12)
   assert.equal(words[0], '第 4 条')
@@ -122,7 +144,10 @@ test('任务文件：标题取第一行、去掉列表符号与文件名不允�
     content,
     '# 修复拖拽\n\n## 改动记录\n\n1. 2026年11月25日。由 Research Tracker 从 11月25日的笔记生成，并发送到 Claude Code。\n\n## 任务\n\n把日历的拖拽改好\n',
   )
-  assert.equal(taskFilePrompt('docs/tasks/2026-11-25_修复拖拽.md'), '读取并执行 docs/tasks/2026-11-25_修复拖拽.md，按其中的要求完成任务。')
+  assert.equal(
+    taskFilePrompt('docs/tasks/2026-11-25_修复拖拽.md'),
+    '读取并执行 docs/tasks/2026-11-25_修复拖拽.md，按其中的要求完成任务。',
+  )
 })
 
 test('sample 失败的说明：用量上限单独说明；未授权与账号不可用时隐藏按钮', () => {

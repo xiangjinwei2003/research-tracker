@@ -55,8 +55,18 @@ test('folderExists：目录存在返回 true，文件或不存在返回 false', 
 })
 
 test('writeTaskFile：写到 docs/tasks，重名时加序号，不覆盖已有文件', async () => {
-  const first = await writeTaskFile({ folder: '/work/proj-a', date: '2026-11-25', title: '整理记录', content: 'A' })
-  const second = await writeTaskFile({ folder: '/work/proj-a', date: '2026-11-25', title: '整理记录', content: 'B' })
+  const first = await writeTaskFile({
+    folder: '/work/proj-a',
+    date: '2026-11-25',
+    title: '整理记录',
+    content: 'A',
+  })
+  const second = await writeTaskFile({
+    folder: '/work/proj-a',
+    date: '2026-11-25',
+    title: '整理记录',
+    content: 'B',
+  })
   assert.equal(first, 'docs/tasks/2026-11-25_整理记录.md')
   assert.equal(second, 'docs/tasks/2026-11-25_整理记录_2.md')
   assert.equal(fs.files.get('/work/proj-a/docs/tasks/2026-11-25_整理记录.md'), 'A')

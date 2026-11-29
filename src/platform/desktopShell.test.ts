@@ -5,7 +5,14 @@ import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { MemFs } from './memFs.ts'
 import { setDesktop } from './desktop.ts'
-import { SETTINGS_FILE, currentSettings, parseSettings, readSettings, setCurrentSettings, updateSettings } from './settings.ts'
+import {
+  SETTINGS_FILE,
+  currentSettings,
+  parseSettings,
+  readSettings,
+  setCurrentSettings,
+  updateSettings,
+} from './settings.ts'
 import { PLACEMENT, applyWindowOptions, switchWindowMode, windowOptions } from './windowMode.ts'
 import { QUICK_NOTE_ACCELERATOR, QUICK_NOTE_EVENT, enableQuickNoteShortcut } from './quickNote.ts'
 
@@ -30,9 +37,21 @@ const desktop = {
   permissions: {
     request: async (names: string[]) => {
       log.push(`request ${names.join(',')}`)
-      return { overlay: overlayAnswer, shortcuts: 'granted', 'menu-bar': 'granted', notifications: 'granted', 'full-access': 'granted' }
+      return {
+        overlay: overlayAnswer,
+        shortcuts: 'granted',
+        'menu-bar': 'granted',
+        notifications: 'granted',
+        'full-access': 'granted',
+      }
     },
-    state: async () => ({ overlay: 'granted', shortcuts: 'granted', 'menu-bar': 'prompt', notifications: 'granted', 'full-access': 'granted' }),
+    state: async () => ({
+      overlay: 'granted',
+      shortcuts: 'granted',
+      'menu-bar': 'prompt',
+      notifications: 'granted',
+      'full-access': 'granted',
+    }),
   },
   window: {
     getOptions: async () => ({ options: applied, applied }),
@@ -66,10 +85,19 @@ beforeEach(() => {
 })
 
 test('设置：只保留认识的字段与取值；合并写回时 undefined 表示删除', async () => {
-  assert.deepEqual(parseSettings({ planDir: ' /p ', windowMode: 'giant', quickNote: 'yes', menuBar: true, extra: 1 }), {
-    planDir: '/p',
-    menuBar: true,
-  })
+  assert.deepEqual(
+    parseSettings({
+      planDir: ' /p ',
+      windowMode: 'giant',
+      quickNote: 'yes',
+      menuBar: true,
+      extra: 1,
+    }),
+    {
+      planDir: '/p',
+      menuBar: true,
+    },
+  )
   await updateSettings({ quickNote: true, menuBar: true })
   await updateSettings({ menuBar: undefined })
   assert.deepEqual(await readSettings(), { quickNote: true })
@@ -82,7 +110,13 @@ test('窗口选项只含结构项：完整窗口隐藏标题栏，系统标题�
   assert.equal(full.titleBarStyle, 'hiddenInset')
   assert.equal('width' in full || 'height' in full, false)
   assert.deepEqual(windowOptions('full', true), { minWidth: 800, minHeight: 520 })
-  assert.deepEqual(windowOptions('compact', false), { frame: false, alwaysOnTop: true, dragHeight: 0, minWidth: 280, minHeight: 320 })
+  assert.deepEqual(windowOptions('compact', false), {
+    frame: false,
+    alwaysOnTop: true,
+    dragHeight: 0,
+    minWidth: 280,
+    minHeight: 320,
+  })
 })
 
 test('applyWindowOptions：已经一致时不调用 setOptions；不一致时调用；需要重载时停下', async () => {
@@ -122,7 +156,11 @@ test('switchWindowMode：小窗需要 overlay 权限，被拒绝时报错且不�
   applied = {}
   reloadOnSet = true
   await switchWindowMode(desktop, 'compact')
-  assert.deepEqual(await readSettings(), { quickNote: true, windowMode: 'compact', pendingPlace: 'compact' })
+  assert.deepEqual(await readSettings(), {
+    quickNote: true,
+    windowMode: 'compact',
+    pendingPlace: 'compact',
+  })
   assert.ok(log.some((l) => l.startsWith('setOptions') && l.includes('"alwaysOnTop":true')))
   // 回到完整窗口不需要权限；平台没有重建时直接摆放并清除标记。
   log.length = 0
@@ -149,5 +187,7 @@ test('从隐藏标题栏改回系统标题栏：选项的键减少，也要调�
   reloadOnSet = true
   const res = await applyWindowOptions(desktop, { systemTitleBar: true })
   assert.equal(res.reloading, true)
-  assert.ok(log.some((l) => l === `setOptions ${JSON.stringify({ minWidth: 800, minHeight: 520 })}`))
+  assert.ok(
+    log.some((l) => l === `setOptions ${JSON.stringify({ minWidth: 800, minHeight: 520 })}`),
+  )
 })

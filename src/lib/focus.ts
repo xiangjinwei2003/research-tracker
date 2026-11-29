@@ -35,9 +35,7 @@ export function resolveSession(
 ): ResolvedSession {
   const live = session.projectId ? projectById.get(session.projectId) : undefined
   const title = (live ? live.title : session.projectTitle || '').trim()
-  const projectTitle = session.projectId
-    ? title || '未命名项目'
-    : session.label || '自由专注'
+  const projectTitle = session.projectId ? title || '未命名项目' : session.label || '自由专注'
   const task = (session.todoTitle || '').trim()
   return {
     session,
@@ -161,7 +159,12 @@ export function hourProfile(resolved: ResolvedSession[]): number[] {
     const end = r.session.endedAt
     while (t < end) {
       const d = new Date(t)
-      const nextHour = new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours() + 1).getTime()
+      const nextHour = new Date(
+        d.getFullYear(),
+        d.getMonth(),
+        d.getDate(),
+        d.getHours() + 1,
+      ).getTime()
       const sliceEnd = Math.min(end, nextHour)
       hours[d.getHours()] += (sliceEnd - t) / 60_000
       t = sliceEnd
@@ -169,7 +172,6 @@ export function hourProfile(resolved: ResolvedSession[]): number[] {
   }
   return hours.map((m) => Math.round(m))
 }
-
 
 /**
  * Consecutive days (over ALL history) with at least one session. `current` runs

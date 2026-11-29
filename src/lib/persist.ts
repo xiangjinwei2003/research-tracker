@@ -10,7 +10,10 @@ import type { ActiveTimer, AppState } from './types'
 export const PERSIST_NAME = 'research-tracker-v2'
 export const LEGACY_PERSIST_NAME = 'research-tracker-v1'
 
-export type Persisted = Pick<AppState, 'projects' | 'sessions' | 'notes' | 'analyses' | 'version'> & {
+export type Persisted = Pick<
+  AppState,
+  'projects' | 'sessions' | 'notes' | 'analyses' | 'version'
+> & {
   activeTimer: ActiveTimer | null
 }
 

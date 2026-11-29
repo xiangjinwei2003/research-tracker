@@ -53,19 +53,23 @@ export function buildSnapshot(projects: Project[]): CalendarSnapshot {
  * Server side validation of an uploaded body. Copies whitelisted fields into
  * fresh objects; any unexpected shape is rejected with a reason.
  */
-export function parseSnapshot(raw: unknown): { ok: true; snapshot: CalendarSnapshot } | { ok: false; reason: string } {
+export function parseSnapshot(
+  raw: unknown,
+): { ok: true; snapshot: CalendarSnapshot } | { ok: false; reason: string } {
   if (!raw || typeof raw !== 'object') return { ok: false, reason: 'body is not an object' }
   const obj = raw as Record<string, unknown>
   if (obj.v !== 1) return { ok: false, reason: 'unsupported snapshot version' }
   if (!Array.isArray(obj.todos)) return { ok: false, reason: 'todos is not an array' }
   const todos: CalendarTodo[] = []
   for (const [i, item] of obj.todos.entries()) {
-    if (!item || typeof item !== 'object') return { ok: false, reason: `todos[${i}] is not an object` }
+    if (!item || typeof item !== 'object')
+      return { ok: false, reason: `todos[${i}] is not an object` }
     const t = item as Record<string, unknown>
     for (const k of ['id', 'projectId', 'project', 'title', 'due'] as const) {
       if (typeof t[k] !== 'string') return { ok: false, reason: `todos[${i}].${k} is not a string` }
     }
-    if (typeof t.done !== 'boolean') return { ok: false, reason: `todos[${i}].done is not a boolean` }
+    if (typeof t.done !== 'boolean')
+      return { ok: false, reason: `todos[${i}].done is not a boolean` }
     todos.push({
       id: t.id as string,
       projectId: t.projectId as string,

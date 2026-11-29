@@ -18,7 +18,8 @@ const localStorageMock = {
     return mem.size
   },
 }
-;(globalThis as unknown as { localStorage: typeof localStorageMock }).localStorage = localStorageMock
+;(globalThis as unknown as { localStorage: typeof localStorageMock }).localStorage =
+  localStorageMock
 ;(globalThis as unknown as { window: { addEventListener: () => void } }).window = {
   addEventListener: () => {},
 }
@@ -56,7 +57,10 @@ test('addProject prepends and removeProject undo restores the same index', () =>
   const token = useStore.getState().removeProject(a)
   assert.ok(token)
   useStore.getState().undo(token)
-  assert.deepEqual(useStore.getState().projects.map((p) => p.id), [b, a])
+  assert.deepEqual(
+    useStore.getState().projects.map((p) => p.id),
+    [b, a],
+  )
 })
 
 test("undo('') does not revert the newest entry", () => {
@@ -65,7 +69,10 @@ test("undo('') does not revert the newest entry", () => {
   const before = useStore.getState().projects.map((p) => p.id)
   const entry = useStore.getState().undo('')
   assert.equal(entry, null)
-  assert.deepEqual(useStore.getState().projects.map((p) => p.id), before)
+  assert.deepEqual(
+    useStore.getState().projects.map((p) => p.id),
+    before,
+  )
 })
 
 test('clearAll nulls the timer and is undoable', () => {
@@ -192,7 +199,10 @@ test('reorderProjects moves only the listed projects and keeps archived ones in 
   // 顺序 [c, b, a]，归档 b 后首页只有 c、a。
   useStore.getState().archiveProject(b, true)
   useStore.getState().reorderProjects([a, c])
-  assert.deepEqual(useStore.getState().projects.map((p) => p.id), [a, b, c])
+  assert.deepEqual(
+    useStore.getState().projects.map((p) => p.id),
+    [a, b, c],
+  )
 })
 
 test('toggleProjectTag adds in canonical order and removes the field when empty', () => {
@@ -221,7 +231,10 @@ test('moveTodo moves a todo to the end of another project and remaps an unknown 
   const pa = projects.find((p) => p.id === a)!
   const pb = projects.find((p) => p.id === b)!
   assert.equal(pa.todos.length, 0)
-  assert.deepEqual(pb.todos.map((x) => x.title), ['y', 'x'])
+  assert.deepEqual(
+    pb.todos.map((x) => x.title),
+    ['y', 'x'],
+  )
   assert.equal(pb.todos[1].stage, pb.stage)
 })
 

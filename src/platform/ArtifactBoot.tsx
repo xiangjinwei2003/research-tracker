@@ -117,7 +117,9 @@ function BootScreen({ phase, onPhase }: { phase: BootPhase; onPhase: (p: BootPha
                   .then((result) => {
                     if (result === 'installed') setInstallNote('已开始安装，完成后从程序坞打开。')
                     else if (result === 'unavailable' || result === 'failed')
-                      setInstallNote('暂时无法安装，请在 Claude 桌面应用的 Artifact 菜单里选择 Install as app。')
+                      setInstallNote(
+                        '暂时无法安装，请在 Claude 桌面应用的 Artifact 菜单里选择 Install as app。',
+                      )
                   })
                   .catch((err) => setError(reasonOf(err)))
               }}
@@ -140,7 +142,9 @@ function BootScreen({ phase, onPhase }: { phase: BootPhase; onPhase: (p: BootPha
               <Button
                 variant="primary"
                 disabled={busy}
-                onClick={() => run(() => desktop.permissions.manage().then(() => checkFileAccess(desktop)))}
+                onClick={() =>
+                  run(() => desktop.permissions.manage().then(() => checkFileAccess(desktop)))
+                }
               >
                 打开权限设置
               </Button>
@@ -155,13 +159,23 @@ function BootScreen({ phase, onPhase }: { phase: BootPhase; onPhase: (p: BootPha
           <Shell>
             <Line>Claude 没有给这个窗口读写本机文件的权限，数据无法保存。</Line>
             {phase.reason ? (
-              <p className="select-text break-words text-xs text-muted-foreground">{phase.reason}</p>
+              <p className="select-text break-words text-xs text-muted-foreground">
+                {phase.reason}
+              </p>
             ) : null}
             <Actions>
-              <Button variant="primary" disabled={busy} onClick={() => run(() => requestFileAccess(desktop))}>
+              <Button
+                variant="primary"
+                disabled={busy}
+                onClick={() => run(() => requestFileAccess(desktop))}
+              >
                 {busy ? '正在检查' : '请求权限'}
               </Button>
-              <Button variant="ghost" disabled={busy} onClick={() => run(() => checkFileAccess(desktop))}>
+              <Button
+                variant="ghost"
+                disabled={busy}
+                onClick={() => run(() => checkFileAccess(desktop))}
+              >
                 重新检查
               </Button>
             </Actions>
@@ -173,7 +187,11 @@ function BootScreen({ phase, onPhase }: { phase: BootPhase; onPhase: (p: BootPha
         <Shell>
           <Line>数据保存在 {DATA_DIR}，需要允许读写本机文件。</Line>
           <Actions>
-            <Button variant="primary" disabled={busy} onClick={() => run(() => requestFileAccess(desktop))}>
+            <Button
+              variant="primary"
+              disabled={busy}
+              onClick={() => run(() => requestFileAccess(desktop))}
+            >
               允许读写文件
             </Button>
           </Actions>
@@ -194,7 +212,11 @@ function BootScreen({ phase, onPhase }: { phase: BootPhase; onPhase: (p: BootPha
                 key={b.path}
                 variant={i === 0 ? 'primary' : 'secondary'}
                 disabled={busy}
-                onClick={() => run(async () => createData(desktop, importJSON(await desktop.fs.readFile(b.path, 'utf8'))))}
+                onClick={() =>
+                  run(async () =>
+                    createData(desktop, importJSON(await desktop.fs.readFile(b.path, 'utf8'))),
+                  )
+                }
               >
                 <span className="truncate">导入 {b.name}</span>
               </Button>
@@ -206,7 +228,11 @@ function BootScreen({ phase, onPhase }: { phase: BootPhase; onPhase: (p: BootPha
             >
               选择备份文件
             </Button>
-            <Button variant="ghost" disabled={busy} onClick={() => run(() => createData(desktop, null))}>
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => run(() => createData(desktop, null))}
+            >
               从空白开始
             </Button>
           </Actions>
@@ -242,10 +268,18 @@ function BootScreen({ phase, onPhase }: { phase: BootPhase; onPhase: (p: BootPha
             >
               在访达中显示
             </Button>
-            <Button variant="secondary" disabled={busy} onClick={() => run(() => openData(desktop))}>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => run(() => openData(desktop))}
+            >
               重新读取
             </Button>
-            <Button variant="ghost" disabled={busy} onClick={() => run(() => setAsideUnreadable(desktop))}>
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => run(() => setAsideUnreadable(desktop))}
+            >
               改名保留原文件，重新开始
             </Button>
           </Actions>
@@ -262,7 +296,11 @@ function BootScreen({ phase, onPhase }: { phase: BootPhase; onPhase: (p: BootPha
             <Button
               variant="primary"
               disabled={busy}
-              onClick={() => run(() => startBoot().catch((err) => ({ kind: 'failed' as const, reason: reasonOf(err) })))}
+              onClick={() =>
+                run(() =>
+                  startBoot().catch((err) => ({ kind: 'failed' as const, reason: reasonOf(err) })),
+                )
+              }
             >
               重试
             </Button>

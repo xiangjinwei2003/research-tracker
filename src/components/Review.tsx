@@ -1,5 +1,12 @@
 import { useMemo, useState } from 'react'
-import { addDays, addMonths, addWeeks, differenceInCalendarDays, format, startOfMonth } from 'date-fns'
+import {
+  addDays,
+  addMonths,
+  addWeeks,
+  differenceInCalendarDays,
+  format,
+  startOfMonth,
+} from 'date-fns'
 import { ChevronLeft, ChevronRight, Timer } from 'lucide-react'
 import { useStore } from '@/lib/store'
 import { fmtMinutes, weekStart, parse, splitMinutes, today } from '@/lib/date'
@@ -111,7 +118,9 @@ export function Review({ onGoBoard }: { onGoBoard: () => void }) {
   const prevWord = (isWeek ? '较上周' : '较上月') + (isCurrentPeriod ? '同期' : '')
   const summary = [
     stats.prevMinutes > 0 ? `${prevWord} ${pct > 0 ? '+' : ''}${pct}%` : null,
-    stats.elapsedDays > 0 ? `日均 ${fmtMinutes(Math.round(stats.minutes / stats.elapsedDays))}` : null,
+    stats.elapsedDays > 0
+      ? `日均 ${fmtMinutes(Math.round(stats.minutes / stats.elapsedDays))}`
+      : null,
     `${stats.count} 次`,
   ].filter(Boolean)
   const selectedDay = stats.days.find((d) => d.iso === selectedIso)
@@ -142,59 +151,59 @@ export function Review({ onGoBoard }: { onGoBoard: () => void }) {
           title="专注回顾"
           actions={
             sessions.length === 0 ? undefined : (
-            <>
-              <div
-                className="inline-flex h-8 rounded-md bg-muted p-0.5"
-                role="group"
-                aria-label="统计范围"
-              >
-                {(['week', 'month'] as const).map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={scope === s}
-                    onClick={() => setScope(s)}
-                    className={cn(
-                      'rounded-[5px] px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      scope === s
-                        ? 'bg-input font-medium text-foreground'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    {s === 'week' ? '周' : '月'}
-                  </button>
-                ))}
-              </div>
+              <>
+                <div
+                  className="inline-flex h-8 rounded-md bg-muted p-0.5"
+                  role="group"
+                  aria-label="统计范围"
+                >
+                  {(['week', 'month'] as const).map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      aria-pressed={scope === s}
+                      onClick={() => setScope(s)}
+                      className={cn(
+                        'rounded-[5px] px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        scope === s
+                          ? 'bg-input font-medium text-foreground'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {s === 'week' ? '周' : '月'}
+                    </button>
+                  ))}
+                </div>
 
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setAnchor((a) => (isWeek ? addWeeks(a, -1) : addMonths(a, -1)))}
-                  aria-label={isWeek ? '上一周' : '上个月'}
-                  title={isWeek ? '上一周' : '上个月'}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                <span className="min-w-[9.5rem] text-center mono text-sm text-secondary-foreground">
-                  {periodLabel}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setAnchor((a) => (isWeek ? addWeeks(a, 1) : addMonths(a, 1)))}
-                  aria-label={isWeek ? '下一周' : '下个月'}
-                  title={isWeek ? '下一周' : '下个月'}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <ChevronRight size={16} />
-                </button>
-                {!isCurrentPeriod ? (
-                  <Button variant="ghost" size="sm" onClick={() => setAnchor(new Date())}>
-                    {isWeek ? '本周' : '本月'}
-                  </Button>
-                ) : null}
-              </div>
-            </>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setAnchor((a) => (isWeek ? addWeeks(a, -1) : addMonths(a, -1)))}
+                    aria-label={isWeek ? '上一周' : '上个月'}
+                    title={isWeek ? '上一周' : '上个月'}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  <span className="min-w-[9.5rem] text-center mono text-sm text-secondary-foreground">
+                    {periodLabel}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAnchor((a) => (isWeek ? addWeeks(a, 1) : addMonths(a, 1)))}
+                    aria-label={isWeek ? '下一周' : '下个月'}
+                    title={isWeek ? '下一周' : '下个月'}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                  {!isCurrentPeriod ? (
+                    <Button variant="ghost" size="sm" onClick={() => setAnchor(new Date())}>
+                      {isWeek ? '本周' : '本月'}
+                    </Button>
+                  ) : null}
+                </div>
+              </>
             )
           }
         />
@@ -214,7 +223,12 @@ export function Review({ onGoBoard }: { onGoBoard: () => void }) {
         // 宽屏两列：时间分配在左，当日记录在右，紧挨柱状图便于点选后查看；
         // 窄屏单列时当日记录排在柱状图正下方。
         <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
-          <Widget title={`${periodWord}专注`} icon={Timer} tint="text-success" className="lg:col-span-2">
+          <Widget
+            title={`${periodWord}专注`}
+            icon={Timer}
+            tint="text-success"
+            className="lg:col-span-2"
+          >
             <WidgetNumber className="mt-4" value={total.value} unit={total.unit} />
             <p className="mt-2 text-sm text-muted-foreground">{summary.join('，')}</p>
             <div className="mt-5">

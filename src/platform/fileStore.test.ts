@@ -1,13 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  BACKUP_DIR,
-  BACKUP_KEEP,
-  DATA_DIR,
-  DATA_FILE,
-  FileBackend,
-  TMP_FILE,
-} from './fileStore.ts'
+import { BACKUP_DIR, BACKUP_KEEP, DATA_DIR, DATA_FILE, FileBackend, TMP_FILE } from './fileStore.ts'
 import { MemFs } from './memFs.ts'
 import { getPersistHealth, unlockPersistWrites } from '../lib/persist.ts'
 
@@ -130,7 +123,9 @@ test('每天第一次写入前备份旧文件，只保留最新的 30 份', asyn
   backend.write(value('今天第一次'))
   await backend.flush()
   assert.equal(readTitle(fs, `${BACKUP_DIR}/research-tracker-2026-11-25.json`), '昨天的数据')
-  const backups = [...fs.files.keys()].filter((k) => /research-tracker-\d{4}-\d{2}-\d{2}\.json$/.test(k))
+  const backups = [...fs.files.keys()].filter((k) =>
+    /research-tracker-\d{4}-\d{2}-\d{2}\.json$/.test(k),
+  )
   assert.equal(backups.length, BACKUP_KEEP)
   assert.ok(!fs.files.has(`${BACKUP_DIR}/research-tracker-2026-10-01.json`))
   assert.ok(!fs.files.has(`${BACKUP_DIR}/research-tracker-2026-10-02.json`))
@@ -174,7 +169,11 @@ test('备份失败不挡住写入：报告一次，当天不再重试备份', as
   const fs = new MemFs()
   fs.files.set(DATA_FILE, JSON.stringify(envelope('旧')))
   const errors: unknown[] = []
-  const backend = new FileBackend(fs, () => new Date('2026-11-25T09:00:00'), (err) => errors.push(err))
+  const backend = new FileBackend(
+    fs,
+    () => new Date('2026-11-25T09:00:00'),
+    (err) => errors.push(err),
+  )
   await backend.open()
   backend.markReady()
   fs.copyFile = async () => {

@@ -25,7 +25,13 @@ export function ConfirmDialog({
   onConfirm,
 }: Props) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={title} description={description} size="md">
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={title}
+      description={description}
+      size="md"
+    >
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="ghost" onClick={() => onOpenChange(false)}>
           取消

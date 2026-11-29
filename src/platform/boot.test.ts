@@ -19,7 +19,9 @@ const fakeDesktop = (fs: MemFs) => ({ fs }) as unknown as ClaudeDesktop
 
 const exported = (title: string, version = 7) =>
   JSON.stringify({
-    projects: [{ id: 'p1', title, stage: 'design', todos: [{ id: 't1', title: '整理访谈', endDate: '' }] }],
+    projects: [
+      { id: 'p1', title, stage: 'design', todos: [{ id: 't1', title: '整理访谈', endDate: '' }] },
+    ],
     sessions: [],
     version,
   })
@@ -48,7 +50,9 @@ test('数据文件不存在：进入首次运行页，水合前后的改动都�
 test('从备份导入：建文件后水合，水合前的内存状态被文件内容替换，之后的改动写回文件', async () => {
   const fs = new MemFs()
   // 模拟水合前误触发的状态：不能进入文件。
-  useStore.setState({ sessions: [{ id: 's0', plannedMin: 30, startedAt: 1, endedAt: 2, completed: true }] })
+  useStore.setState({
+    sessions: [{ id: 's0', plannedMin: 30, startedAt: 1, endedAt: 2, completed: true }],
+  })
   const phase = await createData(fakeDesktop(fs), importJSON(exported('proj-a')))
   assert.equal(phase.kind, 'ready')
   assert.deepEqual(
@@ -80,7 +84,10 @@ test('旧版本的数据文件：水合时迁移，并按当前版本补写一�
 
 test('水合时出错：停在 failed，文件保持原样', async () => {
   const fs = new MemFs()
-  const original = JSON.stringify({ state: { ...JSON.parse(exported('另一个项目', 3)), activeTimer: null }, version: 3 })
+  const original = JSON.stringify({
+    state: { ...JSON.parse(exported('另一个项目', 3)), activeTimer: null },
+    version: 3,
+  })
   fs.files.set(DATA_FILE, original)
   const migrate = useStore.persist.getOptions().migrate
   useStore.persist.setOptions({
@@ -121,7 +128,11 @@ test('首次运行页列出下载文件夹里网页版导出的备份，按修�
   add('其他文件.json', 60)
   assert.deepEqual(
     (await findBackups(fs as unknown as ClaudeDesktop.Fs)).map((b) => b.name),
-    ['research-tracker-2026-11-25 (1).json', 'research-tracker-2026-11-25.json', 'research-tracker-2026-11-20.json'],
+    [
+      'research-tracker-2026-11-25 (1).json',
+      'research-tracker-2026-11-25.json',
+      'research-tracker-2026-11-20.json',
+    ],
   )
 })
 

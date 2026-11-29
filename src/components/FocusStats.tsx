@@ -21,8 +21,14 @@ export function AllocationCard({ stats, className }: { stats: PeriodStats; class
             return (
               <li key={g.key}>
                 <div className="flex items-center gap-2.5 text-sm">
-                  <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: color }} />
-                  <span className="min-w-0 flex-1 truncate font-medium text-foreground">{g.name}</span>
+                  <span
+                    aria-hidden
+                    className="size-2 shrink-0 rounded-full"
+                    style={{ background: color }}
+                  />
+                  <span className="min-w-0 flex-1 truncate font-medium text-foreground">
+                    {g.name}
+                  </span>
                   <span className="shrink-0 mono text-foreground">{fmtMinutes(g.minutes)}</span>
                   <span className="w-9 shrink-0 text-right mono text-muted-foreground">
                     {Math.round(frac * 100)}%
@@ -37,7 +43,10 @@ export function AllocationCard({ stats, className }: { stats: PeriodStats; class
                 {g.tasks.length > 0 ? (
                   <ul className="ml-[18px] mt-2 space-y-1">
                     {g.tasks.map((t) => (
-                      <li key={t.key} className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <li
+                        key={t.key}
+                        className="flex items-center gap-2.5 text-sm text-muted-foreground"
+                      >
                         <span className="min-w-0 flex-1 truncate">{t.title}</span>
                         <span className="shrink-0 mono">{fmtMinutes(t.minutes)}</span>
                         <span aria-hidden className="w-9 shrink-0" />
@@ -63,16 +72,15 @@ export function HourCard({ stats, className }: { stats: PeriodStats; className?:
     <Widget title="时段分布" icon={Clock} tint="text-ring" className={className}>
       {max > 0 ? (
         <div className="mt-4">
-          <div
-            role="img"
-            aria-label="每小时专注时长"
-            className="flex h-24 items-end gap-[3px]"
-          >
+          <div role="img" aria-label="每小时专注时长" className="flex h-24 items-end gap-[3px]">
             {stats.hours.map((m, h) => (
               <span
                 key={h}
                 title={`${h} 点到 ${h + 1} 点：${m > 0 ? fmtMinutes(m) : '无记录'}`}
-                className={cn('min-w-0 flex-1 rounded-[3px]', m > 0 ? 'bg-indigo-9' : 'bg-selected')}
+                className={cn(
+                  'min-w-0 flex-1 rounded-[3px]',
+                  m > 0 ? 'bg-indigo-9' : 'bg-selected',
+                )}
                 style={{ height: m > 0 ? `${Math.max(6, (m / max) * 100)}%` : '2px' }}
               />
             ))}

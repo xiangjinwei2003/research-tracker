@@ -30,10 +30,7 @@ export function Widget({
   return (
     <section
       aria-label={rest['aria-label'] ?? title}
-      className={cn(
-        'flex min-w-0 flex-col rounded-[22px] bg-widget p-4 sm:p-5',
-        className,
-      )}
+      className={cn('flex min-w-0 flex-col rounded-[22px] bg-widget p-4 sm:p-5', className)}
     >
       <header className="flex min-h-5 items-center gap-1.5">
         {Icon ? <Icon size={14} strokeWidth={2.4} className={tint} /> : null}
@@ -56,7 +53,12 @@ export function WidgetNumber({
   className?: string
 }) {
   return (
-    <p className={cn('num-rounded text-title font-semibold leading-none tracking-[-0.02em]', className)}>
+    <p
+      className={cn(
+        'num-rounded text-title font-semibold leading-none tracking-[-0.02em]',
+        className,
+      )}
+    >
       {value}
       {unit ? (
         <span className="ml-1 text-base font-medium tracking-normal text-muted-foreground">

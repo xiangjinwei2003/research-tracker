@@ -39,7 +39,9 @@ export function CompactNotes() {
     <div className="flex h-dvh flex-col bg-sidebar text-foreground">
       <header className="app-drag flex h-10 shrink-0 items-center gap-2 pl-4 pr-2">
         <span className="text-sm font-semibold text-secondary-foreground">今天</span>
-        <span className="min-w-0 truncate text-xs text-muted-foreground">{noteDayLabel(today)}</span>
+        <span className="min-w-0 truncate text-xs text-muted-foreground">
+          {noteDayLabel(today)}
+        </span>
         <button
           type="button"
           onClick={backToFull}

@@ -1,19 +1,5 @@
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
-import {
-  Plus,
-  Trash2,
-  Archive,
-  ArchiveRestore,
-  ChevronRight,
-  GripVertical,
-} from 'lucide-react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Plus, Trash2, Archive, ArchiveRestore, ChevronRight, GripVertical } from 'lucide-react'
 import {
   PROJECT_COLOR_PRESETS,
   PROJECT_TAG_META,
@@ -143,7 +129,10 @@ export function ProjectDialog({ projectId, onClose }: Props) {
                 style={
                   on
                     ? { backgroundColor: meta.bg, color: meta.text }
-                    : { color: 'var(--muted-foreground)', boxShadow: 'inset 0 0 0 0.5px var(--input)' }
+                    : {
+                        color: 'var(--muted-foreground)',
+                        boxShadow: 'inset 0 0 0 0.5px var(--input)',
+                      }
                 }
               >
                 {meta.label}
@@ -155,7 +144,9 @@ export function ProjectDialog({ projectId, onClose }: Props) {
         <div>
           <div className="flex items-baseline gap-2 border-b-[0.5px] border-border pb-2">
             <h3 className="text-sm font-semibold text-foreground">任务</h3>
-            <span className="text-xs tabular-nums text-muted-foreground">{activeTodoCount} 项未完成</span>
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {activeTodoCount} 项未完成
+            </span>
           </div>
           <QuickAddTodo
             onAdd={(title) => addTodo(project.id, { title })}
@@ -178,14 +169,25 @@ export function ProjectDialog({ projectId, onClose }: Props) {
           />
         </Collapsible>
 
-        <Collapsible title="本机目录" summary={project.folder ? folderName(project.folder) : '未设置'}>
+        <Collapsible
+          title="本机目录"
+          summary={project.folder ? folderName(project.folder) : '未设置'}
+        >
           <FolderField
             id="project-folder"
             value={project.folder ?? ''}
-            invalid={!!project.folder && !project.folder.startsWith('~') && !isAbsoluteFolder(project.folder)}
-            onChange={(value) => updateProject(project.id, { folder: value.trim() ? value : undefined })}
+            invalid={
+              !!project.folder &&
+              !project.folder.startsWith('~') &&
+              !isAbsoluteFolder(project.folder)
+            }
+            onChange={(value) =>
+              updateProject(project.id, { folder: value.trim() ? value : undefined })
+            }
           />
-          <p className="mt-1.5 text-xs text-muted-foreground">笔记发送到 Claude Code 时，新会话在这个目录里工作。</p>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            笔记发送到 Claude Code 时，新会话在这个目录里工作。
+          </p>
         </Collapsible>
       </div>
 
@@ -399,9 +401,7 @@ function TodoList({
   const done = ordered.filter((t) => t.done)
 
   if (todos.length === 0) {
-    return (
-      <p className="mt-2 text-xs text-muted-foreground">还没有任务，输入内容回车即可添加。</p>
-    )
+    return <p className="mt-2 text-xs text-muted-foreground">还没有任务，输入内容回车即可添加。</p>
   }
 
   const renderRow = (todo: Todo) => (

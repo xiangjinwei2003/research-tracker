@@ -31,7 +31,11 @@ export interface BackupFile {
 
 export type BootPhase =
   | { kind: 'loading' }
-  | { kind: 'install'; state: 'available' | 'installed' | 'unavailable'; desktop: ClaudeDesktop | null }
+  | {
+      kind: 'install'
+      state: 'available' | 'installed' | 'unavailable'
+      desktop: ClaudeDesktop | null
+    }
   | { kind: 'permission'; state: FilePermission; desktop: ClaudeDesktop; reason?: string }
   | { kind: 'first-run'; backups: BackupFile[]; desktop: ClaudeDesktop }
   | { kind: 'unreadable'; reason: string; desktop: ClaudeDesktop }
@@ -154,7 +158,10 @@ async function applyLocalSettings(desktop: ClaudeDesktop): Promise<BootPhase> {
 }
 
 /** 首次使用：用导入的数据或空数据建文件，再按正常流程打开。 */
-export async function createData(desktop: ClaudeDesktop, state: AppState | null): Promise<BootPhase> {
+export async function createData(
+  desktop: ClaudeDesktop,
+  state: AppState | null,
+): Promise<BootPhase> {
   const backend = new FileBackend(desktop.fs as DataFs)
   await backend.create({
     state: {
@@ -193,7 +200,10 @@ export async function findBackups(
   for (const e of entries) {
     if (!e.isFile || !EXPORT_RE.test(e.name)) continue
     const path = `~/Downloads/${e.name}`
-    const mtime = await fs.stat(path).then((s) => s.mtimeMs, () => 0)
+    const mtime = await fs.stat(path).then(
+      (s) => s.mtimeMs,
+      () => 0,
+    )
     found.push({ name: e.name, path, mtime })
   }
   return found

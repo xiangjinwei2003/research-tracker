@@ -28,13 +28,16 @@ export function useFocusCompletion(): void {
 
   // 结束：也补上窗口关着时已经到点的计时（completeTimer 把结束时刻记为计划的终点）。
   useEffect(() => {
-    if (!activeTimer || now < timerEnd(activeTimer) || fired.current === activeTimer.startedAt) return
+    if (!activeTimer || now < timerEnd(activeTimer) || fired.current === activeTimer.startedAt)
+      return
     fired.current = activeTimer.startedAt
     const s = completeTimer()
     if (!s) return
     if (reminderEnabled()) {
       playChime()
-      notifyFocusDone(`${s.todoTitle || s.projectTitle || s.label || '自由专注'}，${s.plannedMin} 分钟已完成`)
+      notifyFocusDone(
+        `${s.todoTitle || s.projectTitle || s.label || '自由专注'}，${s.plannedMin} 分钟已完成`,
+      )
     }
     toast({ message: `专注完成，已记录 ${s.plannedMin} 分钟` })
   }, [now, activeTimer, completeTimer])

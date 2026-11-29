@@ -36,7 +36,9 @@ export function PromptComposer({ noteId, onClose }: Props) {
   const markNoteSent = useStore((s) => s.markNoteSent)
   const updateProject = useStore((s) => s.updateProject)
 
-  const [prompt, setPrompt] = useState(() => outlineText(subtree(useStore.getState().notes, noteId)))
+  const [prompt, setPrompt] = useState(() =>
+    outlineText(subtree(useStore.getState().notes, noteId)),
+  )
   const [folder, setFolder] = useState(() => {
     const st = useStore.getState()
     const n = st.notes.find((x) => x.id === noteId)
@@ -63,7 +65,12 @@ export function PromptComposer({ noteId, onClose }: Props) {
     if (!ai.available || running) return
     const before = prompt
     const result = await ai.write(
-      { words: before, projectTitle: project?.title, todoTitle: todo?.title, todoDue: todo?.endDate },
+      {
+        words: before,
+        projectTitle: project?.title,
+        todoTitle: todo?.title,
+        todoDue: todo?.endDate,
+      },
       setPrompt,
     )
     if (result.kind === 'done') {
@@ -97,11 +104,18 @@ export function PromptComposer({ noteId, onClose }: Props) {
           folder: dir,
           date: today(),
           title,
-          content: taskFileContent({ title, prompt: text, noteDate: note.date, createdOn: new Date() }),
+          content: taskFileContent({
+            title,
+            prompt: text,
+            noteDate: note.date,
+            createdOn: new Date(),
+          }),
         })
         finalPrompt = taskFilePrompt(path)
       }
-      const how = await openClaudeLink(claudeCodeNewUrl({ prompt: finalPrompt, folder: dir || undefined }))
+      const how = await openClaudeLink(
+        claudeCodeNewUrl({ prompt: finalPrompt, folder: dir || undefined }),
+      )
       markNoteSent(note.id, { at: Date.now(), folder: dir, prompt: finalPrompt })
       if (project && dir && dir !== project.folder) updateProject(project.id, { folder: dir })
       toast({
@@ -161,7 +175,12 @@ export function PromptComposer({ noteId, onClose }: Props) {
                   <Square /> 停止整理
                 </Button>
               ) : (
-                <Button variant="ghost" size="sm" onClick={() => void polish()} disabled={!prompt.trim() || sending}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void polish()}
+                  disabled={!prompt.trim() || sending}
+                >
                   <Sparkles /> AI 整理
                 </Button>
               )
@@ -178,7 +197,12 @@ export function PromptComposer({ noteId, onClose }: Props) {
                 <Undo2 /> 恢复原文
               </Button>
             ) : null}
-            <span className={cn('ml-auto text-xs tabular-nums', over ? 'text-destructive' : 'text-muted-foreground')}>
+            <span
+              className={cn(
+                'ml-auto text-xs tabular-nums',
+                over ? 'text-destructive' : 'text-muted-foreground',
+              )}
+            >
               {prompt.length} / {CLAUDE_PROMPT_MAX}
             </span>
           </div>
@@ -202,7 +226,9 @@ export function PromptComposer({ noteId, onClose }: Props) {
             </span>
           </label>
         ) : over ? (
-          <p className="text-xs text-destructive">提示词超过 {CLAUDE_PROMPT_MAX} 个字符，请缩短。</p>
+          <p className="text-xs text-destructive">
+            提示词超过 {CLAUDE_PROMPT_MAX} 个字符，请缩短。
+          </p>
         ) : null}
         {error ? <p className="text-xs text-destructive">{error}</p> : null}
       </div>

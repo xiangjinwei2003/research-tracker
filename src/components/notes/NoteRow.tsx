@@ -35,7 +35,13 @@ interface Props {
 const ICON_BUTTON =
   'inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-hover data-[state=open]:text-foreground'
 
-export const NoteRow = memo(function NoteRow({ entry, ghost, compact, placeholder, handlers }: Props) {
+export const NoteRow = memo(function NoteRow({
+  entry,
+  ghost,
+  compact,
+  placeholder,
+  handlers,
+}: Props) {
   const ref = useRef<HTMLTextAreaElement | null>(null)
   const [linkOpen, setLinkOpen] = useState(false)
   useAutosize(ref, entry.text)

@@ -20,7 +20,10 @@ export async function expandHome(path: string): Promise<string> {
 /** ~/Documents/Projects 下的子目录（不含隐藏目录与符号链接），绝对路径，按名称排序。 */
 export async function listProjectFolders(): Promise<string[]> {
   const desktop = requireDesktop()
-  const [home, entries] = await Promise.all([desktop.os.homedir(), desktop.fs.readdir(PROJECTS_ROOT)])
+  const [home, entries] = await Promise.all([
+    desktop.os.homedir(),
+    desktop.fs.readdir(PROJECTS_ROOT),
+  ])
   return entries
     .filter((e) => e.isDirectory && !e.isSymbolicLink && !e.name.startsWith('.'))
     .map((e) => `${home}/Documents/Projects/${e.name}`)

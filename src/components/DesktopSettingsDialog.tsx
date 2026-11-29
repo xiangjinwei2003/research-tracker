@@ -4,7 +4,11 @@ import { Button } from './ui/Button'
 import { getDesktop } from '@/platform/desktop'
 import { DATA_FILE } from '@/platform/fileStore'
 import { currentSettings, updateSettings, type DesktopSettings } from '@/platform/settings'
-import { disableQuickNoteShortcut, enableQuickNoteShortcut, QUICK_NOTE_KEYS } from '@/platform/quickNote'
+import {
+  disableQuickNoteShortcut,
+  enableQuickNoteShortcut,
+  QUICK_NOTE_KEYS,
+} from '@/platform/quickNote'
 import { disableTray, enableTray } from '@/platform/tray'
 import { applyWindowOptions, switchWindowMode } from '@/platform/windowMode'
 
@@ -69,7 +73,12 @@ export function DesktopSettingsDialog({ open, onOpenChange }: Props) {
   }
 
   const manage = (
-    <Button variant="ghost" size="sm" disabled={busy} onClick={() => run(() => desktop.permissions.manage())}>
+    <Button
+      variant="ghost"
+      size="sm"
+      disabled={busy}
+      onClick={() => run(() => desktop.permissions.manage())}
+    >
       权限设置
     </Button>
   )
@@ -102,7 +111,8 @@ export function DesktopSettingsDialog({ open, onOpenChange }: Props) {
   const enableShortcut = async () => {
     const state = (await desktop.permissions.request(['shortcuts'])).shortcuts
     if (state !== 'granted') throw new Error('没有允许全局快捷键')
-    if (!(await enableQuickNoteShortcut(desktop))) throw new Error(`${QUICK_NOTE_KEYS} 被其他应用占用`)
+    if (!(await enableQuickNoteShortcut(desktop)))
+      throw new Error(`${QUICK_NOTE_KEYS} 被其他应用占用`)
     await updateSettings({ quickNote: true })
   }
   const disableShortcut = async () => {
@@ -142,13 +152,23 @@ export function DesktopSettingsDialog({ open, onOpenChange }: Props) {
               {manage}
             </>
           ) : (
-            <Button variant="secondary" size="sm" disabled={busy} onClick={() => run(() => switchWindowMode(desktop, 'compact'))}>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              onClick={() => run(() => switchWindowMode(desktop, 'compact'))}
+            >
               切换
             </Button>
           )}
         </Row>
         <Row label="系统标题栏">
-          <Button variant="ghost" size="sm" disabled={busy} onClick={() => run(() => setTitleBar(!settings.systemTitleBar))}>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onClick={() => run(() => setTitleBar(!settings.systemTitleBar))}
+          >
             {settings.systemTitleBar ? '改为隐藏' : '改为显示'}
           </Button>
         </Row>
@@ -156,7 +176,9 @@ export function DesktopSettingsDialog({ open, onOpenChange }: Props) {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => desktop.shell.showItemInFolder(DATA_FILE).catch((err) => setError(reasonOf(err)))}
+            onClick={() =>
+              desktop.shell.showItemInFolder(DATA_FILE).catch((err) => setError(reasonOf(err)))
+            }
           >
             在访达中显示
           </Button>
