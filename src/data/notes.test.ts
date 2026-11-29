@@ -161,7 +161,13 @@ test('Schema 8：v7 数据没有 notes 时补空数组；doneAt 只在已完成�
 
 test('导出再导入，笔记原样保留', () => {
   const notes = [note('a', '2026-11-25', '想法', 1)]
-  const text = exportJSON({ projects: [], sessions: [], notes, version: SCHEMA_VERSION })
+  const text = exportJSON({
+    projects: [],
+    sessions: [],
+    notes,
+    analyses: [],
+    version: SCHEMA_VERSION,
+  })
   assert.deepEqual(importJSON(text).notes, notes)
 })
 

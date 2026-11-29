@@ -1,6 +1,6 @@
 import type { AppState } from '@/data/types'
 import { SCHEMA_VERSION, persistedSnapshot, useStore } from '@/data/store'
-import { getPersistHealth } from '@/data/persist'
+import { getPersistHealth, setPersistBackend } from '@/data/persist'
 import { toast } from '@/shared/lib/toast'
 import {
   DATA_DIR,
@@ -8,6 +8,7 @@ import {
   FileBackend,
   attachFileBackend,
   fileBackend,
+  fileStorage,
   type DataFs,
 } from '@/data/fileStore'
 import { claudeRuntime } from '@/platform/runtime'
@@ -46,6 +47,14 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 
 export function reasonOf(err: unknown): string {
   return err instanceof Error ? err.message : String(err)
+}
+
+/**
+ * 桌面版：store 的存储从一开始就是数据文件，入口在渲染前调用。
+ * 数据文件打开、水合完成之前的写入由 FileBackend 丢弃，不会用空数据建文件或覆盖文件。
+ */
+export function attachFileStorage(): void {
+  setPersistBackend(fileStorage)
 }
 
 export async function startBoot(): Promise<BootPhase> {

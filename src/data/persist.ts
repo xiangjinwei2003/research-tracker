@@ -37,6 +37,33 @@ export function subscribePersistHealth(fn: (h: PersistHealth) => void): () => vo
   }
 }
 
+let backend: PersistStorage<Persisted> | null = null
+
+/**
+ * 设置 store 的存储后端：网页版是 createDebouncedLocalStorage()，桌面版是数据文件（fileStore.ts）。
+ * 由启动流程在 rehydrate 之前调用，store 本身不判断运行环境。
+ */
+export function setPersistBackend(next: PersistStorage<Persisted>): void {
+  backend = next
+}
+
+/**
+ * store 的 persist 存储，读写转给 setPersistBackend 设置的后端。
+ * 没有设置就读写说明启动顺序错了，直接报错。
+ */
+export const persistStorage: PersistStorage<Persisted> = {
+  getItem: (name) => requireBackend().getItem(name),
+  setItem: (name, value) => requireBackend().setItem(name, value),
+  removeItem: (name) => requireBackend().removeItem(name),
+}
+
+function requireBackend(): PersistStorage<Persisted> {
+  if (!backend) {
+    throw new Error('[research-tracker] 存储后端尚未设置，启动流程应先调用 setPersistBackend')
+  }
+  return backend
+}
+
 export function unlockPersistWrites(): void {
   setHealth('ok')
 }
@@ -99,15 +126,19 @@ function writesBlocked(): boolean {
   return health === 'unreadable' || health === 'outdated'
 }
 
+/** 网页版存储：getItem 同步返回（webBoot 依赖同步水合），另有 flushNow 立即写入。 */
+export interface WebPersistStorage extends PersistStorage<Persisted> {
+  getItem: (name: string) => StorageValue<Persisted> | null
+  flushNow: () => void
+}
+
 /**
  * Coalesce rapid writes. Flush immediately when the tab is hidden or closing.
  * A failed setItem keeps the pending snapshot so a later flush can retry.
  * Unreadable JSON does not count as an empty key: writes stay blocked until
  * unlockPersistWrites (清空 or 导入).
  */
-export function createDebouncedLocalStorage(
-  delayMs = defaultDelayMs(),
-): PersistStorage<Persisted> & { flushNow: () => void } {
+export function createDebouncedLocalStorage(delayMs = defaultDelayMs()): WebPersistStorage {
   const pending = new Map<string, StorageValue<Persisted>>()
   let timer: ReturnType<typeof setTimeout> | null = null
 

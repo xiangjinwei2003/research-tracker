@@ -4,6 +4,7 @@
 
 2026年11月29日，回答「对整个代码库进行系统性的架构降熵、规范化归一、模块解耦和复杂度治理……」（过程记录见 `docs/tasks/2026-11-29_架构治理.md`）。
 技术栈节的目录树按新结构重写（app、features、platform、data、shared、server），补上 `scripts/check-architecture.mjs`，末尾加一句指向 ARCHITECTURE.md。「给二次开发者的两个坑」第 1 条的路径 `src/lib/normalize.ts` 改为 `src/data/normalize.ts`。
+同日，store 的存储改为启动时注入后，「给二次开发者的两个坑」第 1 条原句「**hydration 是同步的。** 自定义的 `getItem` 同步返回……表现为「数据没了」。」改为「**水合在启动流程里执行。** store 不在模块加载时水合……」，原来模块求值期间迁移遇到暂时性死区的问题不再存在。
 
 2026年11月29日，回答「写提示词部分，你输出提示词的时候 遵循这个原理」（粘贴的三条：交代完整任务并把执行空间留给模型、讲清楚背后的原因、明确交付标准），以及「设置截止日期和时间，我需要我按下回车之后，那个自动弹出，就是默认我就是要设置截止日期的」。
 功能节「任务」句末追加「新建任务时在标题里按回车，先弹出截止日期的月历：方向键选日期，回车选定，再按回车创建；按 Esc 跳过日期。项目列表和项目详情里的快速添加，回车建好任务后同样弹出月历。」
@@ -193,7 +194,7 @@ api/
 
 ### 给二次开发者的两个坑
 
-1. **hydration 是同步的。** 自定义的 `getItem` 同步返回，所以 `SCHEMA_VERSION` 一变，`migrate` 会在**模块求值期间**执行。`migrate` 用到的 helper 必须已经初始化：放在 `src/data/normalize.ts` 这种独立模块里，或写成 `create()` 之前的函数声明。写在 `create()` 下方的 `const` 箭头函数会落在暂时性死区，抛错后被 zustand 吞成一次失败的 hydration，表现为「数据没了」。改 `SCHEMA_VERSION` 前请先拿升级前的真实数据测一遍迁移。
+1. **水合在启动流程里执行。** store 不在模块加载时水合：网页版由 `src/app/webBoot.ts` 在渲染前设置 localStorage 后端并调用 `rehydrate()`（同步完成），桌面版由 `src/app/boot.ts` 打开数据文件后调用。`SCHEMA_VERSION` 一变，`migrate` 就在这次 `rehydrate()` 里执行。改 `SCHEMA_VERSION` 前请先拿升级前的真实数据测一遍迁移。
 2. **JSON 导入走白名单归一化。** `importJSON` → `normalizeProject` 只逐字段拷贝已知字段到新对象，不做 spread，别改成 `{...raw}`。
 
 ## License

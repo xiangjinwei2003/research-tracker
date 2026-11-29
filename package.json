@@ -9,8 +9,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:artifact": "tsc -b && vite build --mode artifact && node scripts/artifact-page.mjs",
+    "check": "prettier --check . && npm run lint && tsc -b && npm test",
     "format": "prettier --write .",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-architecture.mjs",
     "preview": "vite preview",
     "test": "tsx --tsconfig tsconfig.app.json --test --test-concurrency=1 'src/**/*.test.ts'"
   },

@@ -1,7 +1,7 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { defaultStages } from './types'
-import { unlockPersistWrites } from './persist'
+import { createDebouncedLocalStorage, setPersistBackend, unlockPersistWrites } from './persist'
 
 const mem = new Map<string, string>()
 const localStorageMock = {
@@ -30,7 +30,12 @@ const localStorageMock = {
 unlockPersistWrites()
 mem.clear()
 
-const { useStore } = await import(`./store.ts?actions=${Date.now()}`)
+// store 跳过加载时的水合，测试里像网页版启动流程一样设置后端，导入后 rehydrate。
+setPersistBackend(createDebouncedLocalStorage())
+
+const { useStore } = (await import(`./store.ts?actions=${Date.now()}`)) as typeof import('./store')
+
+await useStore.persist.rehydrate()
 
 function add(title: string) {
   return useStore.getState().addProject({
@@ -134,6 +139,8 @@ test('replaceState keeps a running timer', () => {
   useStore.getState().replaceState({
     projects: [],
     sessions: [],
+    notes: [],
+    analyses: [],
     version: useStore.getState().version,
   })
   assert.ok(useStore.getState().activeTimer)
@@ -144,6 +151,8 @@ test('undo of replaceState does not restore a previous timer', () => {
   const token = useStore.getState().replaceState({
     projects: [],
     sessions: [],
+    notes: [],
+    analyses: [],
     version: useStore.getState().version,
   })
   useStore.getState().startTimer({ plannedMin: 20 })
@@ -181,15 +190,15 @@ test('addTodo without a priority lands in 待分配; setting a priority clears i
   const pooled = s.addTodo(pid, { title: 'new' })
   const ranked = s.addTodo(pid, { title: 'ranked', priority: 'high' })
   const todos = () => useStore.getState().projects[0].todos
-  assert.equal(todos().find((t: { id: string }) => t.id === pooled).pending, true)
-  assert.equal(todos().find((t: { id: string }) => t.id === ranked).pending, undefined)
+  assert.equal(todos().find((t) => t.id === pooled)?.pending, true)
+  assert.equal(todos().find((t) => t.id === ranked)?.pending, undefined)
 
   useStore.getState().updateTodo(pid, pooled, { title: 'renamed' })
-  assert.equal(todos().find((t: { id: string }) => t.id === pooled).pending, true)
+  assert.equal(todos().find((t) => t.id === pooled)?.pending, true)
   useStore.getState().updateTodo(pid, pooled, { priority: 'low' })
-  const after = todos().find((t: { id: string }) => t.id === pooled)
-  assert.equal(after.pending, undefined)
-  assert.equal(after.priority, 'low')
+  const after = todos().find((t) => t.id === pooled)
+  assert.equal(after?.pending, undefined)
+  assert.equal(after?.priority, 'low')
 })
 
 test('reorderProjects moves only the listed projects and keeps archived ones in place', () => {

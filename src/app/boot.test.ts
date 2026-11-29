@@ -1,6 +1,6 @@
 /**
- * 桌面版启动流程与 store 的配合。store 在模块加载时按运行环境选择存储，
- * 所以先注入 window.claude，再动态导入 store（node:test 每个测试文件单独一个进程）。
+ * 桌面版启动流程与 store 的配合。先注入 window.claude，再动态导入各模块
+ * （node:test 每个测试文件单独一个进程），然后像入口一样接上数据文件存储。
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -11,9 +11,11 @@ import { MemFs } from '@/data/memFs'
 }
 
 const { useStore, SCHEMA_VERSION, importJSON } = await import('@/data/store')
-const { openData, createData, findBackups, requestFileAccess } = await import('./boot')
+const { attachFileStorage, openData, createData, findBackups, requestFileAccess } =
+  await import('./boot')
 const { DATA_FILE, fileBackend } = await import('@/data/fileStore')
 const { IN_ARTIFACT } = await import('@/platform/runtime')
+attachFileStorage()
 
 const fakeDesktop = (fs: MemFs) => ({ fs }) as unknown as ClaudeDesktop
 

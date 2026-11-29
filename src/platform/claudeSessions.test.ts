@@ -12,6 +12,8 @@ const mem = new Map<string, string>()
 const { setDesktop } = await import('./desktop')
 const { readSessionInfo, resolvePendingSessions } = await import('./claudeSessions')
 const { useStore } = await import('@/data/store')
+const { createDebouncedLocalStorage, setPersistBackend } = await import('@/data/persist')
+setPersistBackend(createDebouncedLocalStorage())
 
 const ROOT = '/Users/me/Library/Application Support/Claude/claude-code-sessions'
 const fs = new MemFs()
@@ -66,8 +68,8 @@ test('resolvePendingSessions：只看发送之后改动的记录，配上的写�
   assert.equal(await resolvePendingSessions(), 1)
   const args = findCalls.at(-1)!
   assert.deepEqual(args.slice(0, 4), [ROOT, '-name', 'local_*.json', '-mmin'])
-  const note = useStore.getState().notes.find((n: { id: string }) => n.id === id)
-  assert.equal(note.sent[0].sessionId, 'local_s1')
+  const note = useStore.getState().notes.find((n) => n.id === id)
+  assert.equal(note?.sent?.[0].sessionId, 'local_s1')
   assert.equal(await resolvePendingSessions(), 0)
 })
 

@@ -1,5 +1,6 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
+import type { StorageValue } from 'zustand/middleware'
 import {
   createDebouncedLocalStorage,
   getPersistHealth,
@@ -8,6 +9,7 @@ import {
   markPersistHealth,
   PERSIST_NAME,
   LEGACY_PERSIST_NAME,
+  type Persisted,
 } from './persist'
 
 const mem = new Map<string, string>()
@@ -44,8 +46,8 @@ beforeEach(() => {
   unlockPersistWrites()
 })
 
-const envelope = {
-  state: { projects: [], sessions: [], activeTimer: null, version: 7 },
+const envelope: StorageValue<Persisted> = {
+  state: { projects: [], sessions: [], notes: [], analyses: [], activeTimer: null, version: 7 },
   version: 7,
 }
 

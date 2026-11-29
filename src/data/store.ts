@@ -26,13 +26,11 @@ import {
 } from './normalize'
 import {
   PERSIST_NAME,
-  createDebouncedLocalStorage,
   markPersistHealth,
+  persistStorage,
   unlockPersistWrites,
   type Persisted,
 } from './persist'
-import { IN_ARTIFACT } from '@/platform/runtime'
-import { fileStorage } from './fileStore'
 
 export { PERSIST_NAME, SCHEMA_VERSION, exportJSON, importJSON, normalizeProject, normalizeState }
 
@@ -750,10 +748,9 @@ export const useStore = create<Store>()(
     }),
     {
       name: PERSIST_NAME,
-      // 网页版：localStorage，模块加载时同步水合。桌面版：本机数据文件，
-      // 由启动流程（platform/boot.ts）打开文件后再 rehydrate。
-      storage: IN_ARTIFACT ? fileStorage : createDebouncedLocalStorage(),
-      skipHydration: IN_ARTIFACT,
+      // 存储后端由启动流程设置后再 rehydrate：网页版见 app/webBoot.ts，桌面版见 app/boot.ts。
+      storage: persistStorage,
+      skipHydration: true,
       partialize: persistedPart,
       version: SCHEMA_VERSION,
       migrate: (persisted: unknown, fromVersion: number) =>
@@ -767,15 +764,8 @@ export const useStore = create<Store>()(
   ),
 )
 
-// 网页版在别的标签页改了数据时重新读取。桌面版只有一个窗口，数据在文件里。
-if (typeof window !== 'undefined' && !IN_ARTIFACT) {
-  window.addEventListener('storage', (e) => {
-    if (e.key === PERSIST_NAME) onStorageWrite(e.newValue)
-  })
-}
-
 /**
- * 别的标签页写入了数据。版本比当前代码旧时不采用（会去掉新字段），把当前状态写回，
+ * 网页版：别的标签页写入了数据（app/webBoot.ts 监听 storage 事件后调用）。版本比当前代码旧时不采用（会去掉新字段），把当前状态写回，
  * 那个旧标签页读到更新的版本后会停止写入；版本相同或更新时重新读取。
  */
 export function onStorageWrite(newValue: string | null): void {

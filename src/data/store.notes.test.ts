@@ -1,7 +1,18 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { defaultStages } from './types'
-import { PERSIST_NAME, unlockPersistWrites } from './persist'
+import {
+  createDebouncedLocalStorage,
+  PERSIST_NAME,
+  setPersistBackend,
+  unlockPersistWrites,
+} from './persist'
+
+/** 取到的值不能为空，为空时让测试失败。 */
+function must<T>(value: T | undefined): T {
+  assert.ok(value !== undefined)
+  return value
+}
 
 const mem = new Map<string, string>()
 const localStorageMock = {
@@ -87,7 +98,14 @@ const v7 = {
 }
 mem.set(PERSIST_NAME, JSON.stringify(v7))
 
-const { useStore, SCHEMA_VERSION } = await import(`./store.ts?notes=${Date.now()}`)
+// store 跳过加载时的水合，测试里像网页版启动流程一样设置后端，导入后 rehydrate。
+setPersistBackend(createDebouncedLocalStorage())
+
+const { useStore, SCHEMA_VERSION } = (await import(
+  `./store.ts?notes=${Date.now()}`
+)) as typeof import('./store')
+
+await useStore.persist.rehydrate()
 
 test('v7 数据迁移到 Schema 8：项目、待办、专注记录不变，notes 为空，写回的版本为 8', async () => {
   const s = useStore.getState()
@@ -174,7 +192,7 @@ test('removeNote：菜单删除可撤销并回到原位置，退格删空行不�
 test('updateNote 的关联：换项目时去掉原任务，去掉项目时一起去掉任务，缩进夹在 0 到 3', () => {
   const { addNote, updateNote } = useStore.getState()
   const id = addNote({ date: '2026-11-25', text: 'x' })
-  const get = () => useStore.getState().notes.find((n: { id: string }) => n.id === id)
+  const get = () => must(useStore.getState().notes.find((n) => n.id === id))
   updateNote(id, { projectId: 'p1', todoId: 't2' })
   assert.deepEqual([get().projectId, get().todoId], ['p1', 't2'])
   updateNote(id, { projectId: 'p2' })
@@ -189,10 +207,9 @@ test('updateNote 的关联：换项目时去掉原任务，去掉项目时一起
 
 test('完成任务时记下 doneAt，取消完成时清除', () => {
   const { updateTodo, toggleTodoDone } = useStore.getState()
-  const todo = () =>
-    useStore.getState().projects[0].todos.find((t: { id: string }) => t.id === 't2')
+  const todo = () => must(useStore.getState().projects[0].todos.find((t) => t.id === 't2'))
   updateTodo('p1', 't2', { done: true })
-  assert.match(todo().doneAt, /^\d{4}-\d{2}-\d{2}T/)
+  assert.match(todo().doneAt ?? '', /^\d{4}-\d{2}-\d{2}T/)
   updateTodo('p1', 't2', { done: false })
   assert.equal('doneAt' in todo(), false)
   toggleTodoDone('p1', 't2')
@@ -213,7 +230,13 @@ test('清空与导入都带上笔记，撤销后笔记回来', () => {
   assert.deepEqual(useStore.getState().notes, [])
   undo(token)
   assert.equal(useStore.getState().notes[0].text, '保留我')
-  const t2 = replaceState({ projects: [], sessions: [], notes: [], version: SCHEMA_VERSION })
+  const t2 = replaceState({
+    projects: [],
+    sessions: [],
+    notes: [],
+    analyses: [],
+    version: SCHEMA_VERSION,
+  })
   assert.deepEqual(useStore.getState().notes, [])
   undo(t2)
   assert.equal(useStore.getState().notes[0].text, '保留我')
@@ -224,7 +247,7 @@ test('markNoteSent：发送记录按时间追加', () => {
   const id = addNote({ date: '2026-11-25', text: '整理实验记录' })
   markNoteSent(id, { at: 1764030000000, folder: '/work/proj-a', prompt: '第一次' })
   markNoteSent(id, { at: 1764033600000, folder: '/work/proj-a', prompt: '第二次' })
-  const sent = useStore.getState().notes.find((n: { id: string }) => n.id === id).sent
+  const sent = must(must(useStore.getState().notes.find((n) => n.id === id)).sent)
   assert.deepEqual(
     sent.map((x: { prompt: string }) => x.prompt),
     ['第一次', '第二次'],
@@ -240,7 +263,7 @@ test('addAnalysis：新的在最前，只保留 20 条；清空后可撤销', ()
     weekStart: '2026-11-23',
     tier: 'default',
     sources: { review: null, scan: 'ok' as const },
-    result: { summary: id, plan: [], issues: [], questions: [] },
+    result: { summary: id, plan: [], projects: [], issues: [], questions: [] },
   })
   for (let i = 0; i < 22; i++) addAnalysis(record(`a${i}`))
   const ids = useStore.getState().analyses.map((a: { id: string }) => a.id)
@@ -275,10 +298,10 @@ test('合并时发送记录并入上一条；上一条没有关联时接过关�
   const b = addNote({ date: '2026-11-25', text: '这一条', projectId: 'p1', todoId: 't2' })
   markNoteSent(b, { at: 2, folder: '/w', prompt: 'p' })
   assert.ok(mergeNoteUp(b))
-  const merged = useStore.getState().notes.find((n: { id: string }) => n.id === a)
+  const merged = must(useStore.getState().notes.find((n) => n.id === a))
   assert.equal(merged.text, '上一条这一条')
   assert.deepEqual([merged.projectId, merged.todoId], ['p1', 't2'])
-  assert.equal(merged.sent.length, 1)
+  assert.equal(merged.sent?.length, 1)
   const c = addNote({ date: '2026-11-25', text: '关联到别的任务', projectId: 'p1', todoId: 't1' })
   assert.equal(mergeNoteUp(c), null)
   updateNote(c, { projectId: 'p1', todoId: 't2' })

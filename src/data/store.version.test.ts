@@ -1,5 +1,5 @@
 /**
- * 多个标签页、不同版本的代码同时开着时的保护。store 在模块加载时水合，先准备好 localStorage。
+ * 多个标签页、不同版本的代码同时开着时的保护。先准备好 localStorage，导入 store 后 rehydrate。
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -39,11 +39,19 @@ const envelope = (version: number, notes: unknown[] = []) =>
     version,
   })
 
-const { PERSIST_NAME, getPersistHealth, unlockPersistWrites } = await import('./persist')
+const {
+  PERSIST_NAME,
+  createDebouncedLocalStorage,
+  getPersistHealth,
+  setPersistBackend,
+  unlockPersistWrites,
+} = await import('./persist')
+setPersistBackend(createDebouncedLocalStorage())
 mem.set(PERSIST_NAME, envelope(99))
-const { useStore, onStorageWrite, SCHEMA_VERSION } = await import(
+const { useStore, onStorageWrite, SCHEMA_VERSION } = (await import(
   `./store.ts?version=${Date.now()}`
-)
+)) as typeof import('./store')
+await useStore.persist.rehydrate()
 const wait = () => new Promise((r) => setTimeout(r, 20))
 
 test('数据由更新版本写入：停止写入，内存不采用旧规则迁移的结果，存储保持原样', async () => {

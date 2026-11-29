@@ -1,6 +1,6 @@
 /**
- * Persist hydrate through a fresh store module. localStorage must be mocked
- * before each import (hydrate runs at module load).
+ * Persist hydrate through a fresh store module: mock localStorage, import the
+ * store, then rehydrate (the store skips hydration at module load).
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -8,7 +8,12 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defaultStages, PROJECT_COLOR_PRESETS, LEGACY_PROJECT_COLOR_PRESETS } from './types'
-import { PERSIST_NAME, unlockPersistWrites } from './persist'
+import {
+  createDebouncedLocalStorage,
+  PERSIST_NAME,
+  setPersistBackend,
+  unlockPersistWrites,
+} from './persist'
 
 const mem = new Map<string, string>()
 const localStorageMock = {
@@ -36,6 +41,9 @@ const localStorageMock = {
 
 const here = dirname(fileURLToPath(import.meta.url))
 const readme = readFileSync(join(here, '..', '..', 'README.md'), 'utf8')
+
+// store 跳过加载时的水合，测试里像网页版启动流程一样设置后端，导入后 rehydrate。
+setPersistBackend(createDebouncedLocalStorage())
 
 test('README 数据与隐私 names the persist key', () => {
   assert.match(readme, /所有数据存在浏览器的 \*\*localStorage\*\*，键名 `research-tracker-v2`/)
@@ -73,7 +81,10 @@ test('hydrate reads a seeded persist envelope', async () => {
       version: 7,
     }),
   )
-  const { useStore } = await import(`./store.ts?hydrate=${Date.now()}`)
+  const { useStore } = (await import(
+    `./store.ts?hydrate=${Date.now()}`
+  )) as typeof import('./store')
+  await useStore.persist.rehydrate()
   const hit = useStore.getState().projects.find((p) => p.id === 'p1')
   assert.equal(hit?.title, 'seeded')
 })
@@ -81,7 +92,10 @@ test('hydrate reads a seeded persist envelope', async () => {
 test('addProject writes PERSIST_NAME without undoStack', async () => {
   unlockPersistWrites()
   mem.clear()
-  const { useStore, PERSIST_NAME: name } = await import(`./store.ts?write=${Date.now()}`)
+  const { useStore, PERSIST_NAME: name } = (await import(
+    `./store.ts?write=${Date.now()}`
+  )) as typeof import('./store')
+  await useStore.persist.rehydrate()
   const id = useStore.getState().addProject({
     title: 'persist-write',
     description: '',
@@ -138,7 +152,8 @@ test('hydrate of envelope version 5 respreads the old auto slot', async () => {
       version: 5,
     }),
   )
-  const { useStore } = await import(`./store.ts?v5=${Date.now()}`)
+  const { useStore } = (await import(`./store.ts?v5=${Date.now()}`)) as typeof import('./store')
+  await useStore.persist.rehydrate()
   const b = useStore.getState().projects.find((p) => p.id === 'p1')
   assert.equal(b?.color, PROJECT_COLOR_PRESETS[1])
 })
@@ -147,7 +162,10 @@ test('corrupt JSON does not overwrite the original blob', async () => {
   unlockPersistWrites()
   mem.clear()
   mem.set(PERSIST_NAME, '{truncated')
-  const { useStore } = await import(`./store.ts?corrupt=${Date.now()}`)
+  const { useStore } = (await import(
+    `./store.ts?corrupt=${Date.now()}`
+  )) as typeof import('./store')
+  await useStore.persist.rehydrate()
   useStore.getState().addProject({
     title: 'should-not-flush',
     description: '',
