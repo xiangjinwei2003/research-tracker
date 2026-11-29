@@ -341,7 +341,7 @@ input[type='radio'] {
 
 /* 键盘焦点：2px 焦点环。属于可访问性指示，不按 0.5px 线条规则。 */
 @utility focus-ring {
-  @apply focus-ring;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
 }
 
 /* 0.5px 内描边：不占布局，可与圆角配合 */
