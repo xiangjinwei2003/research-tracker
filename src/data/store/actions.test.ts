@@ -1,7 +1,7 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { defaultStages } from './types'
-import { createDebouncedLocalStorage, setPersistBackend, unlockPersistWrites } from './persist'
+import { defaultStages } from '@/data/types'
+import { createDebouncedLocalStorage, setPersistBackend, unlockPersistWrites } from '@/data/persist'
 
 const mem = new Map<string, string>()
 const localStorageMock = {
@@ -33,7 +33,7 @@ mem.clear()
 // store 跳过加载时的水合，测试里像网页版启动流程一样设置后端，导入后 rehydrate。
 setPersistBackend(createDebouncedLocalStorage())
 
-const { useStore } = (await import(`./store.ts?actions=${Date.now()}`)) as typeof import('./store')
+const { useStore } = (await import(`./index.ts?actions=${Date.now()}`)) as typeof import('./index')
 
 await useStore.persist.rehydrate()
 

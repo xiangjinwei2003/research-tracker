@@ -3,7 +3,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { defaultStages } from './types'
+import { defaultStages } from '@/data/types'
 
 const mem = new Map<string, string>()
 ;(globalThis as unknown as { localStorage: unknown }).localStorage = {
@@ -45,12 +45,12 @@ const {
   getPersistHealth,
   setPersistBackend,
   unlockPersistWrites,
-} = await import('./persist')
+} = await import('@/data/persist')
 setPersistBackend(createDebouncedLocalStorage())
 mem.set(PERSIST_NAME, envelope(99))
 const { useStore, onStorageWrite, SCHEMA_VERSION } = (await import(
-  `./store.ts?version=${Date.now()}`
-)) as typeof import('./store')
+  `./index.ts?version=${Date.now()}`
+)) as typeof import('./index')
 await useStore.persist.rehydrate()
 const wait = () => new Promise((r) => setTimeout(r, 20))
 

@@ -1,12 +1,12 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { defaultStages } from './types'
+import { defaultStages } from '@/data/types'
 import {
   createDebouncedLocalStorage,
   PERSIST_NAME,
   setPersistBackend,
   unlockPersistWrites,
-} from './persist'
+} from '@/data/persist'
 
 /** 取到的值不能为空，为空时让测试失败。 */
 function must<T>(value: T | undefined): T {
@@ -102,8 +102,8 @@ mem.set(PERSIST_NAME, JSON.stringify(v7))
 setPersistBackend(createDebouncedLocalStorage())
 
 const { useStore, SCHEMA_VERSION } = (await import(
-  `./store.ts?notes=${Date.now()}`
-)) as typeof import('./store')
+  `./index.ts?notes=${Date.now()}`
+)) as typeof import('./index')
 
 await useStore.persist.rehydrate()
 
