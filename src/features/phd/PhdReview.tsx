@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { addDays, format, isValid, parseISO } from 'date-fns'
 import { ChevronDown, GraduationCap, Square } from 'lucide-react'
 import { useStore } from '@/data/store'
@@ -33,6 +33,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
+import { SectionHeader } from '@/shared/components/SectionHeader'
 
 const STATUS_TONE: Record<string, string> = {
   完成: 'text-success',
@@ -285,15 +286,6 @@ export function PhdReview() {
 }
 
 /** 节标题：与任务页的分组标题同一样式。 */
-function SectionHead({ title, children }: { title: string; children?: ReactNode }) {
-  return (
-    <div className="flex h-9 items-center gap-2 border-b-[0.5px] border-border px-2">
-      <h2 className="text-base font-semibold">{title}</h2>
-      {children}
-    </div>
-  )
-}
-
 /** 本周各项目与其他专注的汇总表，不需要 AI。 */
 function WeekTable({ digest }: { digest: WeekDigest }) {
   const num = (n: number, text: string) => (
@@ -310,11 +302,10 @@ function WeekTable({ digest }: { digest: WeekDigest }) {
   const empty = digest.projects.length === 0 && digest.others.length === 0
   return (
     <section aria-label="本周" className="mt-8">
-      <SectionHead title="本周">
-        <span className="text-sm tabular-nums text-muted-foreground">
-          专注 {hoursOf(digest.totalMinutes)} 小时，上周 {hoursOf(digest.prevTotalMinutes)} 小时
-        </span>
-      </SectionHead>
+      <SectionHeader
+        title="本周"
+        count={`专注 ${hoursOf(digest.totalMinutes)} 小时，上周 ${hoursOf(digest.prevTotalMinutes)} 小时`}
+      />
       {empty ? (
         <p className="px-2 py-3 text-sm text-muted-foreground">还没有项目和专注记录</p>
       ) : (
@@ -390,13 +381,13 @@ function AnalysisView({
     // 列宽用 minmax(0, 1fr)：对照安排的表格有最小宽度，在窄窗口里只在自己的容器里横向滚动，不撑宽页面。
     <div className="grid grid-cols-[minmax(0,1fr)] gap-10">
       <div>
-        <SectionHead title={current || !isValid(start) ? '点评' : `${weekLabel(start)}的点评`} />
+        <SectionHeader title={current || !isValid(start) ? '点评' : `${weekLabel(start)}的点评`} />
         <p className="px-2 pt-3 text-base leading-7 text-foreground">{result.summary}</p>
       </div>
 
       {result.projects.length ? (
         <div>
-          <SectionHead title="各项目" />
+          <SectionHeader title="各项目" />
           <ul>
             {result.projects.map((row, i) => (
               <li
@@ -427,7 +418,7 @@ function AnalysisView({
 
       {result.plan.length ? (
         <div>
-          <SectionHead title="对照安排" />
+          <SectionHeader title="对照安排" />
           <div className="overflow-x-auto">
             <table className="w-full min-w-[34rem] border-collapse text-sm">
               <thead>
@@ -468,7 +459,7 @@ function AnalysisView({
 
       {result.issues.length ? (
         <div>
-          <SectionHead title="问题与建议" />
+          <SectionHeader title="问题与建议" />
           <ol className="grid gap-4 px-2 pt-3 text-sm">
             {result.issues.map((issue, i) => (
               <li key={i} className="grid gap-0.5">
@@ -489,7 +480,7 @@ function AnalysisView({
 
       {result.questions.length ? (
         <div>
-          <SectionHead title="需要你回答的问题" />
+          <SectionHeader title="需要你回答的问题" />
           <ol className="grid gap-1.5 px-2 pt-3 text-sm text-foreground">
             {result.questions.map((q, i) => (
               <li key={i}>

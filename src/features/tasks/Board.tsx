@@ -32,6 +32,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
+import { SectionHeader } from '@/shared/components/SectionHeader'
 
 export function Board() {
   const projects = useStore((s) => s.projects)
@@ -297,21 +298,23 @@ export function Board() {
                       )}
                       aria-label={`${meta.label}（${items.length} 项）`}
                     >
-                      <div className="group/head flex h-9 items-center gap-2 border-b-[0.5px] border-border px-2">
-                        <span aria-hidden className={cn('size-2.5 rounded-full', meta.dot)} />
-                        <h2 className="text-base font-semibold">{meta.label}</h2>
-                        <span className="text-sm tabular-nums text-muted-foreground">
-                          {items.length}
-                        </span>
-                        <button
-                          className="ml-auto flex size-7 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-hover hover:text-foreground focus-visible:opacity-100 focus-ring group-hover/head:opacity-100 [@media(hover:none)]:opacity-100"
-                          onClick={() => openTaskDialog(group)}
-                          aria-label={`新建${meta.label}任务`}
-                          title={`新建${meta.label}任务`}
-                        >
-                          <Plus size={15} />
-                        </button>
-                      </div>
+                      <SectionHeader
+                        title={meta.label}
+                        count={items.length}
+                        leading={
+                          <span aria-hidden className={cn('size-2.5 rounded-full', meta.dot)} />
+                        }
+                        actions={
+                          <button
+                            className="flex size-7 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-hover hover:text-foreground focus-visible:opacity-100 focus-ring group-hover/head:opacity-100 [@media(hover:none)]:opacity-100"
+                            onClick={() => openTaskDialog(group)}
+                            aria-label={`新建${meta.label}任务`}
+                            title={`新建${meta.label}任务`}
+                          >
+                            <Plus size={16} />
+                          </button>
+                        }
+                      />
                       {items.length ? (
                         <ul className="mt-0.5">
                           {items.map((item) => {

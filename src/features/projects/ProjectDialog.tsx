@@ -17,7 +17,8 @@ import { Dialog } from '@/shared/ui/dialog'
 import { Button } from '@/shared/ui/button'
 import { Input, Textarea } from '@/shared/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
-import { Collapsible } from '@/shared/ui/collapsible'
+import { CollapsibleSection } from '@/shared/components/CollapsibleSection'
+import { SectionHeader } from '@/shared/components/SectionHeader'
 import { PriorityButton } from './PriorityButton'
 import { Checkbox } from '@/shared/components/Checkbox'
 import { DateButton, DatePrompt } from '@/shared/components/DatePicker'
@@ -126,12 +127,7 @@ export function ProjectDialog({ projectId, onClose }: Props) {
         </div>
 
         <div>
-          <div className="flex items-baseline gap-2 border-b-[0.5px] border-border pb-2">
-            <h3 className="text-sm font-semibold text-foreground">任务</h3>
-            <span className="text-sm tabular-nums text-muted-foreground">
-              {activeTodoCount} 项未完成
-            </span>
-          </div>
+          <SectionHeader as="h3" title="任务" count={`${activeTodoCount} 项未完成`} />
           <QuickAddTodo
             onAdd={(title) => addTodo(project.id, { title })}
             onDate={(id, iso) => handleTodoChange(id, { endDate: iso })}
@@ -144,16 +140,16 @@ export function ProjectDialog({ projectId, onClose }: Props) {
           />
         </div>
 
-        <Collapsible title="备注" summary={notesSummary}>
+        <CollapsibleSection title="备注" summary={notesSummary}>
           <Textarea
             placeholder="写给自己的备注"
             aria-label="备注"
             value={project.notes}
             onChange={(e) => updateProject(project.id, { notes: e.target.value })}
           />
-        </Collapsible>
+        </CollapsibleSection>
 
-        <Collapsible
+        <CollapsibleSection
           title="本机目录"
           summary={project.folder ? folderName(project.folder) : '未设置'}
         >
@@ -169,7 +165,7 @@ export function ProjectDialog({ projectId, onClose }: Props) {
               updateProject(project.id, { folder: value.trim() ? value : undefined })
             }
           />
-        </Collapsible>
+        </CollapsibleSection>
       </div>
 
       <div className="mt-5 flex items-center justify-between gap-2 border-t-[0.5px] border-border pt-4">

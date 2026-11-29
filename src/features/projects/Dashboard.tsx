@@ -1,12 +1,12 @@
 import { useMemo, useRef, useState } from 'react'
-import { Archive, ChevronRight, Plus } from 'lucide-react'
+import { Archive, Plus } from 'lucide-react'
 import { useStore } from '@/data/store'
-import { cn } from '@/shared/lib/cn'
 import { PROJECT_COLOR_PRESETS } from '@/data/types'
 import { emptyProjectDraft } from './projectDraft'
 import { isSubmitEnter } from '@/shared/lib/keyboard'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { PROJECT_DRAG_TYPE, ProjectRow, type ProjectDragHandlers } from './ProjectRow'
+import { SectionHeader } from '@/shared/components/SectionHeader'
 
 const COLLAPSE_KEY = 'rt-overview-collapsed'
 
@@ -143,40 +143,25 @@ export function Dashboard({ showArchived, draggableTodos = false, collapsible = 
 
   return (
     <section aria-label="项目">
-      <div className="flex h-10 items-center gap-2 border-b-[0.5px] border-border">
-        {collapsible ? (
+      <SectionHeader
+        title="项目"
+        count={visible.length}
+        collapse={
+          collapsible
+            ? { open: !collapsed, onToggle: toggleCollapsed, controls: 'overview-list' }
+            : undefined
+        }
+        actions={
           <button
             type="button"
-            onClick={toggleCollapsed}
-            aria-expanded={!collapsed}
-            aria-controls="overview-list"
-            className="-ml-1 inline-flex h-8 items-center gap-1.5 rounded-md px-1 text-base font-semibold text-foreground focus-ring"
+            onClick={openAdd}
+            className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-ring"
           >
-            <ChevronRight
-              size={14}
-              strokeWidth={2.4}
-              className={cn(
-                'text-muted-foreground transition-transform',
-                !collapsed && 'rotate-90',
-              )}
-            />
-            项目
+            <Plus size={16} />
+            新建项目
           </button>
-        ) : (
-          <h2 className="text-base font-semibold">项目</h2>
-        )}
-        <span className="text-sm tabular-nums text-muted-foreground">{visible.length}</span>
-        <button
-          type="button"
-          onClick={openAdd}
-          aria-label="新建项目"
-          title="新建项目"
-          className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-ring"
-        >
-          <Plus size={15} />
-          新建项目
-        </button>
-      </div>
+        }
+      />
 
       {adding ? (
         <div className="mt-2 flex items-center gap-2.5 px-1.5">
