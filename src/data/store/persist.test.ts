@@ -92,9 +92,8 @@ test('hydrate reads a seeded persist envelope', async () => {
 test('addProject writes PERSIST_NAME without undoStack', async () => {
   unlockPersistWrites()
   mem.clear()
-  const { useStore, PERSIST_NAME: name } = (await import(
-    `./index.ts?write=${Date.now()}`
-  )) as typeof import('./index')
+  const name = PERSIST_NAME
+  const { useStore } = (await import(`./index.ts?write=${Date.now()}`)) as typeof import('./index')
   await useStore.persist.rehydrate()
   const id = useStore.getState().addProject({
     title: 'persist-write',

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import App from './App'
 import { Button } from '@/shared/ui/button'
-import { importJSON } from '@/data/store'
+import { importJSON } from '@/data/normalize'
 import { LOGO_URL } from '@/shared/lib/logo'
 import { DATA_DIR, DATA_FILE } from '@/data/fileStore'
 import {

@@ -12,7 +12,8 @@ import {
   Upload,
 } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { exportJSON, importJSON, useStore } from '@/data/store'
+import { useStore } from '@/data/store'
+import { exportJSON, importJSON } from '@/data/normalize'
 import { getPersistHealth, readRawPersistItem, subscribePersistHealth } from '@/data/persist'
 import { toast } from '@/shared/lib/toast'
 import { cn } from '@/shared/lib/cn'

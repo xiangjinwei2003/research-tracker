@@ -10,7 +10,8 @@ import { MemFs } from '@/data/memFs'
   use: async () => null,
 }
 
-const { useStore, SCHEMA_VERSION, importJSON } = await import('@/data/store')
+const { useStore } = await import('@/data/store')
+const { SCHEMA_VERSION, importJSON } = await import('@/data/normalize')
 const { attachFileStorage, openData, createData, findBackups, requestFileAccess } =
   await import('./boot')
 const { DATA_FILE, fileBackend } = await import('@/data/fileStore')

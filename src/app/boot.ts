@@ -1,5 +1,6 @@
 import type { AppState } from '@/data/types'
-import { SCHEMA_VERSION, persistedSnapshot, useStore } from '@/data/store'
+import { persistedSnapshot, useStore } from '@/data/store'
+import { SCHEMA_VERSION } from '@/data/normalize'
 import { getPersistHealth, setPersistBackend } from '@/data/persist'
 import { toast } from '@/shared/lib/toast'
 import {

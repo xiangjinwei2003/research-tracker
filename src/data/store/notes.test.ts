@@ -1,6 +1,7 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { defaultStages } from '@/data/types'
+import { SCHEMA_VERSION } from '@/data/normalize'
 import {
   createDebouncedLocalStorage,
   PERSIST_NAME,
@@ -101,9 +102,7 @@ mem.set(PERSIST_NAME, JSON.stringify(v7))
 // store 跳过加载时的水合，测试里像网页版启动流程一样设置后端，导入后 rehydrate。
 setPersistBackend(createDebouncedLocalStorage())
 
-const { useStore, SCHEMA_VERSION } = (await import(
-  `./index.ts?notes=${Date.now()}`
-)) as typeof import('./index')
+const { useStore } = (await import(`./index.ts?notes=${Date.now()}`)) as typeof import('./index')
 
 await useStore.persist.rehydrate()
 

@@ -1,15 +1,10 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { Project, Todo } from '@/data/types'
-import { today } from '@/shared/lib/date'
 import {
   SCHEMA_VERSION,
   normalizeState,
   normalizeActiveTimer,
-  normalizeProject,
   respreadAutoColors,
-  exportJSON,
-  importJSON,
 } from '@/data/normalize'
 import { PERSIST_NAME, markPersistHealth, persistStorage, type Persisted } from '@/data/persist'
 import { createAnalysesSlice } from './analysesSlice'
@@ -19,7 +14,6 @@ import { createProjectsSlice } from './projectsSlice'
 import { createSessionsSlice } from './sessionsSlice'
 import type { Store } from './types'
 
-export { PERSIST_NAME, SCHEMA_VERSION, exportJSON, importJSON, normalizeProject, normalizeState }
 export type { Store, UndoEntry } from './types'
 
 /**
@@ -110,22 +104,4 @@ function hydratePersisted(persisted: unknown, fromVersion: number) {
     activeTimer: normalizeActiveTimer(raw?.activeTimer),
     version: SCHEMA_VERSION,
   }
-}
-
-/** Pure helpers used outside the store */
-
-/** Up to N incomplete todos, overdue first then by endDate (undated sink last). */
-export function upcomingTodos(p: Project, n = 3): Todo[] {
-  const t = today()
-  const incomplete = p.todos.filter((x) => !x.done)
-  return [...incomplete]
-    .sort((a, b) => {
-      const aOver = !!a.endDate && a.endDate < t
-      const bOver = !!b.endDate && b.endDate < t
-      if (aOver !== bOver) return aOver ? -1 : 1
-      const da = a.endDate || '9999-12-31'
-      const db = b.endDate || '9999-12-31'
-      return da.localeCompare(db)
-    })
-    .slice(0, n)
 }

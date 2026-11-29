@@ -4,6 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { defaultStages } from '@/data/types'
+import { SCHEMA_VERSION } from '@/data/normalize'
 
 const mem = new Map<string, string>()
 ;(globalThis as unknown as { localStorage: unknown }).localStorage = {
@@ -48,7 +49,7 @@ const {
 } = await import('@/data/persist')
 setPersistBackend(createDebouncedLocalStorage())
 mem.set(PERSIST_NAME, envelope(99))
-const { useStore, onStorageWrite, SCHEMA_VERSION } = (await import(
+const { useStore, onStorageWrite } = (await import(
   `./index.ts?version=${Date.now()}`
 )) as typeof import('./index')
 await useStore.persist.rehydrate()
