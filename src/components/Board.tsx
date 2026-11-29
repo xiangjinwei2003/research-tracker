@@ -16,7 +16,6 @@ import {
   boardGroup,
   buildBoard,
   groupPatch,
-  nextItem,
   parseTodoDragPayload,
   type BoardFilters,
   type BoardGroup,
@@ -31,7 +30,6 @@ import { TaskRow } from "./TaskRow";
 import { TaskDialog, type TaskTarget } from "./TaskDialog";
 import { Dashboard } from "./Dashboard";
 import { PageHeader } from "./PageHeader";
-import { NextUp } from "./NextUp";
 import { Button } from "./ui/Button";
 import {
   DropdownMenu,
@@ -93,14 +91,9 @@ export function Board({ onEdit }: Props) {
   const filtered = !!query.trim() || effectiveProjectId !== "all" || due !== "any";
   const filterCount =
     (effectiveProjectId !== "all" ? 1 : 0) + (due !== "any" ? 1 : 0);
-  // 没有筛选时，列表第一项提到页面顶部，列表里不再重复。
-  const next = filtered ? null : nextItem(result.items);
-  const listItems = next
-    ? result.items.filter((x) => x !== next)
-    : result.items;
   const sections = BOARD_GROUPS.map((group) => ({
     group,
-    items: listItems.filter((x) => boardGroup(x.todo) === group),
+    items: result.items.filter((x) => boardGroup(x.todo) === group),
   }));
   const projectName =
     activeProjects.find((p) => p.id === effectiveProjectId)?.title ||
@@ -216,31 +209,18 @@ export function Board({ onEdit }: Props) {
       onDrop={() => setDragActive(false)}
     >
       <div className="mx-auto w-full max-w-[66rem] px-4 pt-2 sm:px-6 lg:pt-4">
-        {next ? (
-          <NextUp
-            key={`${next.project.id}:${next.todo.id}`}
-            item={next}
-            today={now}
-            dateLine={dateLine}
-            onOpen={() => setTaskTarget({ mode: "edit", todoId: next.todo.id })}
-          />
-        ) : (
-          <PageHeader
-            icon={CircleCheck}
-            tint="text-ring"
-            title="任务"
-            subtitle={dateLine}
-          />
-        )}
+        <PageHeader
+          icon={CircleCheck}
+          tint="text-ring"
+          title="任务"
+          subtitle={dateLine}
+        />
 
         {activeProjects.length ? (
           <>
             <div
               id="task-board"
-              className={cn(
-                "flex min-w-0 flex-wrap items-center gap-2",
-                next ? "mt-8" : "mt-6",
-              )}
+              className="mt-6 flex min-w-0 flex-wrap items-center gap-2"
             >
               <div
                 className="inline-flex h-8 rounded-md bg-muted p-0.5"
@@ -379,7 +359,7 @@ export function Board({ onEdit }: Props) {
               </div>
             ) : null}
 
-            {listItems.length || dragActive ? (
+            {result.items.length || dragActive ? (
               <div className="mt-5 space-y-6">
                 {sections.map(({ group, items }) => {
                   if (!items.length && !dragActive) return null;
@@ -475,7 +455,7 @@ export function Board({ onEdit }: Props) {
                   );
                 })}
               </div>
-            ) : next ? null : (
+            ) : (
               <Empty
                 filtered={filtered}
                 recent={range === "recent"}

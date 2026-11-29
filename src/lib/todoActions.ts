@@ -25,7 +25,7 @@ export function deleteTodo(projectId: string, todoId: string, title: string) {
   })
 }
 
-/** 为某项任务开始一段专注。首页任务行和顶部的下一件事共用。 */
+/** 为某项任务开始一段专注。 */
 export function startTodoFocus(projectId: string, todoId: string, plannedMin: number) {
   if (reminderEnabled()) {
     primeChime()

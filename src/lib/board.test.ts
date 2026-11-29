@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildBoard, nextItem, parseTodoDragPayload } from "./board.ts";
+import { BOARD_GROUPS, boardGroup, buildBoard, parseTodoDragPayload } from "./board.ts";
 import { defaultStages, type Project, type Todo } from "./types.ts";
 
 const todo = (
@@ -161,15 +161,7 @@ test("pending todos show in 近期重点 regardless of due date", () => {
   );
 });
 
-test("nextItem follows the home group order, so pending comes after low", () => {
-  const filters = {
-    today: "2026-11-01",
-    end: "2026-11-08",
-    query: "",
-    projectId: "all",
-    range: "all" as const,
-    due: "any" as const,
-  };
+test("home groups run high, normal, low, then pending, whatever the pending task's priority", () => {
   const items = buildBoard(
     [
       project("p", "P", [
@@ -178,9 +170,19 @@ test("nextItem follows the home group order, so pending comes after low", () => 
         todo("c", "normal soon", "2026-11-03", { priority: "normal" }),
       ]),
     ],
-    filters,
+    {
+      today: "2026-11-01",
+      end: "2026-11-08",
+      query: "",
+      projectId: "all",
+      range: "all",
+      due: "any",
+    },
   ).items;
-  assert.equal(nextItem(items)?.todo.id, "c");
-  assert.equal(nextItem(items.filter((x) => x.todo.id !== "c"))?.todo.id, "b");
-  assert.equal(nextItem([]), null);
+  assert.deepEqual(
+    BOARD_GROUPS.flatMap((group) =>
+      items.filter((x) => boardGroup(x.todo) === group).map((x) => x.todo.id),
+    ),
+    ["c", "b", "a"],
+  );
 });
