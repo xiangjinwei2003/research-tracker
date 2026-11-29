@@ -6,12 +6,13 @@
 
 2026年11月29日，回答「对整个代码库进行系统性的架构降熵、规范化归一、模块解耦和复杂度治理……适合大量 Agent 并行开发」。
 新建本文件：开始之前、东西放在哪里、常见改动的做法、规范、验证、并行开发。
+同日，`npm run check` 加上两种构建后：「开始之前」第 3 条改为只运行 `npm run check` 并看退出码；验证节三行合为一行。原因是一次样式编译错误（工具类循环引用）没有被原来的检查覆盖。
 
 ## 1. 开始之前
 
 1. 读 ARCHITECTURE.md 的分层与数据流两节。
 2. `npm install`，`npm run dev` 打开网页版。桌面版（claude.ai Artifact）用 `npm run build:artifact` 构建，产物是 `dist-artifact/research-tracker.html`。
-3. 改完运行 `npm run check`，再运行 `npm run build` 与 `npm run build:artifact`。三个都通过才提交。
+3. 改完运行 `npm run check`（格式、lint 与架构检查、两种构建、单元测试），通过才提交。看命令的退出码，不要只在输出里找关键字。
 
 ## 2. 东西放在哪里
 
@@ -52,9 +53,7 @@
 
 | 命令 | 内容 |
 |---|---|
-| `npm run check` | 格式检查、ESLint、架构检查、类型检查、单元测试 |
-| `npm run build` | 网页版构建 |
-| `npm run build:artifact` | 桌面版构建 |
+| `npm run check` | 格式检查、ESLint、架构检查、网页版与桌面版构建（含类型检查与样式编译）、单元测试 |
 
 界面改动还要在开发服务器里实际看一遍：窄窗口（手机宽度）、侧栏只显示图标的宽度（768 到 1099px）、宽窗口各看一次，并检查控制台没有报错。开发服务器在文件搬动或删除后可能缓存旧的模块路径，出现 404 时重启它。
 
