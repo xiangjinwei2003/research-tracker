@@ -200,7 +200,7 @@ export function PhdReview() {
             <>
               {analyses.length > 1 && !busy ? (
                 <DropdownMenu>
-                  <DropdownMenuTrigger className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-sm text-muted-foreground hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <DropdownMenuTrigger className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-sm text-muted-foreground hover:bg-hover hover:text-foreground focus-ring">
                     之前的点评 <ChevronDown size={14} />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
@@ -236,8 +236,8 @@ export function PhdReview() {
         <section aria-label="点评" className="mt-12">
           {choosing ? (
             <div className="grid max-w-xl gap-2 px-2">
-              <label htmlFor="plan-dir" className="text-sm text-secondary-foreground">
-                申请计划所在的目录（里面有 {PLAN_STATE_FILE}）
+              <label htmlFor="plan-dir" className="text-sm text-foreground">
+                申请计划目录
               </label>
               <div className="flex gap-2">
                 <div className="min-w-0 flex-1">
@@ -256,12 +256,10 @@ export function PhdReview() {
           ) : null}
           {busy ? (
             <p className="px-2 text-sm text-muted-foreground">
-              {phase === 'reading'
-                ? '正在读取申请计划、项目提交记录和改动扫描'
-                : 'Claude 正在写点评，通常需要半分钟到一分钟'}
+              {phase === 'reading' ? '正在读取申请计划、项目提交记录和改动扫描' : '正在生成点评'}
             </p>
           ) : null}
-          {error ? <p className="mt-2 px-2 text-xs text-destructive">{error}</p> : null}
+          {error ? <p className="mt-2 px-2 text-sm text-destructive">{error}</p> : null}
           {shown && !busy && !choosing ? (
             <AnalysisView record={shown} current={shown.weekStart === weekKey} digest={digest} />
           ) : null}
@@ -274,7 +272,7 @@ export function PhdReview() {
                   setDirDraft(planDir)
                   setEditingDir(true)
                 }}
-                className="rounded-sm text-accent-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="rounded-sm text-accent-foreground hover:underline focus-ring"
               >
                 更改
               </button>
@@ -302,7 +300,7 @@ function WeekTable({ digest }: { digest: WeekDigest }) {
     <td
       className={cn(
         'py-2 pr-2 text-right tabular-nums',
-        n === 0 ? 'text-muted-foreground' : 'text-secondary-foreground',
+        n === 0 ? 'text-muted-foreground' : 'text-foreground',
       )}
     >
       {text}
@@ -352,7 +350,7 @@ function WeekTable({ digest }: { digest: WeekDigest }) {
               ))}
               {digest.others.map((o) => (
                 <tr key={o.name} className="border-t-[0.5px] border-border">
-                  <td className="py-2 pl-2 pr-3 text-secondary-foreground">
+                  <td className="py-2 pl-2 pr-3 text-foreground">
                     <span className="pl-4">{o.name}</span>
                   </td>
                   {hours(o.minutes)}
@@ -445,10 +443,10 @@ function AnalysisView({
                 {result.plan.map((row, i) => (
                   <tr key={i} className="border-t-[0.5px] border-border align-top">
                     <td className="py-2 pl-2 pr-3 text-foreground">{row.item}</td>
-                    <td className="whitespace-nowrap py-2 pr-3 tabular-nums text-secondary-foreground">
+                    <td className="whitespace-nowrap py-2 pr-3 tabular-nums text-foreground">
                       {hoursText(row.plannedHours)}
                     </td>
-                    <td className="whitespace-nowrap py-2 pr-3 tabular-nums text-secondary-foreground">
+                    <td className="whitespace-nowrap py-2 pr-3 tabular-nums text-foreground">
                       {hoursText(row.actualHours)}
                     </td>
                     <td
@@ -481,7 +479,7 @@ function AnalysisView({
                   <p className="pl-4 text-muted-foreground">影响：{issue.impact}</p>
                 ) : null}
                 {issue.suggestion ? (
-                  <p className="pl-4 text-secondary-foreground">建议：{issue.suggestion}</p>
+                  <p className="pl-4 text-foreground">建议：{issue.suggestion}</p>
                 ) : null}
               </li>
             ))}
@@ -492,7 +490,7 @@ function AnalysisView({
       {result.questions.length ? (
         <div>
           <SectionHead title="需要你回答的问题" />
-          <ol className="grid gap-1.5 px-2 pt-3 text-sm text-secondary-foreground">
+          <ol className="grid gap-1.5 px-2 pt-3 text-sm text-foreground">
             {result.questions.map((q, i) => (
               <li key={i}>
                 {i + 1}. {q}

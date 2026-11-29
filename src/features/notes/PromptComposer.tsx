@@ -213,7 +213,7 @@ export function PromptComposer({ noteId, onClose }: Props) {
           </div>
         </div>
         {desktop ? (
-          <label className="flex items-start gap-2 text-sm text-secondary-foreground">
+          <label className="flex items-start gap-2 text-sm text-foreground">
             <input
               type="checkbox"
               checked={fileMode}
@@ -231,11 +231,11 @@ export function PromptComposer({ noteId, onClose }: Props) {
             </span>
           </label>
         ) : over ? (
-          <p className="text-xs text-destructive">
+          <p className="text-sm text-destructive">
             提示词超过 {CLAUDE_PROMPT_MAX} 个字符，请缩短。
           </p>
         ) : null}
-        {error ? <p className="text-xs text-destructive">{error}</p> : null}
+        {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </div>
       <div className="mt-5 flex justify-end gap-2 border-t-[0.5px] border-border pt-4">
         <Button variant="ghost" onClick={copy}>

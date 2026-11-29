@@ -61,7 +61,7 @@ export function DeadlineCalendar() {
     setDragOverKey(null)
     if (!d || d.fromKey === key) return
     updateTodo(d.todoId, { endDate: key })
-    toast({ message: `「${d.title}」已改到 ${fmtMD(key)}` })
+    toast({ message: `已将「${d.title || '未命名任务'}」改到 ${fmtMD(key)}` })
   }
 
   const byDay = useMemo(() => {
@@ -79,7 +79,7 @@ export function DeadlineCalendar() {
         push(t.endDate, {
           project: p,
           todoId: t.id,
-          title: t.title || '未命名',
+          title: t.title || '未命名任务',
           done: t.done,
         })
       }
@@ -133,13 +133,12 @@ export function DeadlineCalendar() {
   const isCurMonth = isSameMonth(anchor, new Date())
   const subtitle = (
     <>
-      <span>{todoCount === 0 ? '本月没有到期的任务' : `本月 ${todoCount} 个任务到期`}</span>
+      <span>{todoCount === 0 ? '本月没有到期的任务' : `本月 ${todoCount} 项到期`}</span>
       {overdueKeys.length ? (
         <button
           type="button"
           onClick={() => setAnchor(parse(overdueKeys[0]) ?? new Date())}
-          title="跳到最早逾期任务所在月份"
-          className="rounded-sm text-destructive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded-sm text-destructive hover:underline focus-ring"
         >
           {overdueKeys.length} 项逾期
         </button>
@@ -173,7 +172,7 @@ export function DeadlineCalendar() {
                 type="button"
                 onClick={() => setAnchor((a) => addMonths(a, -1))}
                 aria-label="上个月"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-ring"
               >
                 <ChevronLeft size={16} />
               </button>
@@ -182,8 +181,7 @@ export function DeadlineCalendar() {
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    title="点击跳到任意日期"
-                    className="inline-flex h-8 items-center gap-1 rounded-md px-3 text-base font-semibold tabular-nums text-foreground transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex h-8 items-center gap-1 rounded-md px-3 text-base font-semibold tabular-nums text-foreground transition-colors hover:bg-hover focus-ring"
                   >
                     {format(anchor, 'yyyy年M月')}
                     <ChevronDown size={14} className="text-muted-foreground" />
@@ -213,7 +211,7 @@ export function DeadlineCalendar() {
                 type="button"
                 onClick={() => setAnchor((a) => addMonths(a, 1))}
                 aria-label="下个月"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-ring"
               >
                 <ChevronRight size={16} />
               </button>
@@ -231,14 +229,8 @@ export function DeadlineCalendar() {
       <div className="flex flex-1 flex-col">
         {/* Weekday header — right-aligned over the date numbers, Apple style. */}
         <div className="cal-grid shrink-0">
-          {WEEKDAY_CN.map((w, i) => (
-            <div
-              key={w}
-              className={cn(
-                'px-2 pb-2 text-right text-xs text-muted-foreground',
-                (i === 0 || i === 6) && 'text-muted-foreground',
-              )}
-            >
+          {WEEKDAY_CN.map((w) => (
+            <div key={w} className="px-2 pb-2 text-right text-xs text-muted-foreground">
               周{w}
             </div>
           ))}
@@ -280,7 +272,7 @@ export function DeadlineCalendar() {
                   !lastCol && 'border-r-[0.5px] border-r-border/50',
                   lastRow && 'border-b-[0.5px]',
                   !inMonth && 'bg-sidebar/50',
-                  dragOverKey === key && 'bg-accent/50 ring-1 ring-inset ring-ring',
+                  dragOverKey === key && 'drop-target',
                 )}
               >
                 <div className="flex shrink-0 items-center justify-end">
@@ -292,11 +284,7 @@ export function DeadlineCalendar() {
                     <span
                       className={cn(
                         'inline-flex h-6 items-center whitespace-nowrap px-1.5 text-sm tabular-nums',
-                        !inMonth
-                          ? 'text-muted-foreground'
-                          : isPast
-                            ? 'text-muted-foreground'
-                            : 'text-secondary-foreground',
+                        !inMonth || isPast ? 'text-muted-foreground' : 'text-foreground',
                       )}
                     >
                       {d.getDate() === 1 ? (
@@ -393,7 +381,7 @@ function EventChip({
       title={`${e.title}（${e.project.title || '未命名项目'}）`}
       {...dragProps}
       className={cn(
-        'flex w-full cursor-grab items-center gap-1.5 rounded-[4px] px-1.5 py-0.5 text-left text-xs transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing',
+        'flex w-full cursor-grab items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-left text-xs transition-colors hover:bg-hover focus-ring active:cursor-grabbing',
         e.done && 'opacity-50',
       )}
     >
@@ -404,7 +392,7 @@ function EventChip({
       />
       <span
         className={cn(
-          'min-w-0 flex-1 truncate text-secondary-foreground',
+          'min-w-0 flex-1 truncate text-foreground',
           overdue && 'text-destructive',
           e.done && 'line-through',
         )}

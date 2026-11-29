@@ -2,6 +2,13 @@ import { ContextMenu as Radix } from 'radix-ui'
 import { Check } from 'lucide-react'
 import type { ComponentPropsWithoutRef, ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
+import {
+  menuContentClass,
+  menuItemClass,
+  menuLabelClass,
+  menuSeparatorClass,
+  menuCheckboxItemClass,
+} from './menu-styles'
 
 /** 右键菜单，外观与 DropdownMenu 一致。 */
 export function ContextMenu(props: ComponentPropsWithoutRef<typeof Radix.Root>) {
@@ -27,8 +34,8 @@ export function ContextMenuContent({
         onCloseAutoFocus={onCloseAutoFocus}
         data-slot="context-menu-content"
         className={cn(
-          'z-50 min-w-[11rem] origin-(--radix-context-menu-content-transform-origin) overflow-hidden rounded-lg border-[0.5px] border-border bg-popover p-1 text-popover-foreground shadow-popover',
-          'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+          menuContentClass,
+          'origin-(--radix-context-menu-content-transform-origin)',
           className,
         )}
       >
@@ -54,13 +61,7 @@ export function ContextMenuItem({
       disabled={disabled}
       onSelect={onSelect}
       data-slot="context-menu-item"
-      className={cn(
-        "relative flex cursor-default select-none items-center gap-2 rounded-[5px] px-2 py-1.5 text-sm outline-hidden transition-colors [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
-        destructive
-          ? 'text-destructive data-[highlighted]:bg-destructive data-[highlighted]:text-white [&_svg:not([class*=text-])]:text-current'
-          : 'data-[highlighted]:bg-primary data-[highlighted]:text-primary-foreground [&_svg:not([class*=text-])]:text-muted-foreground data-[highlighted]:[&_svg]:text-current',
-      )}
+      className={menuItemClass(destructive)}
     >
       {children}
     </Radix.Item>
@@ -68,15 +69,11 @@ export function ContextMenuItem({
 }
 
 export function ContextMenuLabel({ children }: { children: ReactNode }) {
-  return (
-    <Radix.Label className="px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">
-      {children}
-    </Radix.Label>
-  )
+  return <Radix.Label className={menuLabelClass}>{children}</Radix.Label>
 }
 
 export function ContextMenuSeparator() {
-  return <Radix.Separator className="-mx-1 my-1 border-t-[0.5px] border-border" />
+  return <Radix.Separator className={menuSeparatorClass} />
 }
 
 /** 可勾选的菜单项。选中后菜单保持打开，便于连续勾选。 */
@@ -95,7 +92,7 @@ export function ContextMenuCheckboxItem({
       onCheckedChange={onCheckedChange}
       onSelect={(e) => e.preventDefault()}
       data-slot="context-menu-checkbox-item"
-      className="relative flex cursor-default select-none items-center gap-2 rounded-[5px] px-2 py-1.5 text-sm outline-hidden transition-colors data-[highlighted]:bg-primary data-[highlighted]:text-primary-foreground"
+      className={menuCheckboxItemClass}
     >
       <span className="flex size-4 shrink-0 items-center justify-center">
         <Radix.ItemIndicator>

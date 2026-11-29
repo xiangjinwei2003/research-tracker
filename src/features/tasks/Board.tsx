@@ -132,18 +132,18 @@ export function Board() {
     const todo = project?.todos.find((t) => t.id === parsed.todoId && !t.done)
     if (!project || !todo || boardGroup(todo) === group) return
     updateTodo(todo.id, groupPatch(group))
-    toast({ message: `已设为${groupMeta(group).label}` })
+    toast({ message: `已将「${todo.title || '未命名任务'}」设为${groupMeta(group).label}` })
   }
 
   const todayDate = parse(now) ?? new Date()
   const dateLine = (
     <>
-      <span>{format(todayDate, 'M月d日 EEEE', { locale: zhCN })}</span>
+      <span>{format(todayDate, 'M月d日 EEE', { locale: zhCN })}</span>
       {totals.overdue ? (
         <button
           type="button"
           onClick={() => showOnly('overdue')}
-          className="rounded-sm text-destructive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded-sm text-destructive hover:underline focus-ring"
         >
           {totals.overdue} 项逾期
         </button>
@@ -152,7 +152,7 @@ export function Board() {
         <button
           type="button"
           onClick={() => showOnly(now)}
-          className="rounded-sm text-today hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded-sm text-today hover:underline focus-ring"
         >
           {totals.dueToday} 项今天到期
         </button>
@@ -196,7 +196,7 @@ export function Board() {
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     className={cn(
-                      'inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-hover',
+                      'inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm transition-colors hover:bg-hover focus-ring data-[state=open]:bg-hover',
                       filterCount
                         ? 'text-accent-foreground'
                         : 'text-muted-foreground hover:text-foreground',
@@ -267,9 +267,9 @@ export function Board() {
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="ml-1 rounded-sm px-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="ml-1 rounded-sm px-1 text-muted-foreground hover:text-foreground focus-ring"
                 >
-                  全部清除
+                  清除筛选
                 </button>
               </div>
             ) : null}
@@ -293,7 +293,7 @@ export function Board() {
                       onDrop={(e) => handleDrop(group, e)}
                       className={cn(
                         'rounded-xl transition-[background-color,box-shadow]',
-                        overCol === group && 'bg-accent/40 shadow-[0_0_0_0.5px_var(--ring)]',
+                        overCol === group && 'drop-target',
                       )}
                       aria-label={`${meta.label}（${items.length} 项）`}
                     >
@@ -304,7 +304,7 @@ export function Board() {
                           {items.length}
                         </span>
                         <button
-                          className="ml-auto flex size-7 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-hover hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover/head:opacity-100 [@media(hover:none)]:opacity-100"
+                          className="ml-auto flex size-7 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-hover hover:text-foreground focus-visible:opacity-100 focus-ring group-hover/head:opacity-100 [@media(hover:none)]:opacity-100"
                           onClick={() => openTaskDialog(group)}
                           aria-label={`新建${meta.label}任务`}
                           title={`新建${meta.label}任务`}
@@ -342,7 +342,7 @@ export function Board() {
                           })}
                         </ul>
                       ) : (
-                        <p className="px-2 py-3 text-xs text-muted-foreground">
+                        <p className="px-2 py-3 text-sm text-muted-foreground">
                           {group === 'pending' ? '拖到这里放回待分配' : `拖到这里设为${meta.label}`}
                         </p>
                       )}
@@ -355,9 +355,7 @@ export function Board() {
             )}
           </>
         ) : (
-          <p className="mt-10 text-sm text-muted-foreground">
-            任务属于项目。先在下方新建一个项目。
-          </p>
+          <p className="mt-10 text-sm text-muted-foreground">还没有项目</p>
         )}
       </div>
       <div className="mx-auto mt-12 w-full max-w-[66rem] px-4 sm:px-6">
@@ -385,12 +383,12 @@ function groupMeta(group: BoardGroup) {
 const DUE_OPTIONS: { value: DueFilter; label: string }[] = [
   { value: 'any', label: '不限' },
   { value: 'overdue', label: '逾期' },
-  { value: 'undated', label: '未排期' },
+  { value: 'undated', label: '无截止日期' },
 ]
 
 function dueLabelText(due: DueFilter): string {
   if (due === 'overdue') return '逾期'
-  if (due === 'undated') return '未排期'
+  if (due === 'undated') return '无截止日期'
   return `${fmtMD(due)}到期`
 }
 
@@ -402,7 +400,7 @@ function FilterChip({ label, onClear }: { label: string; onClear: () => void }) 
         type="button"
         onClick={onClear}
         aria-label={`移除筛选：${label}`}
-        className="inline-flex size-4 shrink-0 items-center justify-center rounded-full hover:bg-selected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex size-4 shrink-0 items-center justify-center rounded-full hover:bg-selected focus-ring"
       >
         <X size={11} strokeWidth={2.5} />
       </button>
@@ -423,9 +421,6 @@ function Empty({
     <div className="mt-12 flex flex-col items-center py-6 text-center">
       <p className="text-base font-medium">
         {filtered ? '没有符合筛选的任务' : '所有任务都完成了'}
-      </p>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {filtered ? '调整条件，或清除筛选。' : '新建一项任务，或在项目里添加。'}
       </p>
       <div className="mt-5 flex justify-center gap-2">
         {filtered ? <Button onClick={onClear}>清除筛选</Button> : null}

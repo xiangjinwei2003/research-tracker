@@ -23,7 +23,7 @@ export function deleteTodo(todoId: string) {
   const token = removeTodo(todoId)
   if (!token) return
   toast({
-    message: `已删除任务「${title || '未命名'}」`,
+    message: `已删除任务「${title || '未命名任务'}」`,
     action: { label: '撤销', onClick: () => undo(token) },
   })
 }

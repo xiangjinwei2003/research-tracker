@@ -18,11 +18,7 @@ export function Timeline() {
           icon={CalendarDays}
           tint="text-purple-11"
           title="日历"
-          subtitle={
-            hasArchived
-              ? '进行中的项目都已归档。截止日期在归档页的项目里。'
-              : '还没有项目。任务的截止日期会排在这里。'
-          }
+          subtitle={hasArchived ? '没有进行中的项目' : '还没有项目'}
         />
       )}
     </main>

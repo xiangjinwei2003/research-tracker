@@ -96,8 +96,8 @@ export function Header({ children, aside }: Props) {
           <div className="app-drag h-12 shrink-0" />
         ) : (
           <div className="flex h-12 shrink-0 items-center gap-2.5 px-5 max-[68.74rem]:justify-center max-[68.74rem]:px-0">
-            <img src={LOGO_URL} alt="" className="size-6 rounded-md" />
-            <span className="hidden truncate text-sm font-semibold text-secondary-foreground min-[68.75rem]:block">
+            <img src={LOGO_URL} alt="" className="size-6" />
+            <span className="hidden truncate text-sm font-semibold text-foreground min-[68.75rem]:block">
               Research Tracker
             </span>
           </div>
@@ -116,11 +116,11 @@ export function Header({ children, aside }: Props) {
                 aria-keyshortcuts={String(index + 1)}
                 className={cn(
                   // 只有图标时是 40px 的方块，图标 20px；有文字时是 36px 高的整行。
-                  'flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors focus-ring',
                   'min-[68.75rem]:h-9 min-[68.75rem]:w-full min-[68.75rem]:justify-start min-[68.75rem]:gap-3 min-[68.75rem]:px-3 min-[68.75rem]:text-sm',
                   tab === id
                     ? 'bg-selected font-medium text-foreground'
-                    : 'text-secondary-foreground hover:bg-hover',
+                    : 'text-foreground hover:bg-hover',
                 )}
               >
                 <Icon
@@ -139,7 +139,7 @@ export function Header({ children, aside }: Props) {
               trigger={
                 <RailTip rail={rail} label="数据管理">
                   <DropdownMenuTrigger
-                    className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-hover"
+                    className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-ring data-[state=open]:bg-hover"
                     aria-label="数据管理"
                   >
                     <Ellipsis size={18} />
@@ -159,7 +159,7 @@ export function Header({ children, aside }: Props) {
         >
           <div className="flex min-h-12 min-w-0 max-w-full flex-wrap items-center gap-2 px-4 py-1.5 sm:px-6">
             <div className="flex items-center gap-2 md:hidden">
-              <img src={LOGO_URL} alt="" className="size-6 rounded-md" />
+              <img src={LOGO_URL} alt="" className="size-6" />
             </div>
             <nav className="order-3 flex w-full gap-1 md:hidden" aria-label="主导航">
               {NAV.map(({ id, label, icon: Icon, tint }) => (

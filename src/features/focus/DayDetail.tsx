@@ -30,7 +30,7 @@ export function DayDetail({ date, iso, todayIso, rows, onRemove, onAdd, classNam
     <Widget
       title={`${format(date, 'M月d日')} ${weekday}${isToday ? ' 今天' : ''}`}
       icon={Clock3}
-      tint={isToday ? 'text-today' : 'text-secondary-foreground'}
+      tint={isToday ? 'text-today' : 'text-foreground'}
       aria-label="当日详情"
       className={className}
       aside={
@@ -47,7 +47,7 @@ export function DayDetail({ date, iso, todayIso, rows, onRemove, onAdd, classNam
               onClick={onAdd}
               aria-label="补记专注"
               title="补记专注"
-              className="-my-1 -mr-1.5 ml-2 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="-my-1 -mr-1.5 ml-2 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-ring"
             >
               <Plus size={16} />
             </button>
@@ -67,13 +67,13 @@ export function DayDetail({ date, iso, todayIso, rows, onRemove, onAdd, classNam
               <span className="w-24 shrink-0 mono text-sm text-muted-foreground">
                 {r.session.manual
                   ? '补记'
-                  : `${fmtHM(r.session.startedAt)}–${fmtHM(r.session.endedAt)}`}
+                  : `${fmtHM(r.session.startedAt)} 至 ${fmtHM(r.session.endedAt)}`}
               </span>
               <span className="w-24 shrink-0 whitespace-nowrap mono text-sm text-muted-foreground">
                 {fmtMinutes(r.minutes)}
                 {r.session.completed ? '' : ' 提前结束'}
               </span>
-              <span className="order-last min-w-0 basis-full truncate text-secondary-foreground sm:order-none sm:basis-0 sm:flex-1">
+              <span className="order-last min-w-0 basis-full truncate text-foreground sm:order-none sm:basis-0 sm:flex-1">
                 <span
                   aria-hidden
                   className="mr-2 inline-block h-1.5 w-1.5 shrink-0 rounded-full align-middle"
@@ -98,7 +98,7 @@ export function DayDetail({ date, iso, todayIso, rows, onRemove, onAdd, classNam
                   'ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition sm:ml-0',
                   '[@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-hover:opacity-100',
                   'hover:text-destructive focus-visible:opacity-100',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'focus-ring',
                 )}
               >
                 <Trash2 size={14} />

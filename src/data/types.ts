@@ -58,22 +58,22 @@ export const PRIORITY_META: Record<Priority, PriorityMeta> = {
     label: '高优先级',
     short: '高',
     rank: 0,
-    text: 'text-[var(--priority-high)]',
-    dot: 'bg-[var(--priority-high)]',
+    text: 'text-priority-high',
+    dot: 'bg-priority-high',
   },
   normal: {
     label: '普通优先级',
     short: '普通',
     rank: 1,
-    text: 'text-[var(--priority-normal)]',
-    dot: 'bg-[var(--priority-normal)]',
+    text: 'text-priority-normal',
+    dot: 'bg-priority-normal',
   },
   low: {
     label: '低优先级',
     short: '低',
     rank: 2,
-    text: 'text-[var(--priority-low)]',
-    dot: 'bg-[var(--priority-low)]',
+    text: 'text-priority-low',
+    dot: 'bg-priority-low',
   },
 }
 
@@ -121,12 +121,12 @@ export type ProjectTag = 'waiting' | 'active' | 'urgent' | 'casual'
 /** 菜单与项目行里的显示顺序。 */
 export const PROJECT_TAG_ORDER: ProjectTag[] = ['waiting', 'active', 'urgent', 'casual']
 
-/** 颜色取自 Radix Colors 暗色色阶：step 3 作底色，step 11 作文字色。 */
-export const PROJECT_TAG_META: Record<ProjectTag, { label: string; bg: string; text: string }> = {
-  waiting: { label: '等待', bg: '#302008', text: '#ffca16' }, // amber
-  active: { label: '推进', bg: '#132d21', text: '#3dd68c' }, // green
-  urgent: { label: '急迫', bg: '#3b1219', text: '#ff9592' }, // red
-  casual: { label: '随意', bg: '#212225', text: '#b0b4ba' }, // slate
+/** 标签的颜色类：Radix 暗色色阶 step 3 作底色、step 11 作文字色（令牌在 index.css）；「随意」用选中底色。 */
+export const PROJECT_TAG_META: Record<ProjectTag, { label: string; tone: string }> = {
+  waiting: { label: '等待', tone: 'bg-amber-3 text-amber-11' },
+  active: { label: '推进', tone: 'bg-green-3 text-green-11' },
+  urgent: { label: '急迫', tone: 'bg-red-3 text-red-11' },
+  casual: { label: '随意', tone: 'bg-selected text-muted-foreground' },
 }
 
 export interface Project {

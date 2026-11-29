@@ -92,8 +92,8 @@ export function FocusTimer() {
       onClick={() => void toggleRemind()}
       aria-pressed={remindOn}
       aria-label={remindOn ? '关闭结束提醒' : '开启结束提醒'}
-      title={remindOn ? '结束提醒：响铃与系统通知' : '结束提醒已关闭'}
-      className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      title={remindOn ? '结束提醒：开' : '结束提醒：关'}
+      className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-ring"
     >
       {remindOn ? <Bell size={14} /> : <BellOff size={14} className="text-muted-foreground" />}
     </button>
@@ -104,7 +104,7 @@ export function FocusTimer() {
       <>
         <DropdownMenu>
           <DropdownMenuTrigger
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-hover data-[state=open]:text-foreground"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-ring data-[state=open]:bg-hover data-[state=open]:text-foreground"
             aria-label="开始专注倒计时"
           >
             <Timer size={15} /> 专注
@@ -123,7 +123,7 @@ export function FocusTimer() {
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => void toggleRemind()}>
               {remindOn ? <Bell /> : <BellOff />}
-              {remindOn ? '结束时提醒：开' : '结束时提醒：关'}
+              {remindOn ? '结束提醒：开' : '结束提醒：关'}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -197,7 +197,6 @@ export function FocusTimer() {
             strokeLinecap="round"
             strokeDasharray={RING_C}
             strokeDashoffset={RING_C * (1 - remainingPct / 100)}
-            className="transition-[stroke-dashoffset] duration-500 ease-linear"
           />
         </svg>
       </div>
@@ -219,9 +218,9 @@ export function FocusTimer() {
         <button
           type="button"
           onClick={onFinishEarly}
-          title="提前结束并记录本次专注"
-          aria-label="提前结束并记录本次专注"
-          className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-hover hover:text-success focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          title="结束并记录"
+          aria-label="结束并记录"
+          className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-hover hover:text-success focus-ring"
         >
           <Check size={14} />
         </button>
@@ -230,7 +229,7 @@ export function FocusTimer() {
           onClick={onCancel}
           title="取消（不记录）"
           aria-label="取消（不记录）"
-          className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-hover hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-hover hover:text-destructive focus-ring"
         >
           <X size={14} />
         </button>

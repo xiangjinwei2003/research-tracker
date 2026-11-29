@@ -33,7 +33,7 @@ interface Props {
 }
 
 const ICON_BUTTON =
-  'inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-hover data-[state=open]:text-foreground'
+  'inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-ring data-[state=open]:bg-hover data-[state=open]:text-foreground'
 
 export const NoteRow = memo(function NoteRow({
   entry,
@@ -110,7 +110,7 @@ export const NoteRow = memo(function NoteRow({
               type="button"
               onClick={() => handlers.onLink(entry, null)}
               aria-label="取消关联"
-              className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm opacity-0 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+              className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm opacity-0 hover:text-foreground focus-visible:opacity-100 focus-ring group-hover:opacity-100 [@media(hover:none)]:opacity-100"
             >
               <X size={12} />
             </button>

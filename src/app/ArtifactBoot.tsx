@@ -46,7 +46,7 @@ function Shell({ children }: { children: ReactNode }) {
     <main className="grid min-h-dvh place-items-center bg-background px-6 py-10 text-foreground">
       <div className="w-full max-w-sm">
         <div className="flex items-center gap-2.5">
-          <img src={LOGO_URL} alt="" className="size-7 rounded-md" />
+          <img src={LOGO_URL} alt="" className="size-7" />
           <h1 className="text-base font-semibold">Research Tracker</h1>
         </div>
         <div className="mt-4 grid gap-5">{children}</div>
@@ -82,7 +82,7 @@ function BootScreen({ phase, onPhase }: { phase: BootPhase; onPhase: (p: BootPha
       .finally(() => setBusy(false))
   }
 
-  const errorLine = error ? <p className="text-xs text-destructive">{error}</p> : null
+  const errorLine = error ? <p className="text-sm text-destructive">{error}</p> : null
 
   switch (phase.kind) {
     case 'loading':

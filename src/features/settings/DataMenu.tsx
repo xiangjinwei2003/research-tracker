@@ -38,7 +38,7 @@ function exportData(): void {
             onClick: () =>
               void desktop.shell
                 .showItemInFolder(path)
-                .catch((err: unknown) => toast({ message: `没有打开访达：${reasonOf(err)}` })),
+                .catch((err: unknown) => toast({ message: `打开访达失败：${reasonOf(err)}` })),
           },
         })
       })
@@ -153,7 +153,7 @@ export function DataMenu({ trigger }: { trigger: ReactNode }) {
         open={confirmClear}
         onOpenChange={setConfirmClear}
         title="清空全部数据"
-        description="项目、待办、笔记、专注记录与正在进行的计时都会清空，可在通知里撤销。"
+        description="项目、任务、笔记、专注记录与正在进行的计时都会清空，可在通知里撤销。"
         confirmLabel="清空"
         destructive
         onConfirm={applyClear}

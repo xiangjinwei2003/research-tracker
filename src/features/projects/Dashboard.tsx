@@ -134,7 +134,7 @@ export function Dashboard({ showArchived, draggableTodos = false, collapsible = 
           </ul>
         ) : (
           <p className="mt-8 max-w-sm pl-9 text-sm leading-6 text-muted-foreground">
-            在项目详情里选择归档，项目就会从任务列表移到这里，数据保留。
+            没有已归档的项目
           </p>
         )}
       </main>
@@ -150,7 +150,7 @@ export function Dashboard({ showArchived, draggableTodos = false, collapsible = 
             onClick={toggleCollapsed}
             aria-expanded={!collapsed}
             aria-controls="overview-list"
-            className="-ml-1 inline-flex h-8 items-center gap-1.5 rounded-md px-1 text-base font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="-ml-1 inline-flex h-8 items-center gap-1.5 rounded-md px-1 text-base font-semibold text-foreground focus-ring"
           >
             <ChevronRight
               size={14}
@@ -171,7 +171,7 @@ export function Dashboard({ showArchived, draggableTodos = false, collapsible = 
           onClick={openAdd}
           aria-label="新建项目"
           title="新建项目"
-          className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-ring"
         >
           <Plus size={15} />
           新建项目
@@ -199,7 +199,7 @@ export function Dashboard({ showArchived, draggableTodos = false, collapsible = 
               }
             }}
             onBlur={commitProject}
-            placeholder="项目名称，回车创建，Esc 取消"
+            placeholder="项目名称"
             aria-label="新项目名称"
             className="h-9 min-w-0 flex-1 rounded-md bg-muted px-2.5 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
           />

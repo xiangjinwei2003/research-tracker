@@ -3,10 +3,10 @@ import { zhCN } from 'date-fns/locale'
 import { NOTE_MAX_LEVEL, type NoteEntry } from './types'
 import { parse } from '@/shared/lib/date'
 
-/** 日期标题，如「11月25日 星期三」。 */
+/** 日期标题，如「11月25日 周三」。 */
 export function noteDayLabel(date: string): string {
   const d = parse(date)
-  return d ? format(d, 'M月d日 EEEE', { locale: zhCN }) : date
+  return d ? format(d, 'M月d日 EEE', { locale: zhCN }) : date
 }
 
 /** 某一天的条目，保持数组里的先后。 */

@@ -150,7 +150,7 @@ export const ProjectRow = memo(function ProjectRow({
       onDragEnd={drag?.onDragEnd}
       className={cn(
         'group flex items-center gap-1 rounded-lg py-1 pl-1 pr-2 transition-colors hover:bg-hover data-[state=open]:bg-hover',
-        dropTarget && 'bg-accent/50 hover:bg-accent/50',
+        dropTarget && 'drop-target hover:bg-accent',
       )}
     >
       <button
@@ -159,7 +159,7 @@ export const ProjectRow = memo(function ProjectRow({
         aria-expanded={open}
         aria-label={open ? `收起「${title}」的任务` : `展开「${title}」的任务`}
         disabled={dimmed}
-        className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:invisible"
+        className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-ring disabled:invisible"
       >
         <ChevronRight
           size={14}
@@ -170,7 +170,7 @@ export const ProjectRow = memo(function ProjectRow({
       <button
         type="button"
         onClick={() => openProject(project.id)}
-        className="flex min-w-0 flex-1 cursor-default items-center gap-2.5 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-w-0 flex-1 cursor-default items-center gap-2.5 rounded-sm text-left focus-ring"
       >
         <ProgressPie color={project.color} value={total ? done / total : 0} />
         <span className="truncate text-base leading-7 text-foreground">{title}</span>
@@ -179,8 +179,7 @@ export const ProjectRow = memo(function ProjectRow({
           return (
             <span
               key={tag}
-              className="shrink-0 rounded px-1.5 text-xs leading-5"
-              style={{ backgroundColor: meta.bg, color: meta.text }}
+              className={cn('shrink-0 rounded-sm px-1.5 text-xs leading-5', meta.tone)}
             >
               {meta.label}
             </span>
@@ -250,7 +249,6 @@ export const ProjectRow = memo(function ProjectRow({
                             }
                           : undefined
                       }
-                      title={draggableTodos ? '拖到上方任务列表的分组里，改为该分组' : undefined}
                       className={cn(
                         'group/date-row flex items-center gap-2.5 rounded-md px-1.5 py-1.5 text-sm hover:bg-hover data-[state=open]:bg-hover',
                         draggableTodos && 'cursor-grab active:cursor-grabbing',
@@ -259,10 +257,12 @@ export const ProjectRow = memo(function ProjectRow({
                       <Checkbox
                         checked={false}
                         onChange={() => completeTodo(todo.id)}
-                        label={`标记「${todo.title}」为已完成`}
+                        label={`完成「${todo.title || '未命名任务'}」`}
                       />
-                      <span className="min-w-0 flex-1 truncate text-secondary-foreground">
-                        {todo.title || <span className="italic text-muted-foreground">未命名</span>}
+                      <span className="min-w-0 flex-1 truncate text-foreground">
+                        {todo.title || (
+                          <span className="italic text-muted-foreground">未命名任务</span>
+                        )}
                       </span>
                       <DateButton
                         value={todo.endDate}
@@ -326,7 +326,7 @@ export const ProjectRow = memo(function ProjectRow({
                       commitDraft()
                       setAdding(false)
                     }}
-                    placeholder="任务标题，回车添加，Esc 结束"
+                    placeholder="任务标题"
                     aria-label={`为「${title}」添加任务`}
                     className="h-8 w-full rounded-md bg-muted px-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
                   />
@@ -335,7 +335,7 @@ export const ProjectRow = memo(function ProjectRow({
                 <button
                   type="button"
                   onClick={openAdd}
-                  className="inline-flex h-8 items-center gap-2 rounded-md px-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex h-8 items-center gap-2 rounded-md px-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-ring"
                 >
                   <Plus size={14} /> 添加任务
                 </button>

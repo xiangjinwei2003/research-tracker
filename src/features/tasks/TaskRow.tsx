@@ -88,7 +88,7 @@ export function TaskRow({ project, todo, today, dragging, onOpen, onDragStart, o
   const manageItems = ({ Item, Separator, Label }: MenuParts) => (
     <>
       <Item onSelect={() => openProject(project.id)}>
-        <ExternalLink /> 打开所属项目
+        <ExternalLink /> 打开项目
       </Item>
       <Separator />
       <Label>优先级</Label>
@@ -130,7 +130,7 @@ export function TaskRow({ project, todo, today, dragging, onOpen, onDragStart, o
             <button
               type="button"
               onClick={onOpen}
-              className="flex min-w-0 flex-1 cursor-default flex-col rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring @3xl/pane:flex-row @3xl/pane:items-baseline @3xl/pane:gap-4"
+              className="flex min-w-0 flex-1 cursor-default flex-col rounded-sm text-left focus-ring @3xl/pane:flex-row @3xl/pane:items-baseline @3xl/pane:gap-4"
             >
               <span
                 className={cn(
@@ -176,7 +176,7 @@ export function TaskRow({ project, todo, today, dragging, onOpen, onDragStart, o
             <div className="-my-0.5 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 has-[[data-state=open]]:opacity-100 [@media(hover:none)]:opacity-100">
               <DropdownMenu>
                 <DropdownMenuTrigger
-                  className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-hover data-[state=open]:text-foreground"
+                  className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-ring data-[state=open]:bg-hover data-[state=open]:text-foreground"
                   aria-label={`专注「${title}」`}
                   title="开始专注"
                 >
@@ -184,16 +184,16 @@ export function TaskRow({ project, todo, today, dragging, onOpen, onDragStart, o
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
                   <DropdownMenuItem onSelect={() => focus(30)}>
-                    <Timer /> 30 分钟
+                    <Timer /> 专注 30 分钟
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => focus(60)}>
-                    <Timer /> 1 小时
+                    <Timer /> 专注 1 小时
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
               <DropdownMenu>
                 <DropdownMenuTrigger
-                  className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-hover data-[state=open]:text-foreground"
+                  className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-ring data-[state=open]:bg-hover data-[state=open]:text-foreground"
                   aria-label={`管理「${title}」`}
                 >
                   <Ellipsis size={16} />

@@ -66,7 +66,7 @@ export function FocusBars({ days, selectedIso, onSelect, todayIso, scope }: Prop
             onClick={() => onSelect(d.iso)}
             className={cn(
               'group flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5 rounded-lg px-0.5 pb-1.5 pt-1 transition-colors',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'focus-ring',
               selected ? 'bg-hover' : 'hover:bg-hover',
             )}
           >
@@ -106,7 +106,7 @@ export function FocusBars({ days, selectedIso, onSelect, todayIso, scope }: Prop
                   className={cn(
                     'h-1 w-full rounded-sm',
                     isWeek ? 'max-w-14' : 'max-w-[9px]',
-                    selected ? 'bg-indigo-4' : 'bg-muted',
+                    selected ? 'bg-indigo-4' : 'bg-selected',
                   )}
                 />
               )}
@@ -114,11 +114,7 @@ export function FocusBars({ days, selectedIso, onSelect, todayIso, scope }: Prop
             <span
               className={cn(
                 'flex h-4 items-center gap-1 text-xs leading-none transition-colors',
-                selected
-                  ? 'text-accent-foreground font-semibold'
-                  : isToday
-                    ? 'text-muted-foreground'
-                    : 'text-muted-foreground',
+                selected ? 'font-semibold text-accent-foreground' : 'text-muted-foreground',
               )}
             >
               {label}

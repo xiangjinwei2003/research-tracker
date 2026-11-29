@@ -11,7 +11,7 @@ import {
 import { today } from '@/shared/lib/date'
 import { useStore } from '@/data/store'
 import { toast } from '@/shared/lib/toast'
-import { deleteTodo } from '@/features/tasks/todoActions'
+import { completeTodo, deleteTodo } from '@/features/tasks/todoActions'
 import { isSubmitEnter } from '@/shared/lib/keyboard'
 import { Dialog } from '@/shared/ui/dialog'
 import { Button } from '@/shared/ui/button'
@@ -82,7 +82,7 @@ export function ProjectDialog({ projectId, onClose }: Props) {
     const token = archiveProject(project.id, !wasArchived)
     onClose()
     toast({
-      message: wasArchived ? `已取消归档「${project.title}」` : `已归档「${project.title}」`,
+      message: `${wasArchived ? '已取消归档' : '已归档'}项目「${project.title || '未命名项目'}」`,
       action: { label: '撤销', onClick: () => undo(token) },
     })
   }
@@ -114,15 +114,10 @@ export function ProjectDialog({ projectId, onClose }: Props) {
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggleProjectTag(project.id, tag)}
-                className="h-6 rounded px-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                style={
-                  on
-                    ? { backgroundColor: meta.bg, color: meta.text }
-                    : {
-                        color: 'var(--muted-foreground)',
-                        boxShadow: 'inset 0 0 0 0.5px var(--input)',
-                      }
-                }
+                className={cn(
+                  'focus-ring h-6 rounded-sm px-2 text-xs',
+                  on ? meta.tone : 'hairline text-muted-foreground',
+                )}
               >
                 {meta.label}
               </button>
@@ -133,7 +128,7 @@ export function ProjectDialog({ projectId, onClose }: Props) {
         <div>
           <div className="flex items-baseline gap-2 border-b-[0.5px] border-border pb-2">
             <h3 className="text-sm font-semibold text-foreground">任务</h3>
-            <span className="text-xs tabular-nums text-muted-foreground">
+            <span className="text-sm tabular-nums text-muted-foreground">
               {activeTodoCount} 项未完成
             </span>
           </div>
@@ -174,9 +169,6 @@ export function ProjectDialog({ projectId, onClose }: Props) {
               updateProject(project.id, { folder: value.trim() ? value : undefined })
             }
           />
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            笔记发送到 Claude Code 时，新会话在这个目录里工作。
-          </p>
         </Collapsible>
       </div>
 
@@ -185,16 +177,16 @@ export function ProjectDialog({ projectId, onClose }: Props) {
           <Button variant="ghost" size="sm" onClick={onToggleArchive}>
             {project.archived ? (
               <>
-                <ArchiveRestore size={14} /> 取消归档
+                <ArchiveRestore /> 取消归档
               </>
             ) : (
               <>
-                <Archive size={14} /> 归档
+                <Archive /> 归档
               </>
             )}
           </Button>
           <Button variant="danger" size="sm" onClick={onDelete}>
-            <Trash2 size={14} /> 删除
+            <Trash2 /> 删除
           </Button>
         </div>
       </div>
@@ -220,7 +212,7 @@ function ProjectColorPicker({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md ring-1 ring-inset ring-border transition hover:ring-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="hairline focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-md"
           style={{ background: value || 'transparent' }}
           aria-label="项目颜色"
           title="项目颜色"
@@ -237,8 +229,9 @@ function ProjectColorPicker({
                 setOpen(false)
               }}
               className={cn(
-                'h-5 w-5 rounded-full ring-inset transition hover:scale-110',
-                value === c ? 'ring-2 ring-foreground' : 'ring-1 ring-border hover:ring-ring',
+                'focus-ring size-5 rounded-full',
+                // 选中的颜色用 2px 前景色描边标出，其余只有 0.5px 描边。
+                value === c ? 'ring-2 ring-inset ring-foreground' : 'hairline',
               )}
               style={{ background: c }}
               aria-label={`选择颜色 ${c}`}
@@ -288,7 +281,7 @@ function QuickAddTodo({
         <Input
           ref={inputRef}
           value={value}
-          placeholder="输入任务，回车添加"
+          placeholder="任务标题"
           aria-label="快速添加任务"
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
@@ -308,7 +301,7 @@ function QuickAddTodo({
         aria-label="添加任务"
         title="添加任务"
       >
-        <Plus size={15} />
+        <Plus />
       </Button>
     </div>
   )
@@ -390,7 +383,7 @@ function TodoList({
   const done = ordered.filter((t) => t.done)
 
   if (todos.length === 0) {
-    return <p className="mt-2 text-xs text-muted-foreground">还没有任务，输入内容回车即可添加。</p>
+    return <p className="mt-2 text-sm text-muted-foreground">还没有任务</p>
   }
 
   const renderRow = (todo: Todo) => (
@@ -413,7 +406,7 @@ function TodoList({
     <div className="mt-2 space-y-1.5">
       {active.map(renderRow)}
       {active.length === 0 ? (
-        <p className="px-1 py-1.5 text-xs text-muted-foreground">没有未完成的任务。</p>
+        <p className="px-1 py-1.5 text-sm text-muted-foreground">没有未完成的任务</p>
       ) : null}
       {done.length > 0 ? (
         <div className="pt-0.5">
@@ -421,7 +414,7 @@ function TodoList({
             type="button"
             onClick={() => setDoneOpen((v) => !v)}
             aria-expanded={doneOpen}
-            className="group flex items-center gap-1 rounded-md px-1 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="group flex items-center gap-1 rounded-md px-1 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-ring"
           >
             <ChevronRight
               size={13}
@@ -469,7 +462,7 @@ const TodoRow = memo(function TodoRow({
       onDragEnd={onDragEnd}
       className={cn(
         'group group/date-row flex flex-col gap-1 rounded-md px-1 py-0.5 transition-colors hover:bg-hover sm:flex-row sm:items-center',
-        isDropTarget && 'bg-accent/50 shadow-[inset_0_0_0_1px_var(--ring)]',
+        isDropTarget && 'drop-target',
         value.done && 'opacity-55',
       )}
     >
@@ -486,8 +479,13 @@ const TodoRow = memo(function TodoRow({
         </button>
         <Checkbox
           checked={value.done}
-          onChange={() => onChange(id, { done: !value.done })}
-          label={value.done ? '标记为未完成' : '标记为已完成'}
+          // 勾选完成与其他列表一致：提示里可以撤销；取消完成直接写回。
+          onChange={() => (value.done ? onChange(id, { done: false }) : completeTodo(id))}
+          label={
+            value.done
+              ? `取消完成「${value.title || '未命名任务'}」`
+              : `完成「${value.title || '未命名任务'}」`
+          }
           className="mx-1"
         />
         <Input
@@ -516,11 +514,11 @@ const TodoRow = memo(function TodoRow({
           type="button"
           variant="ghost"
           size="sm"
-          aria-label="移除任务"
+          aria-label="删除任务"
           onClick={() => onRemove(id)}
           className="opacity-0 transition-opacity hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
         >
-          <Trash2 size={14} />
+          <Trash2 />
         </Button>
       </div>
     </div>

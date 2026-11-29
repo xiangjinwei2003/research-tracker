@@ -31,11 +31,11 @@ export function PriorityButton({ priority, pending, onChange, className }: Props
         e.stopPropagation()
         onChange(next)
       }}
-      title={`重要程度：${meta.label}（点击切换）`}
-      aria-label={`重要程度：${meta.label}，点击切换`}
+      title={`优先级：${meta.label}`}
+      aria-label={`优先级：${meta.label}`}
       className={cn(
         'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-xs transition-colors',
-        'hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'hover:bg-hover focus-ring',
         meta.text,
         className,
       )}

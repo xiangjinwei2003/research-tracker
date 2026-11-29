@@ -237,7 +237,7 @@ export function DateButton({
           onClick={(e) => e.stopPropagation()}
           aria-label={`修改截止日期，当前 ${fmtMD(value) || '未设置'}`}
           className={cn(
-            'inline-flex h-7 items-center rounded-md px-1.5 text-xs tabular-nums transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            'inline-flex h-7 items-center rounded-md px-1.5 text-xs tabular-nums transition-colors hover:bg-hover hover:text-foreground focus-ring',
             due?.tone === 'overdue'
               ? 'text-destructive'
               : due?.tone === 'today'

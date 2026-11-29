@@ -40,7 +40,7 @@ export function SentLine({ sent }: { sent: NoteSent[] }) {
   const open = () => {
     if (!session) return
     openSchemeUrl(continueSessionUrl(session.sessionId)).catch((err: unknown) =>
-      toast({ message: `没有打开会话：${err instanceof Error ? err.message : String(err)}` }),
+      toast({ message: `打开会话失败：${err instanceof Error ? err.message : String(err)}` }),
     )
   }
 
@@ -53,7 +53,7 @@ export function SentLine({ sent }: { sent: NoteSent[] }) {
       <span className="shrink-0 tabular-nums">已发送 {when(last.at)}</span>
       {session ? (
         <>
-          <span className="truncate text-secondary-foreground">
+          <span className="truncate text-foreground">
             {session.title || folderName(session.cwd)}
           </span>
           <span className="shrink-0 tabular-nums">
@@ -63,7 +63,7 @@ export function SentLine({ sent }: { sent: NoteSent[] }) {
             <button
               type="button"
               onClick={open}
-              className="shrink-0 rounded-sm text-accent-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="shrink-0 rounded-sm text-accent-foreground hover:underline focus-ring"
             >
               打开
             </button>

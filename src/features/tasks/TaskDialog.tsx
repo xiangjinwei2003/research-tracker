@@ -138,7 +138,7 @@ function CreateTask({
               setDateOpen(true)
             }
           }}
-          placeholder="下一步要完成什么？"
+          placeholder="任务标题"
         />
         <TaskFields
           projects={projects}
@@ -212,7 +212,7 @@ function EditTask({ todoId, onClose }: { todoId: string; onClose: () => void }) 
             deleteTodo(todo.id)
           }}
         >
-          <Trash2 size={14} /> 删除
+          <Trash2 /> 删除
         </Button>
         <Button
           variant="ghost"
@@ -222,7 +222,7 @@ function EditTask({ todoId, onClose }: { todoId: string; onClose: () => void }) 
             openProject(project.id)
           }}
         >
-          <ExternalLink size={14} /> 打开项目
+          <ExternalLink /> 打开项目
         </Button>
       </div>
     </Dialog>

@@ -183,7 +183,7 @@ export function DesktopSettingsDialog({ open, onOpenChange }: Props) {
             在访达中显示
           </Button>
         </Row>
-        {error ? <p className="pt-2 text-xs text-destructive">{error}</p> : null}
+        {error ? <p className="pt-2 text-sm text-destructive">{error}</p> : null}
       </div>
     </Dialog>
   )

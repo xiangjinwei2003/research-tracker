@@ -102,7 +102,7 @@ export function TodoPromptDialog({ todoId, onClose }: Props) {
           ai.running && 'text-muted-foreground',
         )}
       />
-      {ai.error ? <p className="mt-2 text-xs text-destructive">{ai.error}</p> : null}
+      {ai.error ? <p className="mt-2 text-sm text-destructive">{ai.error}</p> : null}
       <div className="mt-5 flex items-center gap-2">
         {ai.available ? (
           ai.running ? (

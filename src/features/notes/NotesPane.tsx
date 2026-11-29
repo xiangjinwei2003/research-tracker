@@ -21,10 +21,10 @@ export function NotesPane() {
           type="button"
           onClick={() => goTo('notes')}
           title="打开笔记页"
-          className="flex min-w-0 items-baseline gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-w-0 items-baseline gap-2 rounded-sm text-left focus-ring"
         >
-          <span className="text-sm font-semibold text-secondary-foreground">今天</span>
-          <span className="truncate text-xs text-muted-foreground">{noteDayLabel(today)}</span>
+          <span className="text-sm font-semibold text-foreground">今天</span>
+          <span className="truncate text-sm text-muted-foreground">{noteDayLabel(today)}</span>
         </button>
         {getDesktop() ? (
           <button
@@ -33,13 +33,15 @@ export function NotesPane() {
               const desktop = getDesktop()
               if (desktop) {
                 switchWindowMode(desktop, 'compact').catch((err: unknown) =>
-                  toast({ message: err instanceof Error ? err.message : String(err) }),
+                  toast({
+                    message: `切换小窗失败：${err instanceof Error ? err.message : String(err)}`,
+                  }),
                 )
               }
             }}
             aria-label="置顶笔记小窗"
             title="置顶笔记小窗"
-            className="ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-ring"
           >
             <PictureInPicture2 size={16} />
           </button>
@@ -49,7 +51,7 @@ export function NotesPane() {
           onClick={togglePinned}
           aria-label="取消固定"
           title="取消固定"
-          className={`${getDesktop() ? '' : 'ml-auto '}inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
+          className={`${getDesktop() ? '' : 'ml-auto '}inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-ring`}
         >
           <PanelRightClose size={16} />
         </button>

@@ -46,7 +46,7 @@ export function Dialog({ open, onOpenChange, title, description, children, size 
               ) : null}
             </div>
             <Radix.Close
-              className="-mr-1 rounded-md p-1 text-muted-foreground opacity-70 transition-opacity hover:opacity-100 hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="-mr-1 rounded-md p-1 text-muted-foreground opacity-70 transition-opacity hover:opacity-100 hover:bg-hover focus-ring"
               aria-label="关闭"
             >
               <X className="size-[18px]" />

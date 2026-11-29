@@ -18,15 +18,15 @@ export function CompactNotes() {
     const desktop = getDesktop()
     if (!desktop) return
     switchWindowMode(desktop, 'full').catch((err: unknown) =>
-      toast({ message: err instanceof Error ? err.message : String(err) }),
+      toast({ message: `回到完整窗口失败：${err instanceof Error ? err.message : String(err)}` }),
     )
   }
 
   return (
     <div className="flex h-dvh flex-col bg-sidebar text-foreground">
       <header className="app-drag flex h-10 shrink-0 items-center gap-2 pl-4 pr-2">
-        <span className="text-sm font-semibold text-secondary-foreground">今天</span>
-        <span className="min-w-0 truncate text-xs text-muted-foreground">
+        <span className="text-sm font-semibold text-foreground">今天</span>
+        <span className="min-w-0 truncate text-sm text-muted-foreground">
           {noteDayLabel(today)}
         </span>
         <button
@@ -34,7 +34,7 @@ export function CompactNotes() {
           onClick={backToFull}
           aria-label="回到完整窗口"
           title="回到完整窗口"
-          className="ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-ring"
         >
           <Maximize2 size={15} />
         </button>

@@ -132,7 +132,7 @@ export function Review() {
   )
 
   const periodLabel = isWeek
-    ? `${format(start, 'M月d日')} – ${format(addDays(start, 6), 'M月d日')}`
+    ? `${format(start, 'M月d日')}至${format(addDays(start, 6), 'M月d日')}`
     : format(start, 'yyyy年M月')
   const periodWord = isWeek ? (isCurrentPeriod ? '本周' : '当周') : format(start, 'M月')
 
@@ -166,7 +166,7 @@ export function Review() {
                       aria-pressed={scope === s}
                       onClick={() => setScope(s)}
                       className={cn(
-                        'rounded-[5px] px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        'focus-ring rounded-sm px-3 text-sm',
                         scope === s
                           ? 'bg-input font-medium text-foreground'
                           : 'text-muted-foreground hover:text-foreground',
@@ -183,11 +183,11 @@ export function Review() {
                     onClick={() => setAnchor((a) => (isWeek ? addWeeks(a, -1) : addMonths(a, -1)))}
                     aria-label={isWeek ? '上一周' : '上个月'}
                     title={isWeek ? '上一周' : '上个月'}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-ring"
                   >
                     <ChevronLeft size={16} />
                   </button>
-                  <span className="min-w-[9.5rem] text-center mono text-sm text-secondary-foreground">
+                  <span className="min-w-[9.5rem] text-center mono text-sm text-foreground">
                     {periodLabel}
                   </span>
                   <button
@@ -195,7 +195,7 @@ export function Review() {
                     onClick={() => setAnchor((a) => (isWeek ? addWeeks(a, 1) : addMonths(a, 1)))}
                     aria-label={isWeek ? '下一周' : '下个月'}
                     title={isWeek ? '下一周' : '下个月'}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-ring"
                   >
                     <ChevronRight size={16} />
                   </button>
@@ -214,9 +214,6 @@ export function Review() {
       {sessions.length === 0 ? (
         <div className="mt-12 flex flex-col items-center py-6 text-center">
           <p className="text-base font-medium">还没有专注记录</p>
-          <p className="mt-1 max-w-sm text-balance text-sm leading-6 text-muted-foreground">
-            在任务行点计时图标开始一段专注，或从右上角开始不挂任务的专注。
-          </p>
           <Button className="mt-5" onClick={() => goTo('dashboard')}>
             去任务列表
           </Button>

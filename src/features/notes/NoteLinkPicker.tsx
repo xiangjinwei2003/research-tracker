@@ -112,7 +112,7 @@ export function NoteLinkPicker({ current, onSelect }: Props) {
                     'flex w-full min-w-0 items-center gap-2 rounded-md py-1 pr-2 text-left text-sm',
                     o.kind === 'project'
                       ? 'pl-2 font-medium text-foreground'
-                      : 'pl-6 text-secondary-foreground',
+                      : 'pl-6 text-foreground',
                     i === active && 'bg-hover',
                   )}
                 >
