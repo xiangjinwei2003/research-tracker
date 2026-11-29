@@ -59,7 +59,7 @@ export function DeadlineCalendar() {
     dragRef.current = null
     setDragOverKey(null)
     if (!d || d.fromKey === key) return
-    updateTodo(d.projectId, d.todoId, { endDate: key })
+    updateTodo(d.todoId, { endDate: key })
     toast({ message: `「${d.title}」已改到 ${fmtMD(key)}` })
   }
 

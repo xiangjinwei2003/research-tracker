@@ -208,18 +208,18 @@ test('updateNote 的关联：换项目时去掉原任务，去掉项目时一起
 test('完成任务时记下 doneAt，取消完成时清除', () => {
   const { updateTodo, toggleTodoDone } = useStore.getState()
   const todo = () => must(useStore.getState().projects[0].todos.find((t) => t.id === 't2'))
-  updateTodo('p1', 't2', { done: true })
+  updateTodo('t2', { done: true })
   assert.match(todo().doneAt ?? '', /^\d{4}-\d{2}-\d{2}T/)
-  updateTodo('p1', 't2', { done: false })
+  updateTodo('t2', { done: false })
   assert.equal('doneAt' in todo(), false)
-  toggleTodoDone('p1', 't2')
+  toggleTodoDone('t2')
   assert.ok(todo().doneAt)
-  toggleTodoDone('p1', 't2')
+  toggleTodoDone('t2')
   assert.equal(todo().doneAt, undefined)
   // 改别的字段不影响已完成任务的 doneAt。
-  updateTodo('p1', 't2', { done: true })
+  updateTodo('t2', { done: true })
   const at = todo().doneAt
-  updateTodo('p1', 't2', { title: '改名' })
+  updateTodo('t2', { title: '改名' })
   assert.equal(todo().doneAt, at)
 })
 

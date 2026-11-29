@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Copy, RotateCcw, Square } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { findTodo } from '@/data/selectors'
 import { todoWords, type PromptContext } from './promptDraft'
 import { toast } from '@/shared/lib/toast'
 import { cn } from '@/shared/lib/cn'
@@ -9,17 +10,16 @@ import { Button } from '@/shared/ui/button'
 import { usePromptWriter, type WriteResult } from './usePromptWriter'
 
 interface Props {
-  projectId: string
   todoId: string
   onClose: () => void
 }
 
 /** 生成时用的材料：任务名、截止日、项目名，以及任务备注和关联到这个任务的笔记。任务已不存在时为 null。 */
-function todoContext(projectId: string, todoId: string): PromptContext | null {
+function todoContext(todoId: string): PromptContext | null {
   const st = useStore.getState()
-  const p = st.projects.find((x) => x.id === projectId)
-  const t = p?.todos.find((x) => x.id === todoId)
-  if (!p || !t) return null
+  const found = findTodo(st.projects, todoId)
+  if (!found) return null
+  const { project: p, todo: t } = found
   return {
     words: todoWords(t, st.notes),
     projectTitle: p.title || undefined,
@@ -31,10 +31,9 @@ function todoContext(projectId: string, todoId: string): PromptContext | null {
 /**
  * 从任务生成一段交给 Claude 的提示词：打开即由内置的 Claude 生成，用户复制后自己打开 Claude 开始。
  */
-export function TodoPromptDialog({ projectId, todoId, onClose }: Props) {
-  const todo = useStore((s) =>
-    s.projects.find((p) => p.id === projectId)?.todos.find((t) => t.id === todoId),
-  )
+export function TodoPromptDialog({ todoId, onClose }: Props) {
+  // 选择器返回 store 里已有的任务对象，不新建对象，否则每次读取都判定为变化。
+  const todo = useStore((s) => findTodo(s.projects, todoId)?.todo)
   const ai = usePromptWriter({ startRunning: true })
   const [prompt, setPrompt] = useState('')
   const area = useRef<HTMLTextAreaElement>(null)
@@ -49,7 +48,7 @@ export function TodoPromptDialog({ projectId, todoId, onClose }: Props) {
   // 在同一段同步代码里被停止的请求不发送、不询问、不计用量（开发模式的二次挂载即如此）。
   const { write, stop } = ai
   useEffect(() => {
-    const ctx = todoContext(projectId, todoId)
+    const ctx = todoContext(todoId)
     if (ctx) {
       void write(ctx, setPrompt).then((result) => {
         if (result.kind === 'done') setPrompt(result.text)
@@ -57,7 +56,7 @@ export function TodoPromptDialog({ projectId, todoId, onClose }: Props) {
       })
     }
     return stop
-  }, [projectId, todoId, write, stop])
+  }, [todoId, write, stop])
 
   useEffect(() => {
     if (!todo) onClose()
@@ -65,7 +64,7 @@ export function TodoPromptDialog({ projectId, todoId, onClose }: Props) {
   if (!todo) return null
 
   const regenerate = () => {
-    const ctx = todoContext(projectId, todoId)
+    const ctx = todoContext(todoId)
     if (ctx) void write(ctx, setPrompt).then(settle(prompt))
   }
 

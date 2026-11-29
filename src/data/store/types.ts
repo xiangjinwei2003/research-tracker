@@ -44,13 +44,13 @@ export interface ProjectsSlice {
   reorderProjects: (ids: string[]) => void
   toggleProjectTag: (id: string, tag: ProjectTag) => void
   addTodo: (projectId: string, t?: Partial<Todo>) => string
-  updateTodo: (projectId: string, todoId: string, patch: Partial<Todo>) => void
+  updateTodo: (todoId: string, patch: Partial<Todo>) => void
   /** Returns the undo token, or '' if nothing was removed. */
-  removeTodo: (projectId: string, todoId: string) => string
+  removeTodo: (todoId: string) => string
   /** 把任务移到另一个项目，排在末尾；阶段在目标项目里不存在时改用目标项目的当前阶段。 */
-  moveTodo: (fromProjectId: string, todoId: string, toProjectId: string) => void
+  moveTodo: (todoId: string, toProjectId: string) => void
   reorderTodos: (projectId: string, ids: string[]) => void
-  toggleTodoDone: (projectId: string, todoId: string) => void
+  toggleTodoDone: (todoId: string) => void
 }
 
 /** 专注计时与专注记录 */

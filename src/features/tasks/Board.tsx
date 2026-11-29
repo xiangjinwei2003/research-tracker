@@ -42,11 +42,7 @@ export function Board() {
   const [overCol, setOverCol] = useState<BoardGroup | null>(null)
   const [draggingKey, setDraggingKey] = useState<string | null>(null)
   const [dragActive, setDragActive] = useState(false)
-  const dragRef = useRef<{
-    projectId: string
-    todoId: string
-    from: BoardGroup
-  } | null>(null)
+  const dragRef = useRef<{ todoId: string; from: BoardGroup } | null>(null)
   const activeProjects = useMemo(() => projects.filter((p) => !p.archived), [projects])
   const effectiveProjectId =
     projectId === 'all' || activeProjects.some((p) => p.id === projectId) ? projectId : 'all'
@@ -124,7 +120,7 @@ export function Board() {
     const own = dragRef.current
     endDrag()
     if (own) {
-      if (own.from !== group) updateTodo(own.projectId, own.todoId, groupPatch(group))
+      if (own.from !== group) updateTodo(own.todoId, groupPatch(group))
       return
     }
     const parsed = parseTodoDragPayload(
@@ -134,7 +130,7 @@ export function Board() {
     const project = projects.find((p) => p.id === parsed.projectId && !p.archived)
     const todo = project?.todos.find((t) => t.id === parsed.todoId && !t.done)
     if (!project || !todo || boardGroup(todo) === group) return
-    updateTodo(project.id, todo.id, groupPatch(group))
+    updateTodo(todo.id, groupPatch(group))
     toast({ message: `已设为${groupMeta(group).label}` })
   }
 
@@ -328,11 +324,7 @@ export function Board() {
                                 dragging={draggingKey === key}
                                 onOpen={() => setTaskTarget({ mode: 'edit', todoId: item.todo.id })}
                                 onDragStart={(e) => {
-                                  dragRef.current = {
-                                    projectId: item.project.id,
-                                    todoId: item.todo.id,
-                                    from: group,
-                                  }
+                                  dragRef.current = { todoId: item.todo.id, from: group }
                                   setDraggingKey(key)
                                   setDragActive(true)
                                   const payload = JSON.stringify({

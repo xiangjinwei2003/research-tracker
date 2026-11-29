@@ -183,7 +183,7 @@ function EditTask({ todoId, onClose }: { todoId: string; onClose: () => void }) 
   const project = useStore((s) => s.projects.find((p) => p.todos.some((t) => t.id === todoId)))
   const todo = project?.todos.find((t) => t.id === todoId)
   if (!project || !todo) return null
-  const patch = (p: Partial<Todo>) => updateTodo(project.id, todo.id, p)
+  const patch = (p: Partial<Todo>) => updateTodo(todo.id, p)
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title="编辑任务" size="md">
@@ -198,7 +198,7 @@ function EditTask({ todoId, onClose }: { todoId: string; onClose: () => void }) 
         <TaskFields
           projects={projects}
           projectId={project.id}
-          onProjectChange={(to) => moveTodo(project.id, todo.id, to)}
+          onProjectChange={(to) => moveTodo(todo.id, to)}
           group={boardGroup(todo)}
           onGroupChange={(g) => patch(groupPatch(g))}
           endDate={todo.endDate}
@@ -213,7 +213,7 @@ function EditTask({ todoId, onClose }: { todoId: string; onClose: () => void }) 
           size="sm"
           onClick={() => {
             onClose()
-            deleteTodo(project.id, todo.id, todo.title)
+            deleteTodo(todo.id)
           }}
         >
           <Trash2 size={14} /> 删除

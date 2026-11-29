@@ -80,10 +80,10 @@ export function TaskRow({ project, todo, today, dragging, onOpen, onDragStart, o
     setChecking(true)
     timer.current = window.setTimeout(() => {
       timer.current = null
-      completeTodo(project.id, todo.id, todo.title)
+      completeTodo(todo.id)
     }, COMPLETE_DELAY_MS)
   }
-  const focus = (plannedMin: number) => startTodoFocus(project.id, todo.id, plannedMin)
+  const focus = (plannedMin: number) => startTodoFocus(todo.id, plannedMin)
 
   const manageItems = ({ Item, Separator, Label }: MenuParts) => (
     <>
@@ -95,7 +95,7 @@ export function TaskRow({ project, todo, today, dragging, onOpen, onDragStart, o
       {PRIORITY_ORDER.map((p) => (
         <Item
           key={p}
-          onSelect={() => updateTodo(project.id, todo.id, { priority: p })}
+          onSelect={() => updateTodo(todo.id, { priority: p })}
           disabled={!todo.pending && todoPriority(todo) === p}
         >
           <span className={cn('size-2 rounded-full', PRIORITY_META[p].dot)} />
@@ -218,13 +218,7 @@ export function TaskRow({ project, todo, today, dragging, onOpen, onDragStart, o
           {manageItems(CONTEXT_PARTS)}
         </ContextMenuContent>
       </ContextMenu>
-      {prompting ? (
-        <TodoPromptDialog
-          projectId={project.id}
-          todoId={todo.id}
-          onClose={() => setPrompting(false)}
-        />
-      ) : null}
+      {prompting ? <TodoPromptDialog todoId={todo.id} onClose={() => setPrompting(false)} /> : null}
     </>
   )
 }

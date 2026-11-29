@@ -41,24 +41,13 @@ export function ProjectDialog({ projectId, onClose }: Props) {
   const reorderTodos = useStore((s) => s.reorderTodos)
   const undo = useStore((s) => s.undo)
 
-  // Stable handlers (keyed off the immutable `projectId` prop) so memoized
-  // TodoRows only re-render the row that actually changed — not the whole list
-  // on every keystroke.
+  // 回调保持稳定，记忆化的 TodoRow 只在自己那一行变化时重渲染，不会每次按键都重渲染整个列表。
   const handleTodoChange = useCallback(
-    (id: string, patch: Partial<Todo>) => updateTodo(projectId, id, patch),
-    [updateTodo, projectId],
+    (id: string, patch: Partial<Todo>) => updateTodo(id, patch),
+    [updateTodo],
   )
   const toggleProjectTag = useStore((s) => s.toggleProjectTag)
-  const handleTodoRemove = useCallback(
-    (id: string) => {
-      const t = useStore
-        .getState()
-        .projects.find((p) => p.id === projectId)
-        ?.todos.find((x) => x.id === id)
-      deleteTodo(projectId, id, t?.title ?? '')
-    },
-    [projectId],
-  )
+  const handleTodoRemove = useCallback((id: string) => deleteTodo(id), [])
   const handleTodoReorder = useCallback(
     (ids: string[]) => reorderTodos(projectId, ids),
     [reorderTodos, projectId],

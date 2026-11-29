@@ -193,9 +193,9 @@ test('addTodo without a priority lands in 待分配; setting a priority clears i
   assert.equal(todos().find((t) => t.id === pooled)?.pending, true)
   assert.equal(todos().find((t) => t.id === ranked)?.pending, undefined)
 
-  useStore.getState().updateTodo(pid, pooled, { title: 'renamed' })
+  useStore.getState().updateTodo(pooled, { title: 'renamed' })
   assert.equal(todos().find((t) => t.id === pooled)?.pending, true)
-  useStore.getState().updateTodo(pid, pooled, { priority: 'low' })
+  useStore.getState().updateTodo(pooled, { priority: 'low' })
   const after = todos().find((t) => t.id === pooled)
   assert.equal(after?.pending, undefined)
   assert.equal(after?.priority, 'low')
@@ -235,7 +235,7 @@ test('moveTodo moves a todo to the end of another project and remaps an unknown 
   const b = add('B')
   const t = useStore.getState().addTodo(a, { title: 'x', stage: 'custom' })
   useStore.getState().addTodo(b, { title: 'y' })
-  useStore.getState().moveTodo(a, t, b)
+  useStore.getState().moveTodo(t, b)
   const projects = useStore.getState().projects
   const pa = projects.find((p) => p.id === a)!
   const pb = projects.find((p) => p.id === b)!

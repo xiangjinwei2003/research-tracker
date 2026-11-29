@@ -4,7 +4,7 @@
 
 2026年11月29日，回答「对整个代码库进行系统性的架构降熵、规范化归一、模块解耦和复杂度治理……适合大量 Agent 并行开发……重点优化数据的传输方式、用户体验（ux），界面设计（ui）」。
 新建本文件：分层、目录、数据流、规范、验证。过程记录见 `docs/tasks/2026-11-29_架构治理.md`。
-同日，存储改为启动时注入后，数据流第 3 条改写为注入方式；界面状态 store 加入后，数据流新增第 2 条（界面状态），原第 2 至 4 条顺延为第 3 至 5 条；store 拆分后，数据流第 1 条补上分片与类型文件的位置；验证节新增 `npm run check` 一行，`npx tsc -b` 一行补上测试文件一起检查。
+同日，存储改为启动时注入后，数据流第 3 条改写为注入方式；界面状态 store 加入后，数据流新增第 2 条（界面状态），原第 2 至 4 条顺延为第 3 至 5 条；store 拆分后，数据流第 1 条补上分片与类型文件的位置；任务操作改为只用 id 后，第 1 条末尾补上这一约定与 `findTodo`；验证节新增 `npm run check` 一行，`npx tsc -b` 一行补上测试文件一起检查。
 
 ## 1. 产品约束
 
@@ -42,7 +42,7 @@
 
 ## 4. 数据流
 
-1. 领域数据只有一个来源：`src/data/store` 的 `useStore`，按领域分片（`projectsSlice`、`sessionsSlice`、`notesSlice`、`analysesSlice`、`historySlice`），类型集中在 `store/types.ts`。组件用选择器订阅需要的部分，调用 store 的操作修改数据。
+1. 领域数据只有一个来源：`src/data/store` 的 `useStore`，按领域分片（`projectsSlice`、`sessionsSlice`、`notesSlice`、`analysesSlice`、`historySlice`），类型集中在 `store/types.ts`。组件用选择器订阅需要的部分，调用 store 的操作修改数据。任务 id 全局唯一，任务的操作只用 id（`updateTodo(todoId, patch)`、`removeTodo`、`moveTodo`、`toggleTodoDone`），按 id 找任务和所在项目用 `src/data/selectors.ts` 的 `findTodo`。
 2. 界面状态（当前分区、打开的项目详情、右侧笔记栏、记笔记的焦点请求）在 `src/data/ui.ts` 的 `useUi`，不持久化（笔记栏是否固定存为本机偏好）。组件直接调用 `goTo`、`openProject`、`toggleNotesPinned`、`requestNoteFocus`，不把回调一层层传下去。
 3. 派生数据（看板分组、本周汇总、专注统计）由功能目录里的纯函数计算，组件里用 `useMemo` 缓存。
 4. 持久化格式是 `{ state, version }`。store 不判断运行环境，存储后端由启动流程注入：网页版 `src/app/webBoot.ts` 设置防抖写入的 localStorage 并在渲染前水合；桌面版入口先接上数据文件存储，`src/app/boot.ts` 打开文件后水合，水合完成前的写入由文件后端丢弃。文件先写临时文件再改名，每天第一次写入前备份。读写状态（正常、读不出、版本更新、写入失败）由 `src/data/persist.ts` 统一报告。

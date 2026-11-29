@@ -1,7 +1,8 @@
-import { PROJECT_COLOR_PRESETS, PROJECT_TAG_ORDER, type Todo } from '@/data/types'
+import { PROJECT_COLOR_PRESETS, PROJECT_TAG_ORDER, type Project, type Todo } from '@/data/types'
 import { uid } from '@/shared/lib/id'
 import { stamp, makeUndo, pushUndo, reorderBy } from './helpers'
 import type { ProjectsSlice, SliceCreator } from './types'
+import { findTodo } from '@/data/selectors'
 
 export const createProjectsSlice: SliceCreator<ProjectsSlice> = (set, get) => ({
   projects: [],
@@ -123,58 +124,42 @@ export const createProjectsSlice: SliceCreator<ProjectsSlice> = (set, get) => ({
     return id
   },
 
-  updateTodo: (projectId, todoId, patch) => {
+  updateTodo: (todoId, patch) => {
     set((s) => ({
-      projects: s.projects.map((p) =>
-        p.id !== projectId
-          ? p
-          : {
-              ...p,
-              todos: p.todos.map((t) => {
-                if (t.id !== todoId) return t
-                const next = withDoneAt(t, { ...t, ...patch })
-                // 指定优先级即离开待分配组。
-                if (patch.priority && patch.pending === undefined) delete next.pending
-                return next
-              }),
-              updatedAt: stamp(),
-            },
-      ),
+      projects: mapTodo(s.projects, todoId, (t) => {
+        const next = withDoneAt(t, { ...t, ...patch })
+        // 指定优先级即离开待分配组。
+        if (patch.priority && patch.pending === undefined) delete next.pending
+        return next
+      }),
     }))
   },
 
-  removeTodo: (projectId, todoId) => {
-    const state = get()
-    const project = state.projects.find((p) => p.id === projectId)
-    if (!project) return ''
-    const idx = project.todos.findIndex((t) => t.id === todoId)
-    if (idx === -1) return ''
-    const todo = project.todos[idx]
+  removeTodo: (todoId) => {
+    const found = findTodo(get().projects, todoId)
+    if (!found) return ''
+    const { project, todo } = found
     const entry = makeUndo(
-      { kind: 'todo-removed', projectId, todo, index: idx },
+      { kind: 'todo-removed', projectId: project.id, todo, index: project.todos.indexOf(todo) },
       `已删除任务「${todo.title || '未命名'}」`,
     )
     set((s) => ({
       projects: s.projects.map((p) =>
-        p.id !== projectId
+        p.id !== project.id
           ? p
-          : {
-              ...p,
-              todos: p.todos.filter((t) => t.id !== todoId),
-              updatedAt: stamp(),
-            },
+          : { ...p, todos: p.todos.filter((t) => t.id !== todoId), updatedAt: stamp() },
       ),
       undoStack: pushUndo(s, entry),
     }))
     return entry.token
   },
 
-  moveTodo: (fromProjectId, todoId, toProjectId) => {
+  moveTodo: (todoId, toProjectId) => {
     set((s) => {
-      const from = s.projects.find((p) => p.id === fromProjectId)
+      const found = findTodo(s.projects, todoId)
       const to = s.projects.find((p) => p.id === toProjectId)
-      const todo = from?.todos.find((t) => t.id === todoId)
-      if (!from || !to || !todo || from === to) return {}
+      if (!found || !to || found.project === to) return {}
+      const { project: from, todo } = found
       const moved: Todo = to.stages.some((st) => st.id === todo.stage)
         ? todo
         : { ...todo, stage: to.stage }
@@ -199,19 +184,9 @@ export const createProjectsSlice: SliceCreator<ProjectsSlice> = (set, get) => ({
     }))
   },
 
-  toggleTodoDone: (projectId, todoId) => {
+  toggleTodoDone: (todoId) => {
     set((s) => ({
-      projects: s.projects.map((p) =>
-        p.id !== projectId
-          ? p
-          : {
-              ...p,
-              todos: p.todos.map((t) =>
-                t.id === todoId ? withDoneAt(t, { ...t, done: !t.done }) : t,
-              ),
-              updatedAt: stamp(),
-            },
-      ),
+      projects: mapTodo(s.projects, todoId, (t) => withDoneAt(t, { ...t, done: !t.done })),
     }))
   },
 })
@@ -224,4 +199,13 @@ function withDoneAt(before: Todo, after: Todo): Todo {
     return rest
   }
   return after
+}
+
+/** 改动一个任务：只重建它所在的项目，并更新该项目的 updatedAt。 */
+function mapTodo(projects: Project[], todoId: string, change: (todo: Todo) => Todo): Project[] {
+  return projects.map((p) =>
+    p.todos.some((t) => t.id === todoId)
+      ? { ...p, todos: p.todos.map((t) => (t.id === todoId ? change(t) : t)), updatedAt: stamp() }
+      : p,
+  )
 }

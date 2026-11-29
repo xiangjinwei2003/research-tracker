@@ -257,7 +257,7 @@ export const ProjectRow = memo(function ProjectRow({
                     >
                       <Checkbox
                         checked={false}
-                        onChange={() => completeTodo(project.id, todo.id, todo.title)}
+                        onChange={() => completeTodo(todo.id)}
                         label={`标记「${todo.title}」为已完成`}
                       />
                       <span className="min-w-0 flex-1 truncate text-secondary-foreground">
@@ -266,7 +266,7 @@ export const ProjectRow = memo(function ProjectRow({
                       <DateButton
                         value={todo.endDate}
                         todayIso={t}
-                        onChange={(d) => updateTodo(project.id, todo.id, { endDate: d })}
+                        onChange={(d) => updateTodo(todo.id, { endDate: d })}
                       />
                     </li>
                   )
@@ -298,7 +298,7 @@ export const ProjectRow = memo(function ProjectRow({
                   open={datingId !== null}
                   onPick={(iso) => {
                     const id = datingRef.current
-                    if (id) updateTodo(project.id, id, { endDate: iso })
+                    if (id) updateTodo(id, { endDate: iso })
                   }}
                   onClose={closeDating}
                   input={inputRef}
@@ -344,11 +344,7 @@ export const ProjectRow = memo(function ProjectRow({
         ) : null}
       </li>
       {promptTodoId ? (
-        <TodoPromptDialog
-          projectId={project.id}
-          todoId={promptTodoId}
-          onClose={() => setPromptTodoId(null)}
-        />
+        <TodoPromptDialog todoId={promptTodoId} onClose={() => setPromptTodoId(null)} />
       ) : null}
     </>
   )
