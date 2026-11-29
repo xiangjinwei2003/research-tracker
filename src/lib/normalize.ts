@@ -72,7 +72,6 @@ function normalizeTodo(raw: unknown, validIds: Set<string>, projectStage: string
     stage: typeof t.stage === 'string' && validIds.has(t.stage) ? t.stage : projectStage,
   }
   if (t.priority === 'high' || t.priority === 'normal' || t.priority === 'low') todo.priority = t.priority
-  if (t.inWeek) todo.inWeek = true
   if (t.pending) todo.pending = true
   if (typeof t.notes === 'string') todo.notes = t.notes
   if (todo.done && typeof t.doneAt === 'string' && t.doneAt) todo.doneAt = t.doneAt

@@ -52,6 +52,15 @@ test('normalizeProject maps milestones to todos and drops startDate', () => {
   assert.equal('startDate' in p.todos[0], false)
 })
 
+test('normalizeProject drops the old 近期重点 pin from todos', () => {
+  const p = normalizeProject({
+    title: 'x',
+    todos: [{ title: 't', endDate: '', inWeek: true, pending: true }],
+  })
+  assert.equal('inWeek' in p.todos[0], false)
+  assert.equal(p.todos[0].pending, true)
+})
+
 test('normalizeProject heals null todos and empty collaborators', () => {
   const p = normalizeProject({ title: 'x', todos: [null], collaborators: [{}] })
   assert.equal(p.todos.length, 1)

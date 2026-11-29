@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { dateFromToday, fmtMD, parse, today } from "@/lib/date";
+import { fmtMD, parse, today } from "@/lib/date";
 import {
   BOARD_GROUPS,
   boardGroup,
@@ -19,7 +19,6 @@ import {
   parseTodoDragPayload,
   type BoardFilters,
   type BoardGroup,
-  type BoardRange,
   type DueFilter,
 } from "@/lib/board";
 import { PRIORITY_META, type Project } from "@/lib/types";
@@ -49,7 +48,6 @@ export function Board({ onEdit }: Props) {
   const updateTodo = useStore((s) => s.updateTodo);
   const [query, setQuery] = useState("");
   const [projectId, setProjectId] = useState("all");
-  const [range, setRange] = useState<BoardRange>("recent");
   const [due, setDue] = useState<DueFilter>("any");
   const [taskTarget, setTaskTarget] = useState<TaskTarget | null>(null);
   const [overCol, setOverCol] = useState<BoardGroup | null>(null);
@@ -69,24 +67,17 @@ export function Board({ onEdit }: Props) {
       ? projectId
       : "all";
   const now = today();
-  const end = dateFromToday(7);
   const filters: BoardFilters = useMemo(
-    () => ({ today: now, end, query, projectId: effectiveProjectId, range, due }),
-    [now, end, query, effectiveProjectId, range, due],
+    () => ({ today: now, query, projectId: effectiveProjectId, due }),
+    [now, query, effectiveProjectId, due],
   );
   const result = useMemo(() => buildBoard(projects, filters), [projects, filters]);
-  // 标题下的摘要按全部未完成任务统计，不受下方筛选影响。
+  // 标题下的摘要按全部未完成任务统计，不受筛选影响。
   const totals = useMemo(
     () =>
-      buildBoard(projects, {
-        today: now,
-        end,
-        query: "",
-        projectId: "all",
-        range: "all",
-        due: "any",
-      }).stats,
-    [projects, now, end],
+      buildBoard(projects, { today: now, query: "", projectId: "all", due: "any" })
+        .stats,
+    [projects, now],
   );
   const filtered = !!query.trim() || effectiveProjectId !== "all" || due !== "any";
   const filterCount =
@@ -107,7 +98,6 @@ export function Board({ onEdit }: Props) {
   /** 标题下的逾期、今天到期统计按全部任务算，点击时清掉其他条件，只按日期看。 */
   const showOnly = (next: DueFilter) => {
     clearFilters();
-    setRange("all");
     setDue(next);
   };
   const openTaskDialog = (group: BoardGroup = "pending") =>
@@ -123,7 +113,6 @@ export function Board({ onEdit }: Props) {
     );
     if (visible) return;
     clearFilters();
-    setRange("recent");
   };
   // N 新建任务，/ 聚焦搜索。
   const searchRef = useRef<HTMLInputElement>(null);
@@ -169,9 +158,9 @@ export function Board({ onEdit }: Props) {
       (p) => p.id === parsed.projectId && !p.archived,
     );
     const todo = project?.todos.find((t) => t.id === parsed.todoId && !t.done);
-    if (!project || !todo) return;
-    updateTodo(project.id, todo.id, { inWeek: true, ...groupPatch(group) });
-    toast({ message: `已加入近期重点，设为${groupMeta(group).label}` });
+    if (!project || !todo || boardGroup(todo) === group) return;
+    updateTodo(project.id, todo.id, groupPatch(group));
+    toast({ message: `已设为${groupMeta(group).label}` });
   };
 
   const todayDate = parse(now) ?? new Date();
@@ -214,37 +203,9 @@ export function Board({ onEdit }: Props) {
           tint="text-ring"
           title="任务"
           subtitle={dateLine}
-        />
-
-        {activeProjects.length ? (
-          <>
-            <div
-              id="task-board"
-              className="mt-6 flex min-w-0 flex-wrap items-center gap-2"
-            >
-              <div
-                className="inline-flex h-8 rounded-md bg-muted p-0.5"
-                role="group"
-                aria-label="显示范围"
-              >
-                {(["recent", "all"] as const).map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={range === value}
-                    onClick={() => setRange(value)}
-                    className={cn(
-                      "rounded-[5px] px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      range === value
-                        ? "bg-input font-medium text-foreground"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {value === "recent" ? "近期重点" : "全部任务"}
-                  </button>
-                ))}
-              </div>
-              <div className="ml-auto flex min-w-0 items-center gap-1">
+          actions={
+            activeProjects.length ? (
+              <>
                 <label className="group relative flex h-8 min-w-0 items-center">
                   <Search
                     size={15}
@@ -329,11 +290,15 @@ export function Board({ onEdit }: Props) {
                   <Plus />
                   <span className="max-sm:hidden">新建任务</span>
                 </Button>
-              </div>
-            </div>
+              </>
+            ) : undefined
+          }
+        />
 
+        {activeProjects.length ? (
+          <>
             {filtered ? (
-              <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+              <div className="mt-4 flex flex-wrap items-center gap-1.5 text-xs">
                 {query.trim() ? (
                   <FilterChip
                     label={`搜索「${query.trim()}」`}
@@ -360,7 +325,7 @@ export function Board({ onEdit }: Props) {
             ) : null}
 
             {result.items.length || dragActive ? (
-              <div className="mt-5 space-y-6">
+              <div className="mt-6 space-y-6">
                 {sections.map(({ group, items }) => {
                   if (!items.length && !dragActive) return null;
                   const meta = groupMeta(group);
@@ -414,7 +379,6 @@ export function Board({ onEdit }: Props) {
                                 project={item.project}
                                 todo={item.todo}
                                 today={now}
-                                pinnedExtra={item.pinnedExtra}
                                 dragging={draggingKey === key}
                                 onOpen={() =>
                                   setTaskTarget({ mode: "edit", todoId: item.todo.id })
@@ -458,9 +422,7 @@ export function Board({ onEdit }: Props) {
             ) : (
               <Empty
                 filtered={filtered}
-                recent={range === "recent"}
                 onClear={clearFilters}
-                onAll={() => setRange("all")}
                 onNew={() => openTaskDialog()}
               />
             )}
@@ -529,39 +491,23 @@ function FilterChip({ label, onClear }: { label: string; onClear: () => void }) 
 
 function Empty({
   filtered,
-  recent,
   onClear,
-  onAll,
   onNew,
 }: {
   filtered: boolean;
-  recent: boolean;
   onClear: () => void;
-  onAll: () => void;
   onNew: () => void;
 }) {
   return (
     <div className="mt-12 flex flex-col items-center py-6 text-center">
       <p className="text-base font-medium">
-        {filtered
-          ? "没有符合筛选的任务"
-          : recent
-            ? "近 7 天没有任务"
-            : "所有任务都完成了"}
+        {filtered ? "没有符合筛选的任务" : "所有任务都完成了"}
       </p>
       <p className="mt-1 text-sm text-muted-foreground">
-        {filtered
-          ? "调整条件，或清除筛选。"
-          : recent
-            ? "近期重点显示逾期、7 天内到期和手动加入的任务。"
-            : "新建一项任务，或在项目里添加。"}
+        {filtered ? "调整条件，或清除筛选。" : "新建一项任务，或在项目里添加。"}
       </p>
       <div className="mt-5 flex justify-center gap-2">
-        {filtered ? (
-          <Button onClick={onClear}>清除筛选</Button>
-        ) : recent ? (
-          <Button onClick={onAll}>查看全部任务</Button>
-        ) : null}
+        {filtered ? <Button onClick={onClear}>清除筛选</Button> : null}
         <Button variant="primary" onClick={onNew}>
           <Plus />
           新建任务

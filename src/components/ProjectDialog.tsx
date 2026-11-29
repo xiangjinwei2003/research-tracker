@@ -211,8 +211,7 @@ export function ProjectDialog({ projectId, onClose }: Props) {
 /* ---------- Subcomponents ---------- */
 
 /**
- * Compact swatch + preset palette for the project's accent color. The chosen
- * color surfaces as a quiet spine in 本周重点 / 项目总览 so same-project cards group.
+ * 项目身份色的色块与预设色板。选中的颜色显示为任务行和项目列表里的圆点。
  */
 function ProjectColorPicker({
   value,

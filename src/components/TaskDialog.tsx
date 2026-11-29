@@ -115,12 +115,10 @@ function CreateTask({
     const clean = title.trim();
     if (!clean || !projectId) return;
     writeLastProject(projectId);
-    // 从首页新建的任务手动加入近期重点，保证建完就能在列表里看到。
     const todoId = addTodo(projectId, {
       title: clean,
       ...groupPatch(group),
       endDate,
-      inWeek: true,
       ...(notes.trim() ? { notes: notes.trim() } : {}),
     });
     onClose();

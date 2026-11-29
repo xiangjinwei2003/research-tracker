@@ -250,7 +250,7 @@ export const ProjectRow = memo(function ProjectRow({
                       }
                       title={
                         draggableTodos
-                          ? "拖到上方任务列表，加入近期重点并设为该优先级"
+                          ? "拖到上方任务列表的分组里，改为该分组"
                           : undefined
                       }
                       className={cn(

@@ -101,11 +101,6 @@ export interface Todo {
    * 指定优先级（updateTodo 里设置 priority 会清掉此标记）。Absent = 已分配。
    */
   pending?: boolean
-  /**
-   * Manually pinned into 本周重点 from the project overview, so it shows there
-   * even when its due date is outside the rolling window. Absent = not pinned.
-   */
-  inWeek?: boolean
   notes?: string
   /** 勾掉的时刻（ISO）。取消勾选时清除；Schema 8 之前完成的任务没有这个字段。 */
   doneAt?: string
@@ -141,9 +136,8 @@ export interface Project {
   /** 标签，按 PROJECT_TAG_ORDER 排序且不重复。Absent = 无标签。 */
   tags?: ProjectTag[]
   /**
-   * Per-project accent color (a raw CSS color string, e.g. oklch). Used as a
-   * quiet identity cue so cards from the same project group visually in 本周重点.
-   * Always non-empty after normalization (auto-assigned from PROJECT_COLOR_PRESETS).
+   * 项目身份色（单个 CSS 颜色字符串，如 oklch），任务行和项目列表里的圆点用它区分项目。
+   * 归一化后一定非空（未设置时从 PROJECT_COLOR_PRESETS 自动分配）。
    */
   color: string
   /** Current main stage; must be an id in `stages`. */

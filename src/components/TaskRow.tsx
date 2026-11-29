@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { ExternalLink, Ellipsis, Flag, Pin, StickyNote, Timer } from "lucide-react";
+import { ExternalLink, Ellipsis, Flag, StickyNote, Timer } from "lucide-react";
 import { useStore } from "@/lib/store";
 import {
   PRIORITY_META,
@@ -8,8 +8,7 @@ import {
   type Project,
   type Todo,
 } from "@/lib/types";
-import { dateFromToday, dueLabel } from "@/lib/date";
-import { toast } from "@/lib/toast";
+import { dueLabel } from "@/lib/date";
 import { completeTodo, startTodoFocus } from "@/lib/todoActions";
 import {
   DropdownMenu,
@@ -36,7 +35,6 @@ interface Props {
   project: Project;
   todo: Todo;
   today: string;
-  pinnedExtra: boolean;
   dragging: boolean;
   /** 打开任务详情。 */
   onOpen: () => void;
@@ -71,7 +69,6 @@ export function TaskRow({
   project,
   todo,
   today,
-  pinnedExtra,
   dragging,
   onOpen,
   onOpenProject,
@@ -102,26 +99,11 @@ export function TaskRow({
   };
   const focus = (plannedMin: number) =>
     startTodoFocus(project.id, todo.id, plannedMin);
-  const setPinned = (value: boolean) => {
-    updateTodo(project.id, todo.id, { inWeek: value });
-    const remains =
-      !value && !!todo.endDate && todo.endDate <= dateFromToday(7);
-    toast({
-      message: value
-        ? "已手动加入近期重点"
-        : remains
-          ? "已取消手动加入；任务因截止日期仍会自动显示"
-          : "已取消手动加入",
-    });
-  };
 
   const manageItems = ({ Item, Separator, Label }: MenuParts) => (
     <>
       <Item onSelect={onOpenProject}>
         <ExternalLink /> 打开所属项目
-      </Item>
-      <Item onSelect={() => setPinned(!todo.inWeek)}>
-        <Pin /> {todo.inWeek ? "取消手动加入" : "手动加入近期重点"}
       </Item>
       <Separator />
       <Label>优先级</Label>
@@ -193,15 +175,6 @@ export function TaskRow({
                   >
                     {due.tone === "overdue" ? <Flag size={11} strokeWidth={2.4} /> : null}
                     {due.text}
-                  </span>
-                ) : null}
-                {pinnedExtra ? (
-                  <span
-                    className="inline-flex shrink-0 items-center text-muted-foreground"
-                    title="手动加入近期重点"
-                    aria-label="手动加入近期重点"
-                  >
-                    <Pin size={11} />
                   </span>
                 ) : null}
                 {notes ? (

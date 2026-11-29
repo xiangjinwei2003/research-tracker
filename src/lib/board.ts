@@ -6,12 +6,9 @@ import {
   type Todo,
 } from "./types";
 
-export type BoardRange = "recent" | "all";
-
 export interface BoardItem {
   project: Project;
   todo: Todo;
-  pinnedExtra: boolean;
 }
 
 /**
@@ -22,10 +19,8 @@ export type DueFilter = "any" | "overdue" | "undated" | (string & {});
 
 export interface BoardFilters {
   today: string;
-  end: string;
   query: string;
   projectId: string;
-  range: BoardRange;
   due: DueFilter;
 }
 
@@ -85,15 +80,6 @@ export function buildBoard(
       .includes(query);
     for (const todo of project.todos) {
       if (todo.done) continue;
-      const inWindow = !!todo.endDate && todo.endDate <= filters.end;
-      // 待分配的待办在两种范围下都显示，等用户定优先级。
-      if (
-        filters.range === "recent" &&
-        !inWindow &&
-        !todo.inWeek &&
-        !todo.pending
-      )
-        continue;
       if (!matchesDue(todo, filters.due, filters.today)) continue;
       if (
         query &&
@@ -101,12 +87,7 @@ export function buildBoard(
         !todo.title.toLocaleLowerCase("zh-CN").includes(query)
       )
         continue;
-      // 待分配的任务本来就在近期重点里显示，不再标「手动加入」。
-      items.push({
-        project,
-        todo,
-        pinnedExtra: !!todo.inWeek && !inWindow && !todo.pending,
-      });
+      items.push({ project, todo });
     }
   }
   items.sort(sortItems);

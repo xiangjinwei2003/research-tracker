@@ -44,36 +44,32 @@ const projects = [
     todo("today", "Interview today", "2026-09-16"),
     todo("edge", "Window edge", "2026-09-23", { priority: "low" }),
     todo("future", "Far future", "2026-10-01"),
-    todo("pin", "Pinned undated", "", { inWeek: true }),
+    todo("undated", "Undated", ""),
     todo("done", "Done task", "2026-09-16", { done: true }),
   ]),
   project("p2", "Beta Lab", [todo("beta", "Paper draft", "2026-09-17")]),
   project("arch", "Archived", [todo("hidden", "Hidden", "2026-09-16")], true),
 ];
 
-test("recent range is inclusive and includes overdue plus undated manual items", () => {
+test("the board lists every unfinished task of active projects, whatever its due date", () => {
   const result = buildBoard(projects, {
     today: "2026-09-16",
-    end: "2026-09-23",
     query: "",
     projectId: "all",
-    range: "recent",
     due: "any",
   });
   assert.deepEqual(
     result.items.map((x) => x.todo.id),
-    ["late", "today", "beta", "pin", "edge"],
+    ["late", "today", "beta", "future", "undated", "edge"],
   );
-  assert.deepEqual(result.stats, { total: 5, overdue: 1, dueToday: 1 });
+  assert.deepEqual(result.stats, { total: 6, overdue: 1, dueToday: 1 });
 });
 
-test("all range, search, project and overdue filters form an intersection", () => {
+test("search, project and overdue filters form an intersection", () => {
   const all = buildBoard(projects, {
     today: "2026-09-16",
-    end: "2026-09-23",
     query: "alpha",
     projectId: "p1",
-    range: "all",
     due: "overdue",
   });
   assert.deepEqual(
@@ -82,10 +78,8 @@ test("all range, search, project and overdue filters form an intersection", () =
   );
   const taskSearch = buildBoard(projects, {
     today: "2026-09-16",
-    end: "2026-09-23",
     query: "PAPER",
     projectId: "all",
-    range: "all",
     due: "any",
   });
   assert.deepEqual(
@@ -94,28 +88,11 @@ test("all range, search, project and overdue filters form an intersection", () =
   );
 });
 
-test("all range excludes archived projects and completed tasks", () => {
-  const result = buildBoard(projects, {
-    today: "2026-09-16",
-    end: "2026-09-23",
-    query: "",
-    projectId: "all",
-    range: "all",
-    due: "any",
-  });
-  assert.deepEqual(
-    result.items.map((x) => x.todo.id),
-    ["late", "today", "beta", "future", "pin", "edge"],
-  );
-});
-
 test("exact due-date and undated filters only return their matching tasks", () => {
   const base = {
     today: "2026-09-16",
-    end: "2026-09-23",
     query: "",
     projectId: "all",
-    range: "all" as const,
   };
   assert.deepEqual(
     buildBoard(projects, {
@@ -129,7 +106,7 @@ test("exact due-date and undated filters only return their matching tasks", () =
       ...base,
       due: "undated",
     }).items.map((x) => x.todo.id),
-    ["pin"],
+    ["undated"],
   );
 });
 
@@ -143,24 +120,6 @@ test("drag payload accepts both supported payload shapes and rejects malformed d
   assert.equal(parseTodoDragPayload("not-json"), null);
 });
 
-test("pending todos show in 近期重点 regardless of due date", () => {
-  const result = buildBoard(
-    [project("p", "P", [todo("far", "Far pending", "2026-12-01", { pending: true })])],
-    {
-      today: "2026-09-16",
-      end: "2026-09-23",
-      query: "",
-      projectId: "all",
-      range: "recent",
-      due: "any",
-    },
-  );
-  assert.deepEqual(
-    result.items.map((x) => x.todo.id),
-    ["far"],
-  );
-});
-
 test("home groups run high, normal, low, then pending, whatever the pending task's priority", () => {
   const items = buildBoard(
     [
@@ -172,10 +131,8 @@ test("home groups run high, normal, low, then pending, whatever the pending task
     ],
     {
       today: "2026-11-01",
-      end: "2026-11-08",
       query: "",
       projectId: "all",
-      range: "all",
       due: "any",
     },
   ).items;
