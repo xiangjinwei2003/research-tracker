@@ -6,6 +6,7 @@ import { toast } from '@/shared/lib/toast'
 import { getDesktop } from '@/platform/desktop'
 import { switchWindowMode } from '@/platform/windowMode'
 import { NotesView } from './NotesView'
+import { IconButton } from '@/shared/components/IconButton'
 
 /**
  * 置顶的笔记小窗：无边框、浮在其他窗口之上，只显示今天的笔记。标题行用来拖动窗口，
@@ -29,15 +30,9 @@ export function CompactNotes() {
         <span className="min-w-0 truncate text-sm text-muted-foreground">
           {noteDayLabel(today)}
         </span>
-        <button
-          type="button"
-          onClick={backToFull}
-          aria-label="回到完整窗口"
-          title="回到完整窗口"
-          className="ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-ring"
-        >
+        <IconButton label="回到完整窗口" onClick={backToFull} className="ml-auto">
           <Maximize2 size={15} />
-        </button>
+        </IconButton>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-2">
         <NotesView days={days} today={today} compact />

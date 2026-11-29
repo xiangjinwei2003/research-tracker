@@ -18,6 +18,7 @@ import { DataMenu } from '@/features/settings/DataMenu'
 import { DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
 import { TAB_ORDER } from './tabs'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
+import { IconButton } from '@/shared/components/IconButton'
 
 interface Props {
   children: ReactNode
@@ -137,14 +138,15 @@ export function Header({ children, aside }: Props) {
           <div className="flex items-center max-[68.74rem]:justify-center">
             <DataMenu
               trigger={
-                <RailTip rail={rail} label="数据管理">
-                  <DropdownMenuTrigger
-                    className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-ring data-[state=open]:bg-hover"
-                    aria-label="数据管理"
+                <DropdownMenuTrigger asChild>
+                  <IconButton
+                    label="数据管理"
+                    side={rail ? 'right' : 'top'}
+                    className="size-10 rounded-lg"
                   >
                     <Ellipsis size={18} />
-                  </DropdownMenuTrigger>
-                </RailTip>
+                  </IconButton>
+                </DropdownMenuTrigger>
               }
             />
           </div>
@@ -186,11 +188,10 @@ export function Header({ children, aside }: Props) {
               <div className="md:hidden">
                 <DataMenu
                   trigger={
-                    <DropdownMenuTrigger
-                      className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-hover"
-                      aria-label="数据管理"
-                    >
-                      <Ellipsis size={17} />
+                    <DropdownMenuTrigger asChild>
+                      <IconButton label="数据管理" className="size-8">
+                        <Ellipsis size={17} />
+                      </IconButton>
                     </DropdownMenuTrigger>
                   }
                 />

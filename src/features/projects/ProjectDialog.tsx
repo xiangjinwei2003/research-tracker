@@ -21,6 +21,8 @@ import { CollapsibleSection } from '@/shared/components/CollapsibleSection'
 import { SectionHeader } from '@/shared/components/SectionHeader'
 import { PriorityButton } from './PriorityButton'
 import { Checkbox } from '@/shared/components/Checkbox'
+import { IconButton } from '@/shared/components/IconButton'
+import { Hint } from '@/shared/components/Hint'
 import { DateButton, DatePrompt } from '@/shared/components/DatePicker'
 import { FolderField } from './FolderField'
 import { folderName, isAbsoluteFolder } from '@/platform/claudeLink'
@@ -205,15 +207,16 @@ function ProjectColorPicker({
   const [open, setOpen] = useState(false)
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="hairline focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-md"
-          style={{ background: value || 'transparent' }}
-          aria-label="项目颜色"
-          title="项目颜色"
-        />
-      </PopoverTrigger>
+      <Hint label="项目颜色">
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className="hairline focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-md"
+            style={{ background: value || 'transparent' }}
+            aria-label="项目颜色"
+          />
+        </PopoverTrigger>
+      </Hint>
       <PopoverContent align="start" className="w-auto p-2">
         <div className="grid grid-cols-6 gap-1.5">
           {PROJECT_COLOR_PRESETS.map((c) => (
@@ -288,17 +291,18 @@ function QuickAddTodo({
           }}
         />
       </DatePrompt>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={submit}
-        disabled={!value.trim()}
-        aria-label="添加任务"
-        title="添加任务"
-      >
-        <Plus />
-      </Button>
+      <Hint label="添加任务">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={submit}
+          disabled={!value.trim()}
+          aria-label="添加任务"
+        >
+          <Plus />
+        </Button>
+      </Hint>
     </div>
   )
 }
@@ -463,16 +467,15 @@ const TodoRow = memo(function TodoRow({
       )}
     >
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
-        <button
-          type="button"
+        <IconButton
+          label="拖动排序"
+          size="sm"
           draggable
           onDragStart={(e) => onDragStart(e, id)}
-          className="reveal inline-flex size-6 shrink-0 cursor-grab items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-ring active:cursor-grabbing"
-          aria-label="拖拽以重排"
-          title="拖拽以重排"
+          className="reveal cursor-grab rounded-sm hover:bg-transparent active:cursor-grabbing"
         >
           <GripVertical size={16} />
-        </button>
+        </IconButton>
         <Checkbox
           checked={value.done}
           // 勾选完成与其他列表一致：提示里可以撤销；取消完成直接写回。

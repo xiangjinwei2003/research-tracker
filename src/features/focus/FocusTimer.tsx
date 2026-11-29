@@ -27,6 +27,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from '@/shared/ui/dropdown-menu'
+import { IconButton } from '@/shared/components/IconButton'
 
 /**
  * 顶栏的专注计时：开始、显示倒计时、提前结束或取消。到点后的记录与提醒在应用根部的
@@ -87,16 +88,15 @@ export function FocusTimer() {
   }, [activeTimer])
 
   const bellButton = (
-    <button
-      type="button"
-      onClick={() => void toggleRemind()}
+    <IconButton
+      label={remindOn ? '结束提醒：开' : '结束提醒：关'}
+      aria-label="结束提醒"
       aria-pressed={remindOn}
-      aria-label={remindOn ? '关闭结束提醒' : '开启结束提醒'}
-      title={remindOn ? '结束提醒：开' : '结束提醒：关'}
-      className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-ring"
+      onClick={() => void toggleRemind()}
+      className="rounded-full"
     >
-      {remindOn ? <Bell size={14} /> : <BellOff size={14} className="text-muted-foreground" />}
-    </button>
+      {remindOn ? <Bell size={14} /> : <BellOff size={14} />}
+    </IconButton>
   )
 
   if (!activeTimer) {
@@ -215,24 +215,20 @@ export function FocusTimer() {
       </div>
       <div className="flex items-center">
         {bellButton}
-        <button
-          type="button"
+        <IconButton
+          label="结束并记录"
           onClick={onFinishEarly}
-          title="结束并记录"
-          aria-label="结束并记录"
-          className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-hover hover:text-success focus-ring"
+          className="rounded-full hover:text-success"
         >
           <Check size={14} />
-        </button>
-        <button
-          type="button"
+        </IconButton>
+        <IconButton
+          label="取消（不记录）"
           onClick={onCancel}
-          title="取消（不记录）"
-          aria-label="取消（不记录）"
-          className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-hover hover:text-destructive focus-ring"
+          className="rounded-full hover:text-destructive"
         >
           <X size={14} />
-        </button>
+        </IconButton>
       </div>
     </div>
   )

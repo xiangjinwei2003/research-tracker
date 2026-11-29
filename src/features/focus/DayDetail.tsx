@@ -1,9 +1,9 @@
 import { format } from 'date-fns'
 import { Clock3, Plus, Trash2 } from 'lucide-react'
 import { fmtHM, fmtMinutes } from '@/shared/lib/date'
-import { cn } from '@/shared/lib/cn'
 import type { ResolvedSession } from './sessionStats'
 import { Widget } from './Widget'
+import { IconButton } from '@/shared/components/IconButton'
 
 const WEEKDAY_CN = ['一', '二', '三', '四', '五', '六', '日'] as const
 
@@ -42,15 +42,9 @@ export function DayDetail({ date, iso, todayIso, rows, onRemove, onAdd, classNam
             </span>
           ) : null}
           {iso <= todayIso ? (
-            <button
-              type="button"
-              onClick={onAdd}
-              aria-label="补记专注"
-              title="补记专注"
-              className="-my-1 -mr-1.5 ml-2 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-ring"
-            >
+            <IconButton label="补记专注" onClick={onAdd} className="-my-1 -mr-1.5 ml-2">
               <Plus size={16} />
-            </button>
+            </IconButton>
           ) : null}
         </>
       }
@@ -88,20 +82,14 @@ export function DayDetail({ date, iso, todayIso, rows, onRemove, onAdd, classNam
                   {r.session.note}
                 </span>
               ) : null}
-              <button
-                type="button"
-                onClick={() => onRemove(r)}
+              <IconButton
+                label="删除记录"
                 aria-label="删除这条专注记录"
-                title="删除记录"
-                className={cn(
-                  'ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors sm:ml-0',
-                  'reveal',
-                  'hover:text-destructive',
-                  'focus-ring',
-                )}
+                onClick={() => onRemove(r)}
+                className="reveal ml-auto hover:text-destructive sm:ml-0"
               >
                 <Trash2 size={14} />
-              </button>
+              </IconButton>
             </li>
           ))}
         </ul>

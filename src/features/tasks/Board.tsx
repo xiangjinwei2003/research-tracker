@@ -19,6 +19,8 @@ import { PRIORITY_META } from '@/data/types'
 import { toast } from '@/shared/lib/toast'
 import { isBareShortcut, overlayIsOpen } from '@/shared/lib/keyboard'
 import { cn } from '@/shared/lib/cn'
+import { IconButton } from '@/shared/components/IconButton'
+import { Hint } from '@/shared/components/Hint'
 import { TaskRow } from './TaskRow'
 import { NewTaskDialog, type NewTaskTarget } from './TaskDialog'
 import { Dashboard } from '@/features/projects/Dashboard'
@@ -233,18 +235,19 @@ export function Board() {
                     ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => openTaskDialog()}
-                  className="ml-1 max-sm:w-8 max-sm:px-0"
-                  aria-label="新建任务"
-                  aria-keyshortcuts="N"
-                  title="新建任务（N）"
-                >
-                  <Plus />
-                  <span className="max-sm:hidden">新建任务</span>
-                </Button>
+                <Hint label="新建任务" shortcut="N">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => openTaskDialog()}
+                    className="ml-1 max-sm:w-8 max-sm:px-0"
+                    aria-label="新建任务"
+                    aria-keyshortcuts="N"
+                  >
+                    <Plus />
+                    <span className="max-sm:hidden">新建任务</span>
+                  </Button>
+                </Hint>
               </>
             ) : undefined
           }
@@ -303,14 +306,13 @@ export function Board() {
                           <span aria-hidden className={cn('size-2.5 rounded-full', meta.dot)} />
                         }
                         actions={
-                          <button
-                            className="reveal flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-ring"
+                          <IconButton
+                            label={`新建${meta.label}任务`}
+                            className="reveal"
                             onClick={() => openTaskDialog(group)}
-                            aria-label={`新建${meta.label}任务`}
-                            title={`新建${meta.label}任务`}
                           >
                             <Plus size={16} />
-                          </button>
+                          </IconButton>
                         }
                       />
                       {items.length ? (
@@ -392,14 +394,16 @@ function FilterChip({ label, onClear }: { label: string; onClear: () => void }) 
   return (
     <span className="inline-flex h-6 max-w-[16rem] items-center gap-1 rounded-full bg-accent pl-2.5 pr-1 text-accent-foreground">
       <span className="truncate">{label}</span>
-      <button
-        type="button"
-        onClick={onClear}
-        aria-label={`移除筛选：${label}`}
-        className="inline-flex size-4 shrink-0 items-center justify-center rounded-full hover:bg-selected focus-ring"
-      >
-        <X size={11} strokeWidth={2.5} />
-      </button>
+      <Hint label="移除筛选">
+        <button
+          type="button"
+          onClick={onClear}
+          aria-label={`移除筛选：${label}`}
+          className="inline-flex size-4 shrink-0 items-center justify-center rounded-full hover:bg-selected focus-ring"
+        >
+          <X size={11} strokeWidth={2.5} />
+        </button>
+      </Hint>
     </span>
   )
 }

@@ -10,6 +10,7 @@ import { cn } from '@/shared/lib/cn'
 import { DatePrompt } from '@/shared/components/DatePicker'
 import { ProgressPie } from './ProgressPie'
 import { ProjectTodoRow } from './ProjectTodoRow'
+import { IconButton } from '@/shared/components/IconButton'
 import { TodoPromptDialog } from '@/features/prompts/TodoPromptDialog'
 import {
   ContextMenu,
@@ -150,20 +151,21 @@ export const ProjectRow = memo(function ProjectRow({
         dropTarget && 'drop-target hover:bg-accent',
       )}
     >
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
+      <IconButton
+        label={open ? '收起任务' : '展开任务'}
         aria-label={open ? `收起「${title}」的任务` : `展开「${title}」的任务`}
+        aria-expanded={open}
+        size="sm"
+        onClick={() => setOpen((v) => !v)}
         disabled={dimmed}
-        className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-ring disabled:invisible"
+        className="hover:bg-transparent disabled:invisible"
       >
         <ChevronRight
           size={14}
           strokeWidth={2.4}
           className={cn('transition-transform', open && 'rotate-90')}
         />
-      </button>
+      </IconButton>
       <button
         type="button"
         onClick={() => openProject(project.id)}
@@ -184,8 +186,9 @@ export const ProjectRow = memo(function ProjectRow({
         })}
       </button>
       {remaining > 0 ? (
-        <span className="shrink-0 text-xs tabular-nums text-muted-foreground" title="未完成任务">
+        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
           {remaining}
+          <span className="sr-only"> 项未完成</span>
         </span>
       ) : null}
     </div>

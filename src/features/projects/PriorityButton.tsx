@@ -1,5 +1,6 @@
 import { PRIORITY_META, PRIORITY_ORDER, type Priority } from '@/data/types'
 import { cn } from '@/shared/lib/cn'
+import { Hint } from '@/shared/components/Hint'
 
 interface Props {
   priority: Priority
@@ -25,23 +26,24 @@ export function PriorityButton({ priority, pending, onChange, className }: Props
     : PRIORITY_ORDER[(PRIORITY_ORDER.indexOf(priority) + 1) % PRIORITY_ORDER.length]
 
   return (
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation()
-        onChange(next)
-      }}
-      title={`优先级：${meta.label}`}
-      aria-label={`优先级：${meta.label}`}
-      className={cn(
-        'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-xs transition-colors',
-        'hover:bg-hover focus-ring',
-        meta.text,
-        className,
-      )}
-    >
-      <span aria-hidden className={cn('size-2 shrink-0 rounded-full', meta.dot)} />
-      {meta.short}
-    </button>
+    <Hint label={`优先级：${meta.label}`}>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation()
+          onChange(next)
+        }}
+        aria-label={`优先级：${meta.label}`}
+        className={cn(
+          'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-xs transition-colors',
+          'hover:bg-hover focus-ring',
+          meta.text,
+          className,
+        )}
+      >
+        <span aria-hidden className={cn('size-2 shrink-0 rounded-full', meta.dot)} />
+        {meta.short}
+      </button>
+    </Hint>
   )
 }

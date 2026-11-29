@@ -13,6 +13,8 @@ import {
 } from '@/shared/ui/dropdown-menu'
 import { NoteLinkPicker, type NoteLink } from './NoteLinkPicker'
 import { useAutosize } from './useAutosize'
+import { IconButton } from '@/shared/components/IconButton'
+import { Hint } from '@/shared/components/Hint'
 
 export interface NoteRowHandlers {
   register: (id: string, el: HTMLTextAreaElement | null) => void
@@ -31,9 +33,6 @@ interface Props {
   placeholder?: string
   handlers: NoteRowHandlers
 }
-
-const ICON_BUTTON =
-  'inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-ring data-[state=open]:bg-hover data-[state=open]:text-foreground'
 
 export const NoteRow = memo(function NoteRow({
   entry,
@@ -106,14 +105,16 @@ export const NoteRow = memo(function NoteRow({
               style={{ background: project?.color ?? 'var(--muted-foreground)' }}
             />
             <span className="truncate">{linkLabel}</span>
-            <button
-              type="button"
-              onClick={() => handlers.onLink(entry, null)}
-              aria-label="取消关联"
-              className="reveal inline-flex size-4 shrink-0 items-center justify-center rounded-sm hover:text-foreground focus-ring"
-            >
-              <X size={12} />
-            </button>
+            <Hint label="取消关联">
+              <button
+                type="button"
+                onClick={() => handlers.onLink(entry, null)}
+                aria-label="取消关联"
+                className="reveal inline-flex size-4 shrink-0 items-center justify-center rounded-sm hover:text-foreground focus-ring"
+              >
+                <X size={12} />
+              </button>
+            </Hint>
           </div>
         ) : null}
         {sent.length ? <SentLine sent={sent} /> : null}
@@ -121,19 +122,15 @@ export const NoteRow = memo(function NoteRow({
       {ghost ? null : (
         <div className="reveal -my-0.5 flex shrink-0 items-center gap-0.5">
           {entry.text.trim() ? (
-            <button
-              type="button"
-              onClick={() => handlers.onCompose(entry)}
-              className={ICON_BUTTON}
-              aria-label="转为提示词"
-              title="转为提示词（⌘↩）"
-            >
+            <IconButton label="转为提示词" shortcut="⌘↩" onClick={() => handlers.onCompose(entry)}>
               <SendHorizontal size={15} />
-            </button>
+            </IconButton>
           ) : null}
           <Popover open={linkOpen} onOpenChange={setLinkOpen}>
-            <PopoverTrigger className={ICON_BUTTON} aria-label="关联任务" title="关联任务">
-              <Link2 size={15} />
+            <PopoverTrigger asChild>
+              <IconButton label="关联任务">
+                <Link2 size={15} />
+              </IconButton>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-80 p-2">
               <NoteLinkPicker
@@ -146,8 +143,10 @@ export const NoteRow = memo(function NoteRow({
             </PopoverContent>
           </Popover>
           <DropdownMenu>
-            <DropdownMenuTrigger className={ICON_BUTTON} aria-label="更多操作">
-              <Ellipsis size={16} />
+            <DropdownMenuTrigger asChild>
+              <IconButton label="更多操作">
+                <Ellipsis size={16} />
+              </IconButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem destructive onSelect={() => handlers.onDelete(entry)}>

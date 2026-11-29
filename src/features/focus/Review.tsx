@@ -28,6 +28,7 @@ import { AllocationCard, HourCard, RhythmCard } from './FocusStats'
 import { Widget, WidgetNumber } from './Widget'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { ManualSessionDialog } from './ManualSessionDialog'
+import { IconButton } from '@/shared/components/IconButton'
 
 /** Trailing window of the contribution heatmap, in weeks (~4 months). */
 const HEATMAP_WEEKS = 16
@@ -178,27 +179,23 @@ export function Review() {
                 </div>
 
                 <div className="flex items-center gap-1">
-                  <button
-                    type="button"
+                  <IconButton
+                    label={isWeek ? '上一周' : '上个月'}
                     onClick={() => setAnchor((a) => (isWeek ? addWeeks(a, -1) : addMonths(a, -1)))}
-                    aria-label={isWeek ? '上一周' : '上个月'}
-                    title={isWeek ? '上一周' : '上个月'}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-ring"
+                    className="size-8"
                   >
                     <ChevronLeft size={16} />
-                  </button>
+                  </IconButton>
                   <span className="min-w-[9.5rem] text-center mono text-sm text-foreground">
                     {periodLabel}
                   </span>
-                  <button
-                    type="button"
+                  <IconButton
+                    label={isWeek ? '下一周' : '下个月'}
                     onClick={() => setAnchor((a) => (isWeek ? addWeeks(a, 1) : addMonths(a, 1)))}
-                    aria-label={isWeek ? '下一周' : '下个月'}
-                    title={isWeek ? '下一周' : '下个月'}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-ring"
+                    className="size-8"
                   >
                     <ChevronRight size={16} />
-                  </button>
+                  </IconButton>
                   {!isCurrentPeriod ? (
                     <Button variant="ghost" size="sm" onClick={() => setAnchor(new Date())}>
                       {isWeek ? '本周' : '本月'}

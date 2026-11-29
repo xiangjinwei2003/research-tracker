@@ -23,6 +23,7 @@ import {
   ContextMenuTrigger,
 } from '@/shared/ui/context-menu'
 import { Checkbox } from '@/shared/components/Checkbox'
+import { IconButton } from '@/shared/components/IconButton'
 import { TodoPromptDialog } from '@/features/prompts/TodoPromptDialog'
 import { PromptMenuItem } from '@/features/prompts/PromptMenuItem'
 import { cn } from '@/shared/lib/cn'
@@ -157,12 +158,10 @@ export function TaskRow({ project, todo, today, dragging, onDragStart, onDragEnd
             </button>
             <div className="reveal -my-0.5 flex shrink-0 items-center gap-0.5">
               <DropdownMenu>
-                <DropdownMenuTrigger
-                  className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-ring data-[state=open]:bg-hover data-[state=open]:text-foreground"
-                  aria-label={`专注「${title}」`}
-                  title="开始专注"
-                >
-                  <Timer size={15} />
+                <DropdownMenuTrigger asChild>
+                  <IconButton label="开始专注" aria-label={`专注「${title}」`}>
+                    <Timer size={15} />
+                  </IconButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
                   <DropdownMenuItem onSelect={() => focus(30)}>
@@ -174,11 +173,10 @@ export function TaskRow({ project, todo, today, dragging, onDragStart, onDragEnd
                 </DropdownMenuContent>
               </DropdownMenu>
               <DropdownMenu>
-                <DropdownMenuTrigger
-                  className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-ring data-[state=open]:bg-hover data-[state=open]:text-foreground"
-                  aria-label={`管理「${title}」`}
-                >
-                  <Ellipsis size={16} />
+                <DropdownMenuTrigger asChild>
+                  <IconButton label="更多操作" aria-label={`管理「${title}」`}>
+                    <Ellipsis size={16} />
+                  </IconButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
                   <PromptMenuItem kind="dropdown" onSelect={() => setPrompting(true)} />

@@ -10,6 +10,7 @@
 同日，节标题统一后：第 4 节第 7 条末尾补上页面标题、节标题、可折叠的一节各用哪个组件。
 同日，悬停控件统一后：第 4 节第 7 条末尾补上 `reveal-scope` 与 `reveal` 的用法。
 同日，任务详情改由外壳打开后：第 3 节第 2 条加上 `openTodo(todoId)`；第 3 条加上列表里勾选完成用 `useDelayedComplete`。
+同日，提示统一后：第 4 节第 7 条末尾补上 `IconButton`、`Hint` 与原生 title 的分工。
 
 ## 1. 开始之前
 
@@ -48,7 +49,7 @@
 4. 测试与被测文件放在一起，测试也参加类型检查。
 5. 出错要暴露。不写吞掉错误、给默认值、静默降级的代码；允许失败的地方在注释里写明原因。
 6. 注释、提交信息、界面文字用中文。提交信息的第一行用 `feat:`、`fix:`、`refactor:`、`style:`、`docs:`、`chore:` 开头。
-7. 界面：颜色只用 `src/index.css` 里的 Radix 色阶变量；线条与边框 0.5px；字号不超过 4 种，最小 12px；动画少用，需要时 ease-out 250ms 左右；不用「·」作分隔符；不加冗余的说明文字；圆角与阴影克制，嵌套的圆角同心。页面标题用 `shared/components/PageHeader`，节标题用 `SectionHeader`，可折叠的一节用 `CollapsibleSection`。只在悬停时出现的控件：所在的行加 `reveal-scope`，控件加 `reveal`。
+7. 界面：颜色只用 `src/index.css` 里的 Radix 色阶变量；线条与边框 0.5px；字号不超过 4 种，最小 12px；动画少用，需要时 ease-out 250ms 左右；不用「·」作分隔符；不加冗余的说明文字；圆角与阴影克制，嵌套的圆角同心。页面标题用 `shared/components/PageHeader`，节标题用 `SectionHeader`，可折叠的一节用 `CollapsibleSection`。只在悬停时出现的控件：所在的行加 `reveal-scope`，控件加 `reveal`。只有图标的按钮用 `shared/components/IconButton`（提示文字必填），其他需要提示的按钮用 `Hint`；原生 `title` 只用来显示被截断的文字与图表数据点的完整内容。
 8. 文档：改任何 `.md` 都在同一份文档的「改动记录」里写日期、回应的是哪条要求、改了哪一句。
 9. 仓库是公开的：提交里不写个人项目名、个人目录或本机路径。
 
