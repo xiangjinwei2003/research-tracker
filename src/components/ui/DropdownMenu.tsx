@@ -1,4 +1,4 @@
-import * as Radix from '@radix-ui/react-dropdown-menu'
+import { DropdownMenu as Radix } from 'radix-ui'
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 

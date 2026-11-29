@@ -1,0 +1,512 @@
+### Page
+- Page URL: http://127.0.0.1:5173/
+- Page Title: Research Tracker · 科研项目追踪
+### Snapshot
+```yaml
+- generic:
+  - generic:
+    - generic:
+      - region "Notifications alt+T"
+      - complementary [aria-hidden]:
+        - generic:
+          - generic:
+            - generic: Research Tracker
+            - generic: 本地研究工作台
+        - navigation:
+          - button:
+            - generic: 任务看板
+          - button:
+            - generic: 日历
+          - button:
+            - generic: 专注回顾
+          - button:
+            - generic: 归档
+        - generic:
+          - generic:
+            - generic: 进行中项目
+            - generic: "3"
+          - generic:
+            - button:
+              - generic: AI 参与下的自我披露
+              - generic: "6"
+            - button:
+              - generic: 家庭记忆与数字相框
+              - generic: "4"
+            - button:
+              - generic: 跨代协作中的人工智能可见性研究与参与式设计工作坊
+              - generic: "2"
+        - generic:
+          - button:
+            - generic: 深色主题
+          - button:
+            - generic: 数据管理
+          - generic:
+            - generic: 便签
+            - textbox:
+              - /placeholder: 随手记…
+          - paragraph: 数据只保存在此浏览器
+      - banner [aria-hidden]:
+        - generic:
+          - generic:
+            - generic: 工作区 / 任务看板
+            - generic: 9月24日周四
+          - generic:
+            - generic:
+              - generic:
+                - switch [checked]
+              - button: 专注
+            - button:
+              - generic: 新建项目
+      - generic [aria-hidden]:
+        - main:
+          - generic:
+            - generic:
+              - generic:
+                - heading [level=1]: 任务看板
+                - paragraph: 查看优先事项、近期截止与专注投入，然后直接推进下一步。
+              - generic: 9月24日
+            - region:
+              - article:
+                - generic:
+                  - heading [level=2]: 任务分布
+                  - generic: 活动项目
+                - generic:
+                  - generic:
+                    - generic:
+                      - strong: "12"
+                      - generic: 未完成
+                  - generic:
+                    - generic:
+                      - generic: 高优先级
+                      - strong: "3"
+                    - generic:
+                      - generic: 普通优先级
+                      - strong: "5"
+                    - generic:
+                      - generic: 低优先级
+                      - strong: "4"
+                - generic:
+                  - generic: 已完成 1
+                  - button: 查看全部 12
+                  - button: 逾期 1
+              - article:
+                - generic:
+                  - heading [level=2]: 近期截止
+                  - generic: 今天起 8 天
+                - generic:
+                  - button:
+                    - generic: 今天
+                    - strong: "1"
+                  - button:
+                    - generic: 9/25
+                    - strong: "1"
+                  - button:
+                    - generic: 9/26
+                    - strong: "1"
+                  - button:
+                    - generic: 9/27
+                    - strong: "1"
+                  - button:
+                    - generic: 9/28
+                    - strong: "1"
+                  - button:
+                    - generic: 9/29
+                    - strong: "1"
+                  - button [disabled]:
+                    - generic: 9/30
+                    - strong: —
+                  - button:
+                    - generic: 10/1
+                    - strong: "1"
+                - generic:
+                  - button: 未排期 2
+                  - button: 逾期 1
+              - article:
+                - generic:
+                  - generic:
+                    - heading [level=2]: 专注投入
+                    - generic: 全部专注记录
+                  - generic:
+                    - button [pressed]: 7 天
+                    - button: 14 天
+                - generic:
+                  - strong: 3.5 小时
+                  - generic: 6 个有效专注日
+                  - button: 查看回顾
+                - generic:
+                  - generic:
+                    - generic: "60"
+                    - generic: "30"
+                    - generic: "0"
+                  - generic:
+                    - button:
+                      - generic: 9/18
+                    - button:
+                      - generic: 9/19
+                    - button:
+                      - generic: 9/20
+                    - button:
+                      - generic: 9/21
+                    - button:
+                      - generic: 9/22
+                    - button:
+                      - generic: 9/23
+                    - button:
+                      - generic: 9/24
+            - generic:
+              - generic:
+                - heading [level=2]: 任务
+                - generic: "10"
+              - generic:
+                - button [pressed]: 近期重点
+                - button: 全部待办
+              - generic:
+                - textbox:
+                  - /placeholder: 搜索任务或项目
+              - combobox [expanded]:
+                - generic: 全部项目
+              - button: 仅逾期
+              - button: 新建任务
+            - generic:
+              - region:
+                - generic:
+                  - heading [level=2]: 高优先级
+                  - generic: "3"
+                  - button
+                - generic:
+                  - article:
+                    - generic:
+                      - generic:
+                        - button: AI 参与下的自我披露
+                        - button
+                      - generic:
+                        - button: 梳理访谈材料中的价值冲突
+                      - paragraph: 对照原始材料，区分价值冲突与单纯意见分歧。
+                      - generic: 分析
+                      - generic:
+                        - generic: 高
+                        - generic: 逾期 · 9月22日
+                    - generic:
+                      - generic:
+                        - generic: 张
+                        - generic: 陈
+                      - generic:
+                        - generic: 30 分钟
+                        - button
+                        - button: 专注
+                  - article:
+                    - generic:
+                      - generic:
+                        - button: AI 参与下的自我披露
+                        - button
+                      - generic:
+                        - button: 完成 Findings 第二轮修改
+                      - generic: 写作
+                      - generic:
+                        - generic: 高
+                        - generic: 今天到期
+                    - generic:
+                      - generic:
+                        - generic: 张
+                        - generic: 陈
+                      - generic:
+                        - generic: 45 分钟
+                        - button
+                        - button: 专注
+                  - article:
+                    - generic:
+                      - generic:
+                        - button: 家庭记忆与数字相框
+                        - button
+                      - generic:
+                        - button: 确认家庭部署与参与者访谈安排
+                      - generic: 设计
+                      - generic:
+                        - generic: 高
+                        - generic: 9月25日
+                    - generic:
+                      - generic: 独立推进
+                      - generic:
+                        - generic: 275 分钟
+                        - button
+                        - button: 专注
+                - button: 添加任务
+              - region:
+                - generic:
+                  - heading [level=2]: 普通优先级
+                  - generic: "4"
+                  - button
+                - generic:
+                  - article:
+                    - generic:
+                      - generic:
+                        - button: AI 参与下的自我披露
+                        - button
+                      - generic:
+                        - button: 与合作者核对编码分歧
+                      - generic: 分析
+                      - generic:
+                        - generic: 普通
+                        - generic: 9月26日
+                    - generic:
+                      - generic:
+                        - generic: 张
+                        - generic: 陈
+                      - generic:
+                        - button
+                        - button: 专注
+                  - article:
+                    - generic:
+                      - generic:
+                        - button: 家庭记忆与数字相框
+                        - button
+                      - generic:
+                        - button: 检查原型中的照片选择流程
+                      - generic: 分析
+                      - generic:
+                        - generic: 普通
+                        - generic: 9月27日
+                    - generic:
+                      - generic: 独立推进
+                      - generic:
+                        - button
+                        - button: 专注
+                  - article:
+                    - generic:
+                      - generic:
+                        - button: 跨代协作中的人工智能可见性研究与参与式设计工作坊
+                        - button
+                      - generic:
+                        - button: 整理工作坊记录，核对长标题在卡片内的换行与日期显示是否完整
+                      - generic: 分析
+                      - generic:
+                        - generic: 普通
+                        - generic: 9月28日
+                    - generic:
+                      - generic: 独立推进
+                      - generic:
+                        - button
+                        - button: 专注
+                  - article:
+                    - generic:
+                      - generic:
+                        - button: AI 参与下的自我披露
+                        - button
+                      - generic:
+                        - button: 未排期：梳理下一轮访谈提纲
+                      - generic: 分析
+                      - generic:
+                        - generic: 普通
+                        - generic: 手动加入
+                        - generic: 未排期
+                    - generic:
+                      - generic:
+                        - generic: 张
+                        - generic: 陈
+                      - generic:
+                        - button
+                        - button: 专注
+                - button: 添加任务
+              - region:
+                - generic:
+                  - heading [level=2]: 低优先级
+                  - generic: "3"
+                  - button
+                - generic:
+                  - article:
+                    - generic:
+                      - generic:
+                        - button: AI 参与下的自我披露
+                        - button
+                      - generic:
+                        - button: 整理补充材料与数据说明
+                      - generic: 分析
+                      - generic:
+                        - generic: 低
+                        - generic: 9月29日
+                    - generic:
+                      - generic:
+                        - generic: 张
+                        - generic: 陈
+                      - generic:
+                        - button
+                        - button: 专注
+                  - article:
+                    - generic:
+                      - generic:
+                        - button: 家庭记忆与数字相框
+                        - button
+                      - generic:
+                        - button: 更新设备安装说明
+                      - generic: 分析
+                      - generic:
+                        - generic: 低
+                        - generic: 10月1日
+                    - generic:
+                      - generic: 独立推进
+                      - generic:
+                        - button
+                        - button: 专注
+                  - article:
+                    - generic:
+                      - generic:
+                        - button: 家庭记忆与数字相框
+                        - button
+                      - generic:
+                        - button: 手动加入：准备长期部署观察记录
+                      - generic: 分析
+                      - generic:
+                        - generic: 低
+                        - generic: 手动加入
+                        - generic: 10月14日
+                    - generic:
+                      - generic: 独立推进
+                      - generic:
+                        - button
+                        - button: 专注
+                - button: 添加任务
+          - generic:
+            - generic:
+              - generic:
+                - generic:
+                  - heading [level=2]: 项目总览
+                  - paragraph:
+                    - text: 3 个进行中 ·
+                    - generic: 3 个有 14 天内的截止
+                - generic:
+                  - button: 新建项目
+                  - button [expanded]
+              - generic:
+                - generic:
+                  - generic:
+                    - generic:
+                      - heading [level=3]:
+                        - button: AI 参与下的自我披露
+                      - paragraph: 用于独立浏览器验收的测试项目
+                  - generic:
+                    - generic: 数据分析
+                    - generic: CSCW
+                  - generic:
+                    - generic: 今天到期
+                    - generic: · 完成 Findings 第二轮修改 · Sep 24, 2026
+                  - generic:
+                    - generic:
+                      - generic: 研究阶段
+                      - generic:
+                        - text: 分析
+                        - generic: 2/3
+                    - generic:
+                      - generic: 待办
+                      - generic: 1/7
+                    - list:
+                      - listitem:
+                        - button
+                        - generic: 分析
+                        - generic: 梳理访谈材料中的价值冲突
+                        - generic:
+                          - button: Sep 22, 2026
+                      - listitem:
+                        - button
+                        - generic: 写作
+                        - generic: 完成 Findings 第二轮修改
+                        - generic:
+                          - button: Sep 24, 2026
+                      - listitem:
+                        - button
+                        - generic: 分析
+                        - generic: 与合作者核对编码分歧
+                        - generic:
+                          - button: Sep 26, 2026
+                      - listitem:
+                        - button: 还有 3 个未完成…
+                    - generic:
+                      - button: 添加待办
+                  - generic:
+                    - generic:
+                      - generic:
+                        - text: 张老师
+                        - generic: · 等 分析框架反馈
+                - generic:
+                  - generic:
+                    - generic:
+                      - heading [level=3]:
+                        - button: 家庭记忆与数字相框
+                      - paragraph: 用于独立浏览器验收的测试项目
+                  - generic:
+                    - generic: 研究设计
+                    - generic: DIS
+                  - generic:
+                    - generic: 还剩 1 天
+                    - generic: · 确认家庭部署与参与者访谈安排 · Sep 25, 2026
+                  - generic:
+                    - generic:
+                      - generic: 研究阶段
+                      - generic:
+                        - text: 设计
+                        - generic: 1/3
+                    - generic:
+                      - generic: 待办
+                      - generic: 0/4
+                    - list:
+                      - listitem:
+                        - button
+                        - generic: 设计
+                        - generic: 确认家庭部署与参与者访谈安排
+                        - generic:
+                          - button: Sep 25, 2026
+                      - listitem:
+                        - button
+                        - generic: 分析
+                        - generic: 检查原型中的照片选择流程
+                        - generic:
+                          - button: Sep 27, 2026
+                      - listitem:
+                        - button
+                        - generic: 分析
+                        - generic: 更新设备安装说明
+                        - generic:
+                          - button: Oct 1, 2026
+                      - listitem:
+                        - button: 还有 1 个未完成…
+                    - generic:
+                      - button: 添加待办
+                - generic:
+                  - generic:
+                    - generic:
+                      - heading [level=3]:
+                        - button: 跨代协作中的人工智能可见性研究与参与式设计工作坊
+                      - paragraph: 用于独立浏览器验收的测试项目
+                  - generic: 数据分析
+                  - generic:
+                    - generic: 还剩 4 天
+                    - generic: · 整理工作坊记录，核对长标题在卡片内的换行与日期显示是否完整 · Sep 28, 2026
+                  - generic:
+                    - generic:
+                      - generic: 研究阶段
+                      - generic:
+                        - text: 分析
+                        - generic: 2/3
+                    - generic:
+                      - generic: 待办
+                      - generic: 0/2
+                    - list:
+                      - listitem:
+                        - button
+                        - generic: 分析
+                        - generic: 整理工作坊记录，核对长标题在卡片内的换行与日期显示是否完整
+                        - generic:
+                          - button: Sep 28, 2026
+                      - listitem:
+                        - button
+                        - generic: 分析
+                        - generic: 未排期：后续设计材料
+                        - generic:
+                          - button: 设置日期
+                    - generic:
+                      - button: 添加待办
+  - listbox [ref=f8e1313]:
+    - option "全部项目" [active] [selected] [ref=f8e1314]
+    - option "AI 参与下的自我披露" [ref=f8e1318]
+    - option "家庭记忆与数字相框" [ref=f8e1321]
+    - option "跨代协作中的人工智能可见性研究与参与式设计工作坊" [ref=f8e1324]
+```
