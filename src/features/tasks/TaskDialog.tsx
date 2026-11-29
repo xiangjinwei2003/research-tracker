@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent, type RefObject } from 'react'
 import { ExternalLink, Trash2 } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { useActiveProjects } from '@/data/useActiveProjects'
 import { useUi } from '@/data/ui'
 import { boardGroup, groupPatch, type BoardGroup } from './taskBoard'
 import { toast } from '@/shared/lib/toast'
@@ -49,11 +50,6 @@ export function TaskDialog({ target, onClose, onCreated }: Props) {
       onCreated={onCreated}
     />
   )
-}
-
-function useActiveProjects() {
-  const projects = useStore((s) => s.projects)
-  return projects.filter((p) => !p.archived)
 }
 
 const LAST_PROJECT_KEY = 'rt-last-task-project'

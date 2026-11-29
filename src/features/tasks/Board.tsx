@@ -3,6 +3,7 @@ import { format } from 'date-fns'
 import { zhCN } from 'date-fns/locale'
 import { Check, CircleCheck, ListFilter, Plus, Search, X } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { useActiveProjects } from '@/data/useActiveProjects'
 import { fmtMD, parse, today } from '@/shared/lib/date'
 import {
   BOARD_GROUPS,
@@ -43,7 +44,7 @@ export function Board() {
   const [draggingKey, setDraggingKey] = useState<string | null>(null)
   const [dragActive, setDragActive] = useState(false)
   const dragRef = useRef<{ todoId: string; from: BoardGroup } | null>(null)
-  const activeProjects = useMemo(() => projects.filter((p) => !p.archived), [projects])
+  const activeProjects = useActiveProjects()
   const effectiveProjectId =
     projectId === 'all' || activeProjects.some((p) => p.id === projectId) ? projectId : 'all'
   const now = today()

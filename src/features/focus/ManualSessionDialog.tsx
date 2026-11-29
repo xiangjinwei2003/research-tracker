@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useStore } from '@/data/store'
+import { useActiveProjects } from '@/data/useActiveProjects'
 import { manualSpan, recentLabels } from './sessionStats'
 import { today } from '@/shared/lib/date'
 import { toast } from '@/shared/lib/toast'
@@ -58,7 +59,6 @@ export function ManualSessionDialog({ date, onClose }: Props) {
 }
 
 function Form({ initialDate, onClose }: { initialDate: string; onClose: () => void }) {
-  const projects = useStore((s) => s.projects)
   const sessions = useStore((s) => s.sessions)
   const addManualSession = useStore((s) => s.addManualSession)
 
@@ -82,7 +82,7 @@ function Form({ initialDate, onClose }: { initialDate: string; onClose: () => vo
   const error = 'error' in span ? span.error : null
 
   const labels = recentLabels(sessions)
-  const active = projects.filter((p) => !p.archived)
+  const active = useActiveProjects()
 
   const submit = (e: FormEvent) => {
     e.preventDefault()

@@ -12,6 +12,7 @@ import {
 import { zhCN } from 'date-fns/locale'
 import { CalendarDays, CalendarPlus, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { useActiveProjects } from '@/data/useActiveProjects'
 import { toast } from '@/shared/lib/toast'
 import { fmtMD, parse, today } from '@/shared/lib/date'
 import type { Project } from '@/data/types'
@@ -42,7 +43,7 @@ type DragPayload = { projectId: string; todoId: string; title: string; fromKey: 
  * a react-day-picker popover to jump anywhere.
  */
 export function DeadlineCalendar() {
-  const projects = useStore((s) => s.projects).filter((p) => !p.archived)
+  const projects = useActiveProjects()
   const updateTodo = useStore((s) => s.updateTodo)
   const [anchor, setAnchor] = useState<Date>(() => new Date())
   const [pickerOpen, setPickerOpen] = useState(false)
