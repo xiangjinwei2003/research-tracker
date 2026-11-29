@@ -33,7 +33,7 @@ export default defineConfig([
     // (`buttonVariants`, …) from the same module by convention. That trips
     // react-refresh's one-export-kind rule for zero real benefit here — these
     // files are vendored primitives, not hot-edited app components.
-    files: ['src/components/ui/**/*.{ts,tsx}'],
+    files: ['src/shared/ui/**/*.{ts,tsx}'],
     rules: {
       'react-refresh/only-export-components': 'off',
     },

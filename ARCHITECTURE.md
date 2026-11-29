@@ -1,0 +1,65 @@
+# 架构
+
+## 改动记录
+
+2026年11月29日，回答「对整个代码库进行系统性的架构降熵、规范化归一、模块解耦和复杂度治理……适合大量 Agent 并行开发……重点优化数据的传输方式、用户体验（ux），界面设计（ui）」。
+新建本文件：分层、目录、数据流、规范、验证。过程记录见 `docs/tasks/2026-11-29_架构治理.md`。
+
+## 1. 产品约束
+
+1. 单人使用，数据只在本机：网页版存在浏览器 localStorage，桌面版（安装为应用的 claude.ai Artifact）存在 `~/Documents/Research Tracker/research-tracker.json`。
+2. 两种运行环境共用一套代码。桌面版多出：本机文件、全局快捷键、菜单栏、置顶小窗、内置 Claude（sample）。
+3. 唯一的服务端是苹果日历订阅：`api/calendar/[id].ts`（Vercel Function），实现在 `src/server`。
+
+## 2. 分层
+
+从上到下五层。上层可以依赖它下面的任何一层，下层不能依赖上层。
+
+| 层 | 目录 | 内容 | 可以依赖 |
+|---|---|---|---|
+| app | `src/app`、`src/main.tsx` | 组合根：启动流程（网页与桌面）、外壳与导航、全局快捷键、桌面版启动页 | 全部 |
+| features | `src/features/<功能>` | 一个功能的界面与逻辑 | features、platform、data、shared |
+| platform | `src/platform` | 运行环境适配：Artifact 能力、desktop 接口、sample、设置、托盘、快捷键、Claude 会话与深链接、提醒 | platform、data、shared |
+| data | `src/data` | 领域模型：类型、Schema 与迁移、store、持久化、日历订阅的数据格式 | data、shared |
+| shared | `src/shared` | 与业务无关：`ui`（shadcn 原件）、`components`（通用组件）、`lib`（工具函数） | shared |
+| server | `src/server` | 日历订阅接口 | data |
+
+功能之间可以互相导入，但不能形成导入环。
+
+## 3. 功能目录
+
+| 目录 | 内容 |
+|---|---|
+| `features/tasks` | 首页任务列表、任务行、新建与编辑任务、看板的分组与筛选、勾选与专注等任务操作 |
+| `features/projects` | 项目列表、项目行、项目详情、项目目录选择 |
+| `features/notes` | 笔记页、右侧笔记栏、置顶小窗、大纲编辑、关联选择、发送记录、提示词编辑框 |
+| `features/calendar` | 日历页、截止日期月历、苹果日历订阅与同步 |
+| `features/focus` | 专注计时、专注回顾、补记专注、专注统计 |
+| `features/phd` | 博士申请：本周汇总、申请计划材料、点评 |
+| `features/prompts` | 生成提示词：写法、内置 Claude 的调用、任务上的入口 |
+| `features/settings` | 桌面版设置 |
+
+## 4. 数据流
+
+1. 领域数据只有一个来源：`src/data/store.ts` 的 `useStore`。组件用选择器订阅需要的部分，调用 store 的操作修改数据。
+2. 派生数据（看板分组、本周汇总、专注统计）由功能目录里的纯函数计算，组件里用 `useMemo` 缓存。
+3. 持久化格式是 `{ state, version }`：网页版防抖写入 localStorage，桌面版先写临时文件再改名，每天第一次写入前备份。读写状态（正常、读不出、版本更新、写入失败）由 `src/data/persist.ts` 统一报告。
+4. 领域操作只改状态；提示和撤销按钮由功能层负责。
+
+## 5. 规范
+
+1. 格式：Prettier（无分号、单引号、行宽 100）。`npm run format` 写入。
+2. 文件名：组件 `PascalCase.tsx`；hook `useXxx.ts`；逻辑与测试 `camelCase.ts`、`camelCase.test.ts`；`shared/ui` 沿用 shadcn 的小写连字符。同一目录里不要有只差大小写的两个文件。
+3. 导入：跨目录用 `@/`，同目录用 `./`，不带扩展名。`src/server` 与它在运行时导入的 `src/data/calendarSnapshot.ts`、`src/data/ics.ts` 用相对路径，运行时导入带 `.js`（Vercel 函数不解析别名）。
+4. 测试与被测文件放在同一目录，测试只导入本层及以下的模块。
+5. 出错要暴露，不写静默降级。允许失败的地方（读界面偏好等）在注释里写明原因。
+6. 注释与界面文字用中文。界面规则见用户的全局说明「界面设计」一节：Radix 颜色、0.5px 边框、字号不超过 4 种、动画 ease-out 250ms 左右、不用「·」作分隔符、不加冗余说明文字。
+
+## 6. 验证
+
+| 命令 | 内容 |
+|---|---|
+| `npm run lint` | ESLint 与架构检查（`scripts/check-architecture.mjs`：分层方向、导入环、导入写法、文件命名） |
+| `npx tsc -b` | 类型检查 |
+| `npm test` | 单元测试（`src/**/*.test.ts`） |
+| `npm run build`、`npm run build:artifact` | 网页版与桌面版构建 |

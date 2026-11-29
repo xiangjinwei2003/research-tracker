@@ -1,4 +1,4 @@
-import { LOGO_SVG } from '@/lib/logo'
+import { LOGO_SVG } from '@/shared/lib/logo'
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {

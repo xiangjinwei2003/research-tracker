@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
-import { MemFs } from './memFs.ts'
-import { setDesktop } from './desktop.ts'
-import { expandHome, folderExists, listProjectFolders, writeTaskFile } from './folders.ts'
-import { openClaudeLink } from './claudeCode.ts'
+import { MemFs } from '@/data/memFs'
+import { setDesktop } from './desktop'
+import { expandHome, folderExists, listProjectFolders, writeTaskFile } from './folders'
+import { openClaudeLink } from './claudeCode'
 
 const HOME = '/Users/me'
 const fs = new MemFs()

@@ -36,7 +36,7 @@
   },
   "tokenFiles": [
     "src/index.css",
-    "src/lib/types.ts"
+    "src/data/types.ts"
   ],
   "tokenFilesNote": "types.ts 列入 tokenFiles 是因其存放项目/阶段的数据配色常量（identity 色相，用户可在取色器改），属数据色非 chrome 色，故豁免。",
   "registries": [

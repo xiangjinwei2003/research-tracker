@@ -2,6 +2,9 @@
 
 ## 改动记录
 
+2026年11月29日，回答「对整个代码库进行系统性的架构降熵、规范化归一、模块解耦和复杂度治理……」（过程记录见 `docs/tasks/2026-11-29_架构治理.md`）。
+技术栈节的目录树按新结构重写（app、features、platform、data、shared、server），补上 `scripts/check-architecture.mjs`，末尾加一句指向 ARCHITECTURE.md。「给二次开发者的两个坑」第 1 条的路径 `src/lib/normalize.ts` 改为 `src/data/normalize.ts`。
+
 2026年11月29日，回答「写提示词部分，你输出提示词的时候 遵循这个原理」（粘贴的三条：交代完整任务并把执行空间留给模型、讲清楚背后的原因、明确交付标准），以及「设置截止日期和时间，我需要我按下回车之后，那个自动弹出，就是默认我就是要设置截止日期的」。
 功能节「任务」句末追加「新建任务时在标题里按回车，先弹出截止日期的月历：方向键选日期，回车选定，再按回车创建；按 Esc 跳过日期。项目列表和项目详情里的快速添加，回车建好任务后同样弹出月历。」
 功能节「生成提示词（桌面版）」原句「写一段简短的提示词：说清目标和真正关心的问题，不规定步骤、方法和细节；只有任务名时写成一个根本性的提问。」改为「写一段简短的提示词：交代完整的任务，讲清楚为什么做，写明交付标准，怎么做留给 Claude；材料里找不到目的或交付标准时不编，让 Claude 动手前先问你；只有任务名时把任务写成一个根本性的提问。」
@@ -171,26 +174,26 @@ Vite 8 · React 19 · TypeScript · Tailwind CSS 4 · shadcn/ui (Radix) · zusta
 
 ```
 scripts/
-  artifact-page.mjs 把单文件构建改成 Artifact 页面格式
+  artifact-page.mjs       把单文件构建改成 Artifact 页面格式
+  check-architecture.mjs  架构检查：分层方向、导入环、导入写法、文件命名
 src/
-  platform/         桌面版：运行环境判定、本机文件存储、启动页、desktop 与 sample 能力的封装
-    types/          claude.ai Artifact 运行时 0.2.99 的类型定义（原样复制）
-  components/       视图与业务组件
-    notes/          每日笔记与提示词编辑框
-    ui/             shadcn/ui 原语（vendored）
-  lib/
-    store.ts        zustand store + localStorage 持久化 + schema migration
-    types.ts        领域模型（Project / Stage / Todo / Collaborator / Session）
-    ics.ts          RFC 5545 日历生成（服务端与测试共用）
-    calendarSync.ts 苹果日历订阅的客户端同步
-  server/           苹果日历订阅接口的 handler 与 Upstash 存储
+  main.tsx                入口
+  app/                    组合根：外壳与导航、启动流程、桌面版启动页
+  features/               各功能的界面与逻辑：tasks、projects、notes、calendar、focus、phd、prompts、settings
+  platform/               运行环境适配：Artifact 能力、desktop、sample、设置、托盘、Claude 会话
+    types/                claude.ai Artifact 运行时 0.2.99 的类型定义（原样复制）
+  data/                   领域模型：类型、Schema 与迁移、store、持久化、日历订阅格式
+  shared/                 与业务无关：ui（shadcn 原件）、components（通用组件）、lib（工具函数）
+  server/                 苹果日历订阅接口的 handler 与 Upstash 存储
 api/
-  calendar/[id].ts  Vercel Function 入口
+  calendar/[id].ts        Vercel Function 入口
 ```
+
+分层规则、数据流与代码规范见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
 ### 给二次开发者的两个坑
 
-1. **hydration 是同步的。** 自定义的 `getItem` 同步返回，所以 `SCHEMA_VERSION` 一变，`migrate` 会在**模块求值期间**执行。`migrate` 用到的 helper 必须已经初始化：放在 `src/lib/normalize.ts` 这种独立模块里，或写成 `create()` 之前的函数声明。写在 `create()` 下方的 `const` 箭头函数会落在暂时性死区，抛错后被 zustand 吞成一次失败的 hydration，表现为「数据没了」。改 `SCHEMA_VERSION` 前请先拿升级前的真实数据测一遍迁移。
+1. **hydration 是同步的。** 自定义的 `getItem` 同步返回，所以 `SCHEMA_VERSION` 一变，`migrate` 会在**模块求值期间**执行。`migrate` 用到的 helper 必须已经初始化：放在 `src/data/normalize.ts` 这种独立模块里，或写成 `create()` 之前的函数声明。写在 `create()` 下方的 `const` 箭头函数会落在暂时性死区，抛错后被 zustand 吞成一次失败的 hydration，表现为「数据没了」。改 `SCHEMA_VERSION` 前请先拿升级前的真实数据测一遍迁移。
 2. **JSON 导入走白名单归一化。** `importJSON` → `normalizeProject` 只逐字段拷贝已知字段到新对象，不做 spread，别改成 `{...raw}`。
 
 ## License

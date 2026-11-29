@@ -6,8 +6,8 @@ import {
   TTL_SECONDS,
   sha256Hex,
   type CalendarStore,
-} from './calendarApi.ts'
-import type { CalendarSnapshot } from '../lib/calendarSnapshot.ts'
+} from './calendarApi'
+import type { CalendarSnapshot } from '../data/calendarSnapshot'
 
 /** Same value layout and ownership rules as the Redis store: `<hash>\n<json>`. */
 class MemoryStore implements CalendarStore {

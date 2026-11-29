@@ -1,4 +1,4 @@
-import { toast } from '@/lib/toast'
+import { toast } from '@/shared/lib/toast'
 import { appIconPng } from './icons'
 import { enableQuickNoteShortcut, QUICK_NOTE_KEYS, requestQuickNote } from './quickNote'
 import { currentSettings } from './settings'

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
-import { MemFs } from './memFs.ts'
+import { MemFs } from '@/data/memFs'
 
 const mem = new Map<string, string>()
 ;(globalThis as unknown as { localStorage: unknown }).localStorage = {
@@ -9,9 +9,9 @@ const mem = new Map<string, string>()
   setItem: (k: string, v: string) => void mem.set(k, v),
   removeItem: (k: string) => void mem.delete(k),
 }
-const { setDesktop } = await import('./desktop.ts')
-const { readSessionInfo, resolvePendingSessions } = await import('./claudeSessions.ts')
-const { useStore } = await import('../lib/store.ts')
+const { setDesktop } = await import('./desktop')
+const { readSessionInfo, resolvePendingSessions } = await import('./claudeSessions')
+const { useStore } = await import('@/data/store')
 
 const ROOT = '/Users/me/Library/Application Support/Claude/claude-code-sessions'
 const fs = new MemFs()

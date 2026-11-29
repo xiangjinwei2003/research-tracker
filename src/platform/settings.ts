@@ -1,5 +1,5 @@
 import { getDesktop } from './desktop'
-import { DATA_DIR } from './fileStore'
+import { DATA_DIR } from '@/data/fileStore'
 
 export type WindowMode = 'full' | 'compact'
 

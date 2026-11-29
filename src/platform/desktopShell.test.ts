@@ -3,8 +3,8 @@
  */
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { MemFs } from './memFs.ts'
-import { setDesktop } from './desktop.ts'
+import { MemFs } from '@/data/memFs'
+import { setDesktop } from './desktop'
 import {
   SETTINGS_FILE,
   currentSettings,
@@ -12,9 +12,9 @@ import {
   readSettings,
   setCurrentSettings,
   updateSettings,
-} from './settings.ts'
-import { PLACEMENT, applyWindowOptions, switchWindowMode, windowOptions } from './windowMode.ts'
-import { QUICK_NOTE_ACCELERATOR, QUICK_NOTE_EVENT, enableQuickNoteShortcut } from './quickNote.ts'
+} from './settings'
+import { PLACEMENT, applyWindowOptions, switchWindowMode, windowOptions } from './windowMode'
+import { QUICK_NOTE_ACCELERATOR, QUICK_NOTE_EVENT, enableQuickNoteShortcut } from './quickNote'
 
 // Node 里没有 window 与 sessionStorage，按页面里的用法补上最小实现。
 const session = new Map<string, string>()

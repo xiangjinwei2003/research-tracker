@@ -1,5 +1,5 @@
-import { parseSnapshot, type CalendarSnapshot } from '../lib/calendarSnapshot.js'
-import { buildIcs } from '../lib/ics.js'
+import { parseSnapshot, type CalendarSnapshot } from '../data/calendarSnapshot.js'
+import { buildIcs } from '../data/ics.js'
 
 /**
  * Request handling for the Apple Calendar subscription, independent of Vercel

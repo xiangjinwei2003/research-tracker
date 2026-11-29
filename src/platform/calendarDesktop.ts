@@ -1,4 +1,4 @@
-import { DATA_DIR } from './fileStore'
+import { DATA_DIR } from '@/data/fileStore'
 import { getDesktop } from './desktop'
 import { expandHome } from './folders'
 

@@ -1,12 +1,12 @@
 import { create } from 'zustand'
-import { useStore } from '@/lib/store'
+import { useStore } from '@/data/store'
 import {
   MATCH_WINDOW_MS,
   matchSessions,
   parseSessionMeta,
   type CodeSessionInfo,
   type PendingSend,
-} from '@/lib/codeSessions'
+} from './codeSessions'
 import { getDesktop } from './desktop'
 import { expandHome } from './folders'
 

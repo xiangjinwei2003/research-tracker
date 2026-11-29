@@ -1,8 +1,8 @@
-import { useStore } from '@/lib/store'
-import { toast } from '@/lib/toast'
-import { timerLabel } from '@/lib/timer'
-import { primeChime } from '@/lib/reminder'
-import { trayMenu, trayTitle, type TrayActions } from '@/lib/trayMenu'
+import { useStore } from '@/data/store'
+import { toast } from '@/shared/lib/toast'
+import { timerLabel } from '@/data/timer'
+import { primeChime } from './reminder'
+import { trayMenu, trayTitle, type TrayActions } from './trayMenu'
 import { trayIconPng } from './icons'
 import { showThenNote } from './quickNote'
 
