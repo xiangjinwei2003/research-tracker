@@ -19,7 +19,8 @@ import { cn } from '@/shared/lib/cn'
 import type { AppState } from '@/data/types'
 import { LOGO_URL } from '@/shared/lib/logo'
 import { IN_ARTIFACT } from '@/platform/runtime'
-import { TAB_ORDER, type Tab } from './tabs'
+import { useUi, type Tab } from '@/data/ui'
+import { TAB_ORDER } from './tabs'
 import { freePathInDownloads, getDesktop } from '@/platform/desktop'
 import { currentSettings } from '@/platform/settings'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
@@ -34,10 +35,7 @@ import {
 } from '@/shared/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
-export type { Tab }
 interface Props {
-  tab: Tab
-  onTabChange: (tab: Tab) => void
   children: ReactNode
   /** 主区右侧的一栏（固定的笔记），只在宽窗口显示。 */
   aside?: ReactNode
@@ -97,7 +95,9 @@ function RailTip({
     </Tooltip>
   )
 }
-export function Header({ tab, onTabChange, children, aside }: Props) {
+export function Header({ children, aside }: Props) {
+  const tab = useUi((s) => s.tab)
+  const goTo = useUi((s) => s.goTo)
   const rail = useRail()
   const replaceState = useStore((s) => s.replaceState)
   const clearAll = useStore((s) => s.clearAll)
@@ -255,7 +255,7 @@ export function Header({ tab, onTabChange, children, aside }: Props) {
             <RailTip key={id} rail={rail} label={label} shortcut={String(index + 1)}>
               <button
                 type="button"
-                onClick={() => onTabChange(id)}
+                onClick={() => goTo(id)}
                 aria-current={tab === id ? 'page' : undefined}
                 aria-label={label}
                 aria-keyshortcuts={String(index + 1)}
@@ -310,7 +310,7 @@ export function Header({ tab, onTabChange, children, aside }: Props) {
                 <button
                   key={id}
                   type="button"
-                  onClick={() => onTabChange(id)}
+                  onClick={() => goTo(id)}
                   aria-label={label}
                   aria-current={tab === id ? 'page' : undefined}
                   className={cn(

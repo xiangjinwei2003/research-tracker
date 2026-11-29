@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Archive, ChevronRight, Plus } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { cn } from '@/shared/lib/cn'
-import { PROJECT_COLOR_PRESETS, type Project } from '@/data/types'
+import { PROJECT_COLOR_PRESETS } from '@/data/types'
 import { emptyProjectDraft } from './projectDraft'
 import { isSubmitEnter } from '@/shared/lib/keyboard'
 import { PageHeader } from '@/shared/components/PageHeader'
@@ -23,7 +23,6 @@ function readCollapsed(): boolean {
 
 interface Props {
   showArchived: boolean
-  onEdit: (p: Project) => void
   /** Forwarded to each row so its todos can be dragged into the task list. */
   draggableTodos?: boolean
   /** Show a fold/unfold toggle for the project list (home only). */
@@ -33,12 +32,7 @@ interface Props {
 /**
  * 项目列表。首页任务列表下方是进行中项目（可折叠）；归档页是整页的已归档项目。
  */
-export function Dashboard({
-  showArchived,
-  onEdit,
-  draggableTodos = false,
-  collapsible = false,
-}: Props) {
+export function Dashboard({ showArchived, draggableTodos = false, collapsible = false }: Props) {
   const projects = useStore((s) => s.projects)
   const addProject = useStore((s) => s.addProject)
   const [adding, setAdding] = useState(false)
@@ -135,7 +129,7 @@ export function Dashboard({
         {visible.length ? (
           <ul className="mt-8 border-t-[0.5px] border-border pt-2">
             {visible.map((p) => (
-              <ProjectRow key={p.id} project={p} onEdit={onEdit} dimmed />
+              <ProjectRow key={p.id} project={p} dimmed />
             ))}
           </ul>
         ) : (
@@ -218,7 +212,6 @@ export function Dashboard({
             <ProjectRow
               key={p.id}
               project={p}
-              onEdit={onEdit}
               draggableTodos={draggableTodos}
               drag={drag}
               dragging={dragId === p.id}

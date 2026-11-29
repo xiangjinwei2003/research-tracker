@@ -34,10 +34,6 @@ type EventItem = { project: Project; todoId: string; title: string; done: boolea
 /** What's mid-drag: enough to write the new date back on drop. */
 type DragPayload = { projectId: string; todoId: string; title: string; fromKey: string }
 
-interface Props {
-  onEdit: (p: Project) => void
-}
-
 /**
  * Apple-Calendar-style month view that fills the viewport: a weekday header row,
  * then week rows stretching evenly to the bottom. Every day cell lists what's due
@@ -45,7 +41,7 @@ interface Props {
  * days are dimmed; today's number gets the filled circle. The month label opens
  * a react-day-picker popover to jump anywhere.
  */
-export function DeadlineCalendar({ onEdit }: Props) {
+export function DeadlineCalendar() {
   const projects = useStore((s) => s.projects).filter((p) => !p.archived)
   const updateTodo = useStore((s) => s.updateTodo)
   const [anchor, setAnchor] = useState<Date>(() => new Date())
@@ -153,7 +149,7 @@ export function DeadlineCalendar({ onEdit }: Props) {
   return (
     <section aria-label="截止月历" className="flex min-w-0 flex-1 flex-col">
       <CalendarSubscribeDialog open={subscribeOpen} onOpenChange={setSubscribeOpen} />
-      <TaskDialog target={taskTarget} onClose={() => setTaskTarget(null)} onOpenProject={onEdit} />
+      <TaskDialog target={taskTarget} onClose={() => setTaskTarget(null)} />
       <div className="mb-5">
         <PageHeader
           icon={CalendarDays}

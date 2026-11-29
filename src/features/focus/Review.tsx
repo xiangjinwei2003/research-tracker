@@ -9,6 +9,7 @@ import {
 } from 'date-fns'
 import { ChevronLeft, ChevronRight, Timer } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { useUi } from '@/data/ui'
 import { fmtMinutes, weekStart, parse, splitMinutes, today } from '@/shared/lib/date'
 import {
   buildPeriodStats,
@@ -38,7 +39,8 @@ type Scope = 'week' | 'month'
  * 下面左侧是按项目和任务的时间分配，右侧是选中那天的记录，再往下是时段分布、
  * 连续天数与热力图。一周从周一开始；周和月的切换作用于除连续天数外的所有卡片。
  */
-export function Review({ onGoBoard }: { onGoBoard: () => void }) {
+export function Review() {
+  const goTo = useUi((s) => s.goTo)
   const projects = useStore((s) => s.projects)
   const sessions = useStore((s) => s.sessions)
   const removeSession = useStore((s) => s.removeSession)
@@ -215,7 +217,7 @@ export function Review({ onGoBoard }: { onGoBoard: () => void }) {
           <p className="mt-1 max-w-sm text-balance text-sm leading-6 text-muted-foreground">
             在任务行点计时图标开始一段专注，或从右上角开始不挂任务的专注。
           </p>
-          <Button className="mt-5" onClick={onGoBoard}>
+          <Button className="mt-5" onClick={() => goTo('dashboard')}>
             去任务列表
           </Button>
         </div>

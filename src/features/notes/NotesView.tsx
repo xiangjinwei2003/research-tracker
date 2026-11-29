@@ -7,7 +7,7 @@ import type { NoteEntry } from '@/data/types'
 import { cn } from '@/shared/lib/cn'
 import { NoteRow, type NoteRowHandlers } from './NoteRow'
 import { PromptComposer } from './PromptComposer'
-import { takeTodayNoteFocus } from './noteFocus'
+import { takeNoteFocus, useUi } from '@/data/ui'
 
 interface Props {
   /** 要显示的日期，今天在最前。 */
@@ -16,7 +16,6 @@ interface Props {
   /** 右侧栏：字号小一档，今天不再显示日期标题。 */
   compact?: boolean
   /** App 收到「记一条笔记」时递增。 */
-  focusTick?: number
 }
 
 type FocusRequest = { id: string; caret: number | 'end' }
@@ -38,7 +37,8 @@ const plainKey = (e: KeyboardEvent) => !e.metaKey && !e.ctrlKey && !e.altKey
  * 所以输入框不会重新挂载。键盘行为参照 Lody 的每日笔记：Enter 拆分，Shift+Enter 换行，
  * Tab 与 Shift+Tab 改缩进，行首退格删除空行或并入上一条，上下方向键在条目之间移动。
  */
-export function NotesView({ days, today, compact = false, focusTick = 0 }: Props) {
+export function NotesView({ days, today, compact = false }: Props) {
+  const focusTick = useUi((s) => s.noteFocusTick)
   const notes = useStore((s) => s.notes)
   const [ghostSeed] = useState(uid)
   const [composing, setComposing] = useState<string | null>(null)
@@ -220,7 +220,7 @@ export function NotesView({ days, today, compact = false, focusTick = 0 }: Props
   // 「记一条笔记」：今天最后一条有内容时新建一条空行，否则直接把光标放到最后。
   useEffect(() => {
     const { days: shown, today: now } = view.current
-    if (!shown.includes(now) || !takeTodayNoteFocus()) return
+    if (!shown.includes(now) || !takeNoteFocus()) return
     const state = useStore.getState()
     const todays = notesOfDay(state.notes, now)
     const last = todays[todays.length - 1]

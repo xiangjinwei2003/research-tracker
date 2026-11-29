@@ -1,13 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Maximize2 } from 'lucide-react'
 import { noteDayLabel } from '@/data/notes'
 import { today as todayIso } from '@/shared/lib/date'
 import { toast } from '@/shared/lib/toast'
 import { getDesktop } from '@/platform/desktop'
-import { QUICK_NOTE_EVENT } from '@/platform/quickNote'
 import { switchWindowMode } from '@/platform/windowMode'
 import { NotesView } from './NotesView'
-import { requestTodayNoteFocus } from './noteFocus'
 
 /**
  * 置顶的笔记小窗：无边框、浮在其他窗口之上，只显示今天的笔记。标题行用来拖动窗口，
@@ -16,17 +14,6 @@ import { requestTodayNoteFocus } from './noteFocus'
 export function CompactNotes() {
   const today = todayIso()
   const days = useMemo(() => [today], [today])
-  const [focusTick, setFocusTick] = useState(0)
-
-  useEffect(() => {
-    const onQuickNote = () => {
-      requestTodayNoteFocus()
-      setFocusTick((n) => n + 1)
-    }
-    window.addEventListener(QUICK_NOTE_EVENT, onQuickNote)
-    return () => window.removeEventListener(QUICK_NOTE_EVENT, onQuickNote)
-  }, [])
-
   const backToFull = () => {
     const desktop = getDesktop()
     if (!desktop) return
@@ -53,7 +40,7 @@ export function CompactNotes() {
         </button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-2">
-        <NotesView days={days} today={today} compact focusTick={focusTick} />
+        <NotesView days={days} today={today} compact />
       </div>
     </div>
   )

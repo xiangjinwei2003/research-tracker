@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { NotebookPen, PanelRight, PanelRightClose } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { useUi } from '@/data/ui'
 import { streamDays } from '@/data/notes'
 import { today as todayIso } from '@/shared/lib/date'
 import { PageHeader } from '@/shared/components/PageHeader'
@@ -10,15 +11,11 @@ import { NotesView } from './NotesView'
 /** 今天以外先显示的有内容日期数，「显示更早的笔记」每次再加这么多。 */
 const PAGE_DAYS = 14
 
-interface Props {
-  pinned: boolean
-  onTogglePin: () => void
-  focusTick: number
-}
-
 /** 每日笔记：今天在最上面，往下是更早有内容的日期。 */
-export function Notes({ pinned, onTogglePin, focusTick }: Props) {
+export function Notes() {
   const notes = useStore((s) => s.notes)
+  const pinned = useUi((s) => s.notesPinned)
+  const togglePinned = useUi((s) => s.toggleNotesPinned)
   const [limit, setLimit] = useState(PAGE_DAYS)
   const today = todayIso()
   const { days, more } = useMemo(() => streamDays(notes, today, limit), [notes, today, limit])
@@ -36,7 +33,7 @@ export function Notes({ pinned, onTogglePin, focusTick }: Props) {
               variant="ghost"
               size="sm"
               className="hidden min-[68.75rem]:inline-flex"
-              onClick={onTogglePin}
+              onClick={togglePinned}
             >
               {pinned ? <PanelRightClose /> : <PanelRight />}
               {pinned ? '取消固定' : '固定到右侧'}
@@ -45,7 +42,7 @@ export function Notes({ pinned, onTogglePin, focusTick }: Props) {
         />
       </div>
       <div className="max-w-[46rem] pl-9">
-        <NotesView days={days} today={today} focusTick={focusTick} />
+        <NotesView days={days} today={today} />
         {more ? (
           <Button
             variant="ghost"

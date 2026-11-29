@@ -2,6 +2,7 @@ import { memo, useRef, useState } from 'react'
 import { ChevronRight, ExternalLink, Plus } from 'lucide-react'
 import { PROJECT_TAG_META, PROJECT_TAG_ORDER, type Project } from '@/data/types'
 import { upcomingTodos, useStore } from '@/data/store'
+import { useUi } from '@/data/ui'
 import { today } from '@/shared/lib/date'
 import { isSubmitEnter } from '@/shared/lib/keyboard'
 import { completeTodo } from '@/features/tasks/todoActions'
@@ -34,8 +35,6 @@ export interface ProjectDragHandlers {
 
 interface Props {
   project: Project
-  /** Receives the project so Dashboard can pass one stable callback to all rows. */
-  onEdit: (p: Project) => void
   /** When true, todos can be dragged into the task list above. */
   draggableTodos?: boolean
   /** Archived list: quieter text, no expand. */
@@ -54,13 +53,13 @@ interface Props {
  */
 export const ProjectRow = memo(function ProjectRow({
   project,
-  onEdit,
   draggableTodos = false,
   dimmed = false,
   drag,
   dragging = false,
   dropTarget = false,
 }: Props) {
+  const openProject = useUi((s) => s.openProject)
   const toggleProjectTag = useStore((s) => s.toggleProjectTag)
   const updateTodo = useStore((s) => s.updateTodo)
   const addTodo = useStore((s) => s.addTodo)
@@ -169,7 +168,7 @@ export const ProjectRow = memo(function ProjectRow({
       </button>
       <button
         type="button"
-        onClick={() => onEdit(project)}
+        onClick={() => openProject(project.id)}
         className="flex min-w-0 flex-1 cursor-default items-center gap-2.5 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ProgressPie color={project.color} value={total ? done / total : 0} />
@@ -211,7 +210,7 @@ export const ProjectRow = memo(function ProjectRow({
               <ContextMenuItem onSelect={() => (addAfterMenuRef.current = true)}>
                 <Plus /> 添加任务
               </ContextMenuItem>
-              <ContextMenuItem onSelect={() => onEdit(project)}>
+              <ContextMenuItem onSelect={() => openProject(project.id)}>
                 <ExternalLink /> 打开项目
               </ContextMenuItem>
               <ContextMenuSeparator />

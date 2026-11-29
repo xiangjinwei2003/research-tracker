@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent, type RefObject } from 'react'
 import { ExternalLink, Trash2 } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { useUi } from '@/data/ui'
 import { boardGroup, groupPatch, type BoardGroup } from './taskBoard'
 import { toast } from '@/shared/lib/toast'
 import { deleteTodo } from './todoActions'
@@ -19,7 +20,6 @@ export type TaskTarget =
 interface Props {
   target: TaskTarget | null
   onClose: () => void
-  onOpenProject: (project: Project) => void
   /** 新建成功后回调，首页据此判断新任务是否被当前筛选隐藏。 */
   onCreated?: (projectId: string, todoId: string) => void
 }
@@ -35,15 +35,10 @@ const GROUP_OPTIONS: { value: BoardGroup; label: string }[] = [
  * 任务弹窗。新建时是表单，点「创建」才写入；编辑时每个字段改动即时保存，
  * 与项目弹窗一致。两种模式字段相同：标题、项目、优先级、截止日期、备注。
  */
-export function TaskDialog({ target, onClose, onOpenProject, onCreated }: Props) {
+export function TaskDialog({ target, onClose, onCreated }: Props) {
   const open = target !== null
   return target?.mode === 'edit' ? (
-    <EditTask
-      key={target.todoId}
-      todoId={target.todoId}
-      onClose={onClose}
-      onOpenProject={onOpenProject}
-    />
+    <EditTask key={target.todoId} todoId={target.todoId} onClose={onClose} />
   ) : (
     <CreateTask
       key={open ? 'open' : 'closed'}
@@ -178,15 +173,8 @@ function CreateTask({
   )
 }
 
-function EditTask({
-  todoId,
-  onClose,
-  onOpenProject,
-}: {
-  todoId: string
-  onClose: () => void
-  onOpenProject: (project: Project) => void
-}) {
+function EditTask({ todoId, onClose }: { todoId: string; onClose: () => void }) {
+  const openProject = useUi((s) => s.openProject)
   const projects = useActiveProjects()
   const updateTodo = useStore((s) => s.updateTodo)
   const moveTodo = useStore((s) => s.moveTodo)
@@ -235,7 +223,7 @@ function EditTask({
           size="sm"
           onClick={() => {
             onClose()
-            onOpenProject(project)
+            openProject(project.id)
           }}
         >
           <ExternalLink size={14} /> 打开项目

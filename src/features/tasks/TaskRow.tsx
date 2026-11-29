@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { ExternalLink, Ellipsis, Flag, StickyNote, Timer } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { useUi } from '@/data/ui'
 import { PRIORITY_META, PRIORITY_ORDER, todoPriority, type Project, type Todo } from '@/data/types'
 import { dueLabel } from '@/shared/lib/date'
 import { completeTodo, startTodoFocus } from './todoActions'
@@ -32,7 +33,6 @@ interface Props {
   dragging: boolean
   /** 打开任务详情。 */
   onOpen: () => void
-  onOpenProject: () => void
   onDragStart: (event: DragEvent<HTMLElement>) => void
   onDragEnd: () => void
 }
@@ -59,17 +59,9 @@ const CONTEXT_PARTS: MenuParts = {
   Label: ContextMenuLabel,
 }
 
-export function TaskRow({
-  project,
-  todo,
-  today,
-  dragging,
-  onOpen,
-  onOpenProject,
-  onDragStart,
-  onDragEnd,
-}: Props) {
+export function TaskRow({ project, todo, today, dragging, onOpen, onDragStart, onDragEnd }: Props) {
   const updateTodo = useStore((s) => s.updateTodo)
+  const openProject = useUi((s) => s.openProject)
   const [checking, setChecking] = useState(false)
   const [prompting, setPrompting] = useState(false)
   const timer = useRef<number | null>(null)
@@ -95,7 +87,7 @@ export function TaskRow({
 
   const manageItems = ({ Item, Separator, Label }: MenuParts) => (
     <>
-      <Item onSelect={onOpenProject}>
+      <Item onSelect={() => openProject(project.id)}>
         <ExternalLink /> 打开所属项目
       </Item>
       <Separator />

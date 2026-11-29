@@ -1,6 +1,5 @@
+import type { Tab } from '@/data/ui'
 import { IN_ARTIFACT } from '@/platform/runtime'
-
-export type Tab = 'dashboard' | 'notes' | 'timeline' | 'review' | 'phd' | 'archived'
 
 /**
  * 分区的顺序：侧栏、窄屏导航与数字快捷键 1 到 6 都按它排列。

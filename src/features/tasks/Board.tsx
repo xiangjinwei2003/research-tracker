@@ -14,7 +14,7 @@ import {
   type BoardGroup,
   type DueFilter,
 } from './taskBoard'
-import { PRIORITY_META, type Project } from '@/data/types'
+import { PRIORITY_META } from '@/data/types'
 import { toast } from '@/shared/lib/toast'
 import { isBareShortcut, overlayIsOpen } from '@/shared/lib/keyboard'
 import { cn } from '@/shared/lib/cn'
@@ -32,11 +32,7 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
 
-interface Props {
-  onEdit: (project: Project) => void
-}
-
-export function Board({ onEdit }: Props) {
+export function Board() {
   const projects = useStore((s) => s.projects)
   const updateTodo = useStore((s) => s.updateTodo)
   const [query, setQuery] = useState('')
@@ -331,7 +327,6 @@ export function Board({ onEdit }: Props) {
                                 today={now}
                                 dragging={draggingKey === key}
                                 onOpen={() => setTaskTarget({ mode: 'edit', todoId: item.todo.id })}
-                                onOpenProject={() => onEdit(item.project)}
                                 onDragStart={(e) => {
                                   dragRef.current = {
                                     projectId: item.project.id,
@@ -373,17 +368,11 @@ export function Board({ onEdit }: Props) {
         )}
       </div>
       <div className="mx-auto mt-12 w-full max-w-[66rem] px-4 sm:px-6">
-        <Dashboard
-          showArchived={false}
-          onEdit={onEdit}
-          draggableTodos
-          collapsible={activeProjects.length > 0}
-        />
+        <Dashboard showArchived={false} draggableTodos collapsible={activeProjects.length > 0} />
       </div>
       <TaskDialog
         target={taskTarget}
         onClose={() => setTaskTarget(null)}
-        onOpenProject={onEdit}
         onCreated={revealCreated}
       />
     </main>
