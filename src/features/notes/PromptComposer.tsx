@@ -145,7 +145,28 @@ export function PromptComposer({ noteId, onClose }: Props) {
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()} title="转为提示词" size="lg">
+    <Dialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title="转为提示词"
+      size="lg"
+      footer={{
+        end: (
+          <>
+            <Button variant="ghost" onClick={copy}>
+              <Copy /> 复制
+            </Button>
+            <Button
+              variant="primary"
+              disabled={sending || running || (!desktop && over)}
+              onClick={() => void send()}
+            >
+              <SendHorizontal /> 发送到 Claude Code
+            </Button>
+          </>
+        ),
+      }}
+    >
       <div className="grid gap-4">
         <div>
           <Label htmlFor="composer-folder">工作目录</Label>
@@ -236,18 +257,6 @@ export function PromptComposer({ noteId, onClose }: Props) {
           </p>
         ) : null}
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      </div>
-      <div className="mt-5 flex justify-end gap-2 border-t-[0.5px] border-border pt-4">
-        <Button variant="ghost" onClick={copy}>
-          <Copy /> 复制
-        </Button>
-        <Button
-          variant="primary"
-          disabled={sending || running || (!desktop && over)}
-          onClick={() => void send()}
-        >
-          <SendHorizontal /> 发送到 Claude Code
-        </Button>
       </div>
     </Dialog>
   )

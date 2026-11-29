@@ -91,7 +91,32 @@ export function ProjectDialog({ projectId, onClose }: Props) {
   }
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title="编辑项目" size="lg">
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title="编辑项目"
+      size="lg"
+      footer={{
+        start: (
+          <Button variant="danger" onClick={onDelete}>
+            <Trash2 /> 删除
+          </Button>
+        ),
+        end: (
+          <Button variant="ghost" onClick={onToggleArchive}>
+            {project.archived ? (
+              <>
+                <ArchiveRestore /> 取消归档
+              </>
+            ) : (
+              <>
+                <Archive /> 归档
+              </>
+            )}
+          </Button>
+        ),
+      }}
+    >
       <div className="space-y-6">
         <div className="flex items-center gap-2">
           <ProjectColorPicker
@@ -168,25 +193,6 @@ export function ProjectDialog({ projectId, onClose }: Props) {
             }
           />
         </CollapsibleSection>
-      </div>
-
-      <div className="mt-5 flex items-center justify-between gap-2 border-t-[0.5px] border-border pt-4">
-        <div className="flex gap-2">
-          <Button variant="ghost" size="sm" onClick={onToggleArchive}>
-            {project.archived ? (
-              <>
-                <ArchiveRestore /> 取消归档
-              </>
-            ) : (
-              <>
-                <Archive /> 归档
-              </>
-            )}
-          </Button>
-          <Button variant="danger" size="sm" onClick={onDelete}>
-            <Trash2 /> 删除
-          </Button>
-        </div>
       </div>
     </Dialog>
   )

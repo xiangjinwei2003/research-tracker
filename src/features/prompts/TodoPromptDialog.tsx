@@ -89,6 +89,24 @@ export function TodoPromptDialog({ todoId, onClose }: Props) {
       title="生成提示词"
       description={todo.title || '未命名任务'}
       size="lg"
+      footer={{
+        start: ai.available ? (
+          ai.running ? (
+            <Button variant="ghost" onClick={stop}>
+              <Square /> 停止
+            </Button>
+          ) : (
+            <Button variant="ghost" onClick={regenerate}>
+              <RotateCcw /> 重新生成
+            </Button>
+          )
+        ) : null,
+        end: (
+          <Button variant="primary" disabled={ai.running || !prompt.trim()} onClick={copy}>
+            <Copy /> 复制
+          </Button>
+        ),
+      }}
     >
       <textarea
         ref={area}
@@ -103,27 +121,6 @@ export function TodoPromptDialog({ todoId, onClose }: Props) {
         )}
       />
       {ai.error ? <p className="mt-2 text-sm text-destructive">{ai.error}</p> : null}
-      <div className="mt-5 flex items-center gap-2">
-        {ai.available ? (
-          ai.running ? (
-            <Button variant="ghost" onClick={stop}>
-              <Square /> 停止
-            </Button>
-          ) : (
-            <Button variant="ghost" onClick={regenerate}>
-              <RotateCcw /> 重新生成
-            </Button>
-          )
-        ) : null}
-        <Button
-          variant="primary"
-          className="ml-auto"
-          disabled={ai.running || !prompt.trim()}
-          onClick={copy}
-        >
-          <Copy /> 复制
-        </Button>
-      </div>
     </Dialog>
   )
 }

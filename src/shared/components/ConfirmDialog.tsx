@@ -31,23 +31,30 @@ export function ConfirmDialog({
       title={title}
       description={description}
       size="md"
-    >
-      <div className="flex justify-end gap-2 pt-2">
-        {/* 破坏性确认时焦点落在「取消」，回车不会直接执行。 */}
-        <Button variant="ghost" autoFocus={destructive} onClick={() => onOpenChange(false)}>
-          取消
-        </Button>
-        <Button
-          variant={destructive ? 'danger' : 'primary'}
-          autoFocus={!destructive}
-          onClick={() => {
-            onOpenChange(false)
-            onConfirm()
-          }}
-        >
-          {confirmLabel}
-        </Button>
-      </div>
-    </Dialog>
+      footer={{
+        end: (
+          <>
+            {/* 破坏性确认时焦点落在「取消」，回车不会直接执行。 */}
+            <Button
+              variant="ghost"
+              data-autofocus={destructive || undefined}
+              onClick={() => onOpenChange(false)}
+            >
+              取消
+            </Button>
+            <Button
+              variant={destructive ? 'danger' : 'primary'}
+              data-autofocus={!destructive || undefined}
+              onClick={() => {
+                onOpenChange(false)
+                onConfirm()
+              }}
+            >
+              {confirmLabel}
+            </Button>
+          </>
+        ),
+      }}
+    />
   )
 }

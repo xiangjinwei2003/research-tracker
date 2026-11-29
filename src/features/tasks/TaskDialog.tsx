@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type RefObject } from 'react'
+import { useId, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { ExternalLink, Trash2 } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useActiveProjects } from '@/data/useActiveProjects'
@@ -102,6 +102,7 @@ function CreateTask({
   // 新建任务默认要设截止日期：还没有日期时，标题里的第一次回车先弹出月历，
   // 选好后焦点回到标题，再回车创建；关掉月历不选，再回车就不带日期创建。
   const [dateAsked, setDateAsked] = useState(false)
+  const formId = useId()
 
   const submit = (e?: FormEvent) => {
     e?.preventDefault()
@@ -120,11 +121,33 @@ function CreateTask({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title="新建任务" size="md">
-      <form onSubmit={submit} className="space-y-4">
+    <Dialog
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title="新建任务"
+      size="md"
+      footer={{
+        end: (
+          <>
+            <Button type="button" variant="ghost" onClick={onClose}>
+              取消
+            </Button>
+            <Button
+              type="submit"
+              form={formId}
+              variant="primary"
+              disabled={!title.trim() || !projectId}
+            >
+              创建
+            </Button>
+          </>
+        ),
+      }}
+    >
+      <form id={formId} onSubmit={submit} className="space-y-4">
         <Input
           ref={titleRef}
-          autoFocus
+          data-autofocus
           aria-label="任务标题"
           className="h-9 text-base font-medium"
           value={title}
@@ -160,14 +183,6 @@ function CreateTask({
           notes={notes}
           onNotesChange={setNotes}
         />
-        <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" onClick={onClose}>
-            取消
-          </Button>
-          <Button type="submit" variant="primary" disabled={!title.trim() || !projectId}>
-            创建
-          </Button>
-        </div>
       </form>
     </Dialog>
   )
@@ -187,7 +202,36 @@ export function EditTaskDialog({ todoId, onClose }: { todoId: string; onClose: (
   const patch = (p: Partial<Todo>) => updateTodo(todo.id, p)
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title="编辑任务" size="md">
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title="编辑任务"
+      size="md"
+      footer={{
+        start: (
+          <Button
+            variant="danger"
+            onClick={() => {
+              onClose()
+              deleteTodo(todo.id)
+            }}
+          >
+            <Trash2 /> 删除
+          </Button>
+        ),
+        end: (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              onClose()
+              openProject(project.id)
+            }}
+          >
+            <ExternalLink /> 打开项目
+          </Button>
+        ),
+      }}
+    >
       <div className="space-y-4">
         <Input
           aria-label="任务标题"
@@ -207,28 +251,6 @@ export function EditTaskDialog({ todoId, onClose }: { todoId: string; onClose: (
           notes={todo.notes ?? ''}
           onNotesChange={(n) => patch({ notes: n })}
         />
-      </div>
-      <div className="mt-5 flex items-center justify-between gap-2 border-t-[0.5px] border-border pt-4">
-        <Button
-          variant="danger"
-          size="sm"
-          onClick={() => {
-            onClose()
-            deleteTodo(todo.id)
-          }}
-        >
-          <Trash2 /> 删除
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            onClose()
-            openProject(project.id)
-          }}
-        >
-          <ExternalLink /> 打开项目
-        </Button>
       </div>
     </Dialog>
   )

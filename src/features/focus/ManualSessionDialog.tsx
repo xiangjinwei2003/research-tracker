@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useStore } from '@/data/store'
 import { useActiveProjects } from '@/data/useActiveProjects'
 import { manualSpan, recentLabels } from './sessionStats'
@@ -51,11 +51,7 @@ interface Props {
 
 /** 补记专注：计时器没开或忘了点时，事后填写日期、时长、事项和备注。 */
 export function ManualSessionDialog({ date, onClose }: Props) {
-  return (
-    <Dialog open={date !== null} onOpenChange={(o) => !o && onClose()} title="补记专注" size="md">
-      {date !== null ? <Form key={date} initialDate={date} onClose={onClose} /> : null}
-    </Dialog>
-  )
+  return date !== null ? <Form key={date} initialDate={date} onClose={onClose} /> : null
 }
 
 function Form({ initialDate, onClose }: { initialDate: string; onClose: () => void }) {
@@ -82,6 +78,7 @@ function Form({ initialDate, onClose }: { initialDate: string; onClose: () => vo
   const error = 'error' in span ? span.error : null
 
   const labels = recentLabels(sessions)
+  const formId = useId()
   const active = useActiveProjects()
 
   const submit = (e: FormEvent) => {
@@ -99,114 +96,129 @@ function Form({ initialDate, onClose }: { initialDate: string; onClose: () => vo
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <div className="grid grid-cols-[1.4fr_1fr_1fr] gap-3">
-        <div>
-          <Label htmlFor="manual-date">日期</Label>
-          <DateField
-            id="manual-date"
-            max={todayIso}
-            clearable={false}
-            value={iso}
-            onChange={setIso}
-          />
-        </div>
-        <div>
-          <Label>小时</Label>
-          <Select value={hours} onValueChange={setHours}>
-            <SelectTrigger className="w-full mono" aria-label="小时">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper" className="max-h-72">
-              {HOURS.map((h) => (
-                <SelectItem key={h} value={String(h)} className="mono">
-                  {String(h)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label>分钟</Label>
-          <Select value={mins} onValueChange={setMins}>
-            <SelectTrigger className="w-full mono" aria-label="分钟">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper" className="max-h-72">
-              {MINUTES.map((m) => (
-                <SelectItem key={m} value={String(m)} className="mono">
-                  {String(m).padStart(2, '0')}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      <div>
-        <Label>事项</Label>
-        <Select value={target} onValueChange={setTarget}>
-          <SelectTrigger className="w-full" aria-label="事项">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent position="popper" className="max-h-80">
-            <SelectItem value={FREE}>自由专注</SelectItem>
-            {labels.map((l) => (
-              <SelectItem key={l} value={`l:${l}`}>
-                {l}
-              </SelectItem>
-            ))}
-            <SelectItem value={NEW}>新事项</SelectItem>
-            {active.length > 0 ? <SelectSeparator /> : null}
-            {active.map((p) => [
-              <SelectItem key={p.id} value={`p:${p.id}`} className="font-medium">
-                <span
-                  aria-hidden
-                  className="size-1.5 rounded-full"
-                  style={{ background: p.color }}
-                />
-                {p.title || '未命名项目'}
-              </SelectItem>,
-              ...p.todos
-                .filter((t) => !t.done && t.title.trim())
-                .map((t) => (
-                  <SelectItem key={t.id} value={`t:${p.id}:${t.id}`} className="pl-[22px]">
-                    {t.title}
-                  </SelectItem>
-                )),
-            ])}
-          </SelectContent>
-        </Select>
-        {target === NEW ? (
-          <Input
-            autoFocus
-            aria-label="新事项名称"
-            placeholder="例如：英语"
-            value={newLabel}
-            onChange={(e) => setNewLabel(e.target.value)}
-            className="mt-2"
-          />
-        ) : null}
-      </div>
-
-      <div>
-        <Label htmlFor="manual-note">备注</Label>
-        <Textarea id="manual-note" value={note} onChange={(e) => setNote(e.target.value)} />
-      </div>
-
-      <div className="flex items-center justify-end gap-2 pt-2">
-        {error ? (
-          <p role="alert" className="mr-auto text-sm text-destructive">
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title="补记专注"
+      size="md"
+      footer={{
+        start: error ? (
+          <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
-        ) : null}
-        <Button type="button" onClick={onClose}>
-          取消
-        </Button>
-        <Button type="submit" variant="primary" disabled={!!error || labelMissing}>
-          {error || minutes < 1 ? '记录' : `记录 ${fmtDuration(minutes)}`}
-        </Button>
-      </div>
-    </form>
+        ) : null,
+        end: (
+          <>
+            <Button type="button" variant="ghost" onClick={onClose}>
+              取消
+            </Button>
+            <Button
+              type="submit"
+              form={formId}
+              variant="primary"
+              disabled={!!error || labelMissing}
+            >
+              {error || minutes < 1 ? '记录' : `记录 ${fmtDuration(minutes)}`}
+            </Button>
+          </>
+        ),
+      }}
+    >
+      <form id={formId} onSubmit={submit} className="space-y-4">
+        <div className="grid grid-cols-[1.4fr_1fr_1fr] gap-3">
+          <div>
+            <Label htmlFor="manual-date">日期</Label>
+            <DateField
+              id="manual-date"
+              max={todayIso}
+              clearable={false}
+              value={iso}
+              onChange={setIso}
+            />
+          </div>
+          <div>
+            <Label>小时</Label>
+            <Select value={hours} onValueChange={setHours}>
+              <SelectTrigger className="w-full mono" aria-label="小时">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper" className="max-h-72">
+                {HOURS.map((h) => (
+                  <SelectItem key={h} value={String(h)} className="mono">
+                    {String(h)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>分钟</Label>
+            <Select value={mins} onValueChange={setMins}>
+              <SelectTrigger className="w-full mono" aria-label="分钟">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper" className="max-h-72">
+                {MINUTES.map((m) => (
+                  <SelectItem key={m} value={String(m)} className="mono">
+                    {String(m).padStart(2, '0')}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div>
+          <Label>事项</Label>
+          <Select value={target} onValueChange={setTarget}>
+            <SelectTrigger className="w-full" aria-label="事项">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper" className="max-h-80">
+              <SelectItem value={FREE}>自由专注</SelectItem>
+              {labels.map((l) => (
+                <SelectItem key={l} value={`l:${l}`}>
+                  {l}
+                </SelectItem>
+              ))}
+              <SelectItem value={NEW}>新事项</SelectItem>
+              {active.length > 0 ? <SelectSeparator /> : null}
+              {active.map((p) => [
+                <SelectItem key={p.id} value={`p:${p.id}`} className="font-medium">
+                  <span
+                    aria-hidden
+                    className="size-1.5 rounded-full"
+                    style={{ background: p.color }}
+                  />
+                  {p.title || '未命名项目'}
+                </SelectItem>,
+                ...p.todos
+                  .filter((t) => !t.done && t.title.trim())
+                  .map((t) => (
+                    <SelectItem key={t.id} value={`t:${p.id}:${t.id}`} className="pl-[22px]">
+                      {t.title}
+                    </SelectItem>
+                  )),
+              ])}
+            </SelectContent>
+          </Select>
+          {target === NEW ? (
+            <Input
+              autoFocus
+              aria-label="新事项名称"
+              placeholder="例如：英语"
+              value={newLabel}
+              onChange={(e) => setNewLabel(e.target.value)}
+              className="mt-2"
+            />
+          ) : null}
+        </div>
+
+        <div>
+          <Label htmlFor="manual-note">备注</Label>
+          <Textarea id="manual-note" value={note} onChange={(e) => setNote(e.target.value)} />
+        </div>
+      </form>
+    </Dialog>
   )
 }
