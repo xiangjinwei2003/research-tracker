@@ -116,7 +116,7 @@ export function TaskRow({ project, todo, today, dragging, onOpen, onDragStart, o
             onDragStart={onDragStart}
             onDragEnd={onDragEnd}
             className={cn(
-              'group relative flex items-start gap-3 rounded-lg px-2 py-1.5 transition-[background-color,opacity] hover:bg-hover data-[state=open]:bg-hover has-[[data-state=open]]:bg-hover',
+              'reveal-scope relative flex items-start gap-3 rounded-lg px-2 py-1.5 transition-[background-color,opacity] hover:bg-hover data-[state=open]:bg-hover has-[[data-state=open]]:bg-hover',
               dragging && 'opacity-40',
               checking && 'opacity-60',
             )}
@@ -173,7 +173,7 @@ export function TaskRow({ project, todo, today, dragging, onOpen, onDragStart, o
                 ) : null}
               </span>
             </button>
-            <div className="-my-0.5 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 has-[[data-state=open]]:opacity-100 [@media(hover:none)]:opacity-100">
+            <div className="reveal -my-0.5 flex shrink-0 items-center gap-0.5">
               <DropdownMenu>
                 <DropdownMenuTrigger
                   className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-ring data-[state=open]:bg-hover data-[state=open]:text-foreground"

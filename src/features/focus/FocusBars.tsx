@@ -65,7 +65,7 @@ export function FocusBars({ days, selectedIso, onSelect, todayIso, scope }: Prop
             aria-label={`${format(d.date, 'M月d日')}，${d.minutes > 0 ? fmtMinutes(d.minutes) : '无记录'}`}
             onClick={() => onSelect(d.iso)}
             className={cn(
-              'group flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5 rounded-lg px-0.5 pb-1.5 pt-1 transition-colors',
+              'flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5 rounded-lg px-0.5 pb-1.5 pt-1 transition-colors',
               'focus-ring',
               selected ? 'bg-hover' : 'hover:bg-hover',
             )}

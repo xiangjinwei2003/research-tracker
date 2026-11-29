@@ -243,9 +243,8 @@ export function DateButton({
               : due?.tone === 'today'
                 ? 'text-today'
                 : 'text-muted-foreground',
-            // 没有日期时只在所在行悬停或按钮聚焦时出现，避免每行重复一个占位文字
-            !due &&
-              'opacity-0 focus-visible:opacity-100 group-hover/date-row:opacity-100 [@media(hover:none)]:opacity-100',
+            // 没有日期时按 reveal 的规则出现（所在行带 reveal-scope），避免每行重复一个占位文字
+            !due && 'reveal',
           )}
         >
           {due?.text ?? '设置日期'}

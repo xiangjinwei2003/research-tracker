@@ -410,7 +410,7 @@ function TodoList({
             type="button"
             onClick={() => setDoneOpen((v) => !v)}
             aria-expanded={doneOpen}
-            className="group flex items-center gap-1 rounded-md px-1 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-ring"
+            className="flex items-center gap-1 rounded-md px-1 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-ring"
           >
             <ChevronRight
               size={13}
@@ -457,7 +457,7 @@ const TodoRow = memo(function TodoRow({
       onDrop={(e) => onDrop(e, id)}
       onDragEnd={onDragEnd}
       className={cn(
-        'group group/date-row flex flex-col gap-1 rounded-md px-1 py-0.5 transition-colors hover:bg-hover sm:flex-row sm:items-center',
+        'reveal-scope flex flex-col gap-1 rounded-md px-1 py-0.5 transition-colors hover:bg-hover sm:flex-row sm:items-center',
         isDropTarget && 'drop-target',
         value.done && 'opacity-55',
       )}
@@ -467,7 +467,7 @@ const TodoRow = memo(function TodoRow({
           type="button"
           draggable
           onDragStart={(e) => onDragStart(e, id)}
-          className="inline-flex size-6 shrink-0 cursor-grab items-center justify-center text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 active:cursor-grabbing [@media(hover:none)]:opacity-100"
+          className="reveal inline-flex size-6 shrink-0 cursor-grab items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-ring active:cursor-grabbing"
           aria-label="拖拽以重排"
           title="拖拽以重排"
         >
@@ -512,7 +512,7 @@ const TodoRow = memo(function TodoRow({
           size="sm"
           aria-label="删除任务"
           onClick={() => onRemove(id)}
-          className="opacity-0 transition-opacity hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+          className="reveal hover:text-destructive"
         >
           <Trash2 />
         </Button>

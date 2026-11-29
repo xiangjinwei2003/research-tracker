@@ -149,7 +149,7 @@ export const ProjectRow = memo(function ProjectRow({
       }
       onDragEnd={drag?.onDragEnd}
       className={cn(
-        'group flex items-center gap-1 rounded-lg py-1 pl-1 pr-2 transition-colors hover:bg-hover data-[state=open]:bg-hover',
+        'flex items-center gap-1 rounded-lg py-1 pl-1 pr-2 transition-colors hover:bg-hover data-[state=open]:bg-hover',
         dropTarget && 'drop-target hover:bg-accent',
       )}
     >
@@ -250,7 +250,7 @@ export const ProjectRow = memo(function ProjectRow({
                           : undefined
                       }
                       className={cn(
-                        'group/date-row flex items-center gap-2.5 rounded-md px-1.5 py-1.5 text-sm hover:bg-hover data-[state=open]:bg-hover',
+                        'reveal-scope flex items-center gap-2.5 rounded-md px-1.5 py-1.5 text-sm hover:bg-hover data-[state=open]:bg-hover',
                         draggableTodos && 'cursor-grab active:cursor-grabbing',
                       )}
                     >

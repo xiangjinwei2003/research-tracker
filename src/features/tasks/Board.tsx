@@ -178,7 +178,7 @@ export function Board() {
           actions={
             activeProjects.length ? (
               <>
-                <label className="group relative flex h-8 min-w-0 items-center">
+                <label className="relative flex h-8 min-w-0 items-center">
                   <Search
                     size={15}
                     className="pointer-events-none absolute left-2.5 text-muted-foreground"
@@ -306,7 +306,7 @@ export function Board() {
                         }
                         actions={
                           <button
-                            className="flex size-7 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-hover hover:text-foreground focus-visible:opacity-100 focus-ring group-hover/head:opacity-100 [@media(hover:none)]:opacity-100"
+                            className="reveal flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-ring"
                             onClick={() => openTaskDialog(group)}
                             aria-label={`新建${meta.label}任务`}
                             title={`新建${meta.label}任务`}

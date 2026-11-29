@@ -73,7 +73,7 @@ export const NoteRow = memo(function NoteRow({
 
   return (
     <li
-      className="group relative flex items-start gap-2.5 rounded-md pr-1"
+      className="reveal-scope relative flex items-start gap-2.5 rounded-md pr-1"
       style={{ paddingLeft: entry.level * (compact ? 16 : 24) }}
     >
       <span
@@ -110,7 +110,7 @@ export const NoteRow = memo(function NoteRow({
               type="button"
               onClick={() => handlers.onLink(entry, null)}
               aria-label="取消关联"
-              className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm opacity-0 hover:text-foreground focus-visible:opacity-100 focus-ring group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+              className="reveal inline-flex size-4 shrink-0 items-center justify-center rounded-sm hover:text-foreground focus-ring"
             >
               <X size={12} />
             </button>
@@ -119,7 +119,7 @@ export const NoteRow = memo(function NoteRow({
         {sent.length ? <SentLine sent={sent} /> : null}
       </div>
       {ghost ? null : (
-        <div className="-my-0.5 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 has-[[data-state=open]]:opacity-100 [@media(hover:none)]:opacity-100">
+        <div className="reveal -my-0.5 flex shrink-0 items-center gap-0.5">
           {entry.text.trim() ? (
             <button
               type="button"

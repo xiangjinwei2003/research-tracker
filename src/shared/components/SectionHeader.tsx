@@ -10,7 +10,7 @@ interface Props {
   leading?: ReactNode
   /** 可折叠：点击标题切换。controls 为内容区的 id。 */
   collapse?: { open: boolean; onToggle: () => void; controls?: string }
-  /** 右侧的操作或摘要。只在悬停时出现的按钮，放在带 group/head 的这一行里。 */
+  /** 右侧的操作或摘要。只在悬停时出现的按钮加 reveal 类，这一行是它的作用域。 */
   actions?: ReactNode
   /** 标题元素的层级，页面里是 h2，对话框里是 h3。 */
   as?: 'h2' | 'h3'
@@ -52,7 +52,7 @@ export function SectionHeader({
   return (
     <div
       className={cn(
-        'group/head flex h-9 items-center gap-2 border-b-[0.5px] border-border px-2',
+        'reveal-scope flex h-9 items-center gap-2 border-b-[0.5px] border-border px-2',
         className,
       )}
     >
