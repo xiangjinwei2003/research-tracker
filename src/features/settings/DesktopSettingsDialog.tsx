@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Dialog } from '@/shared/ui/dialog'
 import { Button } from '@/shared/ui/button'
+import { Switch } from '@/shared/ui/switch'
 import { getDesktop } from '@/platform/desktop'
 import { DATA_FILE } from '@/data/fileStore'
 import { currentSettings, updateSettings, type DesktopSettings } from '@/platform/settings'
@@ -20,6 +21,10 @@ interface Props {
 }
 
 const reasonOf = (err: unknown) => (err instanceof Error ? err.message : String(err))
+
+const SHORTCUT_LABEL = `全局快捷键 ${QUICK_NOTE_KEYS} 记一条笔记`
+const MENU_BAR_LABEL = '菜单栏显示专注倒计时'
+const TITLE_BAR_LABEL = '系统标题栏'
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -83,7 +88,9 @@ export function DesktopSettingsDialog({ open, onOpenChange }: Props) {
     </Button>
   )
 
+  /** 需要权限的开关：被拒绝时显示「权限设置」；权限状态读到之前不可操作。 */
   const toggle = (
+    label: string,
     on: boolean,
     permission: ClaudeDesktop.Permission,
     enable: () => Promise<void>,
@@ -97,14 +104,13 @@ export function DesktopSettingsDialog({ open, onOpenChange }: Props) {
         </>
       )
     }
-    return on && perms?.[permission] === 'granted' ? (
-      <Button variant="ghost" size="sm" disabled={busy} onClick={() => run(disable)}>
-        关闭
-      </Button>
-    ) : (
-      <Button variant="secondary" size="sm" disabled={busy} onClick={() => run(enable)}>
-        开启
-      </Button>
+    return (
+      <Switch
+        aria-label={label}
+        checked={on && perms?.[permission] === 'granted'}
+        disabled={busy || perms === null}
+        onCheckedChange={(next) => run(next ? enable : disable)}
+      />
     )
   }
 
@@ -139,11 +145,17 @@ export function DesktopSettingsDialog({ open, onOpenChange }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="桌面应用设置" size="md">
       <div className="grid">
-        <Row label={`全局快捷键 ${QUICK_NOTE_KEYS} 记一条笔记`}>
-          {toggle(!!settings.quickNote, 'shortcuts', enableShortcut, disableShortcut)}
+        <Row label={SHORTCUT_LABEL}>
+          {toggle(
+            SHORTCUT_LABEL,
+            !!settings.quickNote,
+            'shortcuts',
+            enableShortcut,
+            disableShortcut,
+          )}
         </Row>
-        <Row label="菜单栏显示专注倒计时">
-          {toggle(!!settings.menuBar, 'menu-bar', enableMenuBar, disableMenuBar)}
+        <Row label={MENU_BAR_LABEL}>
+          {toggle(MENU_BAR_LABEL, !!settings.menuBar, 'menu-bar', enableMenuBar, disableMenuBar)}
         </Row>
         <Row label="置顶笔记小窗">
           {perms?.overlay === 'denied' ? (
@@ -162,15 +174,13 @@ export function DesktopSettingsDialog({ open, onOpenChange }: Props) {
             </Button>
           )}
         </Row>
-        <Row label="系统标题栏">
-          <Button
-            variant="ghost"
-            size="sm"
+        <Row label={TITLE_BAR_LABEL}>
+          <Switch
+            aria-label={TITLE_BAR_LABEL}
+            checked={!!settings.systemTitleBar}
             disabled={busy}
-            onClick={() => run(() => setTitleBar(!settings.systemTitleBar))}
-          >
-            {settings.systemTitleBar ? '改为隐藏' : '改为显示'}
-          </Button>
+            onCheckedChange={(next) => run(() => setTitleBar(next))}
+          />
         </Row>
         <Row label="数据文件">
           <Button
