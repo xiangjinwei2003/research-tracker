@@ -1,39 +1,22 @@
 import {
-  AppWindow,
   Archive,
   CalendarDays,
   CircleCheck,
-  Download,
   Ellipsis,
   GraduationCap,
   NotebookPen,
   Timer,
-  Trash2,
-  Upload,
 } from 'lucide-react'
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { useStore } from '@/data/store'
-import { exportJSON, importJSON } from '@/data/normalize'
-import { getPersistHealth, readRawPersistItem, subscribePersistHealth } from '@/data/persist'
-import { toast } from '@/shared/lib/toast'
-import { cn } from '@/shared/lib/cn'
-import type { AppState } from '@/data/types'
-import { LOGO_URL } from '@/shared/lib/logo'
-import { IN_ARTIFACT } from '@/platform/runtime'
+import { useSyncExternalStore, type ReactNode } from 'react'
 import { useUi, type Tab } from '@/data/ui'
-import { TAB_ORDER } from './tabs'
-import { freePathInDownloads, getDesktop } from '@/platform/desktop'
+import { cn } from '@/shared/lib/cn'
+import { LOGO_URL } from '@/shared/lib/logo'
+import { getDesktop } from '@/platform/desktop'
 import { currentSettings } from '@/platform/settings'
-import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
-import { DesktopSettingsDialog } from '@/features/settings/DesktopSettingsDialog'
 import { FocusTimer } from '@/features/focus/FocusTimer'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/shared/ui/dropdown-menu'
+import { DataMenu } from '@/features/settings/DataMenu'
+import { DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
+import { TAB_ORDER } from './tabs'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
 interface Props {
@@ -96,144 +79,15 @@ function RailTip({
     </Tooltip>
   )
 }
+
+/** 外壳：左侧导航（宽窗口带文字，中等宽度只有图标）、窄屏顶栏、主区与右侧笔记栏。 */
 export function Header({ children, aside }: Props) {
   const tab = useUi((s) => s.tab)
   const goTo = useUi((s) => s.goTo)
   const rail = useRail()
-  const replaceState = useStore((s) => s.replaceState)
-  const clearAll = useStore((s) => s.clearAll)
-  const undo = useStore((s) => s.undo)
-  const fileRef = useRef<HTMLInputElement>(null)
-  const [pendingImport, setPendingImport] = useState<AppState | null>(null)
-  const [confirmClear, setConfirmClear] = useState(false)
-  const [desktopSettingsOpen, setDesktopSettingsOpen] = useState(false)
   const desktop = getDesktop()
   // 桌面版隐藏了标题栏：红绿灯在侧栏顶部那一行，那一行和顶栏用来拖动窗口。
   const hiddenTitleBar = !!desktop && !currentSettings().systemTitleBar
-  useEffect(() => {
-    const tell = (health: ReturnType<typeof getPersistHealth>) => {
-      if (health === 'unreadable')
-        toast({
-          message: '本地数据无法读取，原记录未覆盖。请导出原始记录，或清空后继续。',
-        })
-      else if (health === 'outdated')
-        toast({
-          message: '数据由更新版本的页面写入，这个页面的版本较旧，改动不会保存。请刷新页面。',
-          durationMs: 30_000,
-        })
-      else if (health === 'write-failed')
-        toast({
-          message: IN_ARTIFACT ? '本次改动未能写入数据文件' : '本次改动未能写入浏览器存储',
-        })
-    }
-    tell(getPersistHealth())
-    return subscribePersistHealth(tell)
-  }, [])
-  const onExport = () => {
-    const unreadable = getPersistHealth() === 'unreadable'
-    const raw = unreadable ? readRawPersistItem() : null
-    const dumpRaw = unreadable && raw != null
-    const body = dumpRaw
-      ? raw
-      : exportJSON({
-          projects: useStore.getState().projects,
-          sessions: useStore.getState().sessions,
-          notes: useStore.getState().notes,
-          analyses: useStore.getState().analyses,
-          version: useStore.getState().version,
-        })
-    const base = `${dumpRaw ? 'research-tracker-unreadable' : 'research-tracker'}-${new Date().toISOString().slice(0, 10)}`
-    const desktop = getDesktop()
-    if (desktop) {
-      // Artifact 里 <a download> 不起作用，桌面版直接写到下载文件夹。
-      void freePathInDownloads(desktop.fs, base, '.json')
-        .then(async ({ path, name }) => {
-          await desktop.fs.writeFile(path, body, 'utf8')
-          toast({
-            message: `已导出到下载文件夹：${name}`,
-            action: {
-              label: '在访达中显示',
-              onClick: () =>
-                void desktop.shell
-                  .showItemInFolder(path)
-                  .catch((err: unknown) =>
-                    toast({ message: `没有打开访达：${(err as Error).message ?? String(err)}` }),
-                  ),
-            },
-          })
-        })
-        .catch((error: unknown) => toast({ message: `导出失败：${(error as Error).message}` }))
-      return
-    }
-    const url = URL.createObjectURL(new Blob([body], { type: 'application/json' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${base}.json`
-    a.click()
-    URL.revokeObjectURL(url)
-    toast({
-      message: dumpRaw ? '已导出无法解析的原始记录' : '已导出 JSON 备份',
-    })
-  }
-  const onImport = async (file: File) => {
-    try {
-      setPendingImport(importJSON(await file.text()))
-    } catch (error) {
-      toast({ message: `导入失败：${(error as Error).message}` })
-    }
-  }
-  const applyImport = (state: AppState) => {
-    const token = replaceState(state)
-    toast({
-      message: `已导入 ${state.projects.length} 个项目`,
-      action: { label: '撤销', onClick: () => undo(token) },
-    })
-  }
-  const onClear = () => {
-    const state = useStore.getState()
-    if (
-      getPersistHealth() !== 'unreadable' &&
-      !state.projects.length &&
-      !state.sessions.length &&
-      !state.notes.length &&
-      !state.activeTimer
-    ) {
-      toast({ message: '当前没有任何数据' })
-      return
-    }
-    setConfirmClear(true)
-  }
-  const applyClear = () => {
-    const token = clearAll()
-    toast({
-      message: '已清空全部数据',
-      action: { label: '撤销', onClick: () => undo(token) },
-    })
-  }
-
-  const dataMenu = (
-    <DropdownMenuContent align="start">
-      <DropdownMenuItem onSelect={onExport}>
-        <Download />
-        导出 JSON 备份
-      </DropdownMenuItem>
-      <DropdownMenuItem onSelect={() => fileRef.current?.click()}>
-        <Upload />
-        从文件导入
-      </DropdownMenuItem>
-      {desktop ? (
-        <DropdownMenuItem onSelect={() => setDesktopSettingsOpen(true)}>
-          <AppWindow />
-          桌面应用设置
-        </DropdownMenuItem>
-      ) : null}
-      <DropdownMenuSeparator />
-      <DropdownMenuItem destructive onSelect={onClear}>
-        <Trash2 />
-        清空全部数据
-      </DropdownMenuItem>
-    </DropdownMenuContent>
-  )
 
   return (
     <div className="app-shell">
@@ -281,17 +135,18 @@ export function Header({ children, aside }: Props) {
         </nav>
         <div className="mt-auto shrink-0 px-3 pb-3 pt-2">
           <div className="flex items-center max-[68.74rem]:justify-center">
-            <DropdownMenu>
-              <RailTip rail={rail} label="数据管理">
-                <DropdownMenuTrigger
-                  className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-hover"
-                  aria-label="数据管理"
-                >
-                  <Ellipsis size={18} />
-                </DropdownMenuTrigger>
-              </RailTip>
-              {dataMenu}
-            </DropdownMenu>
+            <DataMenu
+              trigger={
+                <RailTip rail={rail} label="数据管理">
+                  <DropdownMenuTrigger
+                    className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-hover"
+                    aria-label="数据管理"
+                  >
+                    <Ellipsis size={18} />
+                  </DropdownMenuTrigger>
+                </RailTip>
+              }
+            />
           </div>
         </div>
       </aside>
@@ -329,57 +184,23 @@ export function Header({ children, aside }: Props) {
             <div className="ml-auto flex min-w-0 max-w-full items-center justify-end gap-1">
               <FocusTimer />
               <div className="md:hidden">
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-hover"
-                    aria-label="数据管理"
-                  >
-                    <Ellipsis size={17} />
-                  </DropdownMenuTrigger>
-                  {dataMenu}
-                </DropdownMenu>
+                <DataMenu
+                  trigger={
+                    <DropdownMenuTrigger
+                      className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-hover"
+                      aria-label="数据管理"
+                    >
+                      <Ellipsis size={17} />
+                    </DropdownMenuTrigger>
+                  }
+                />
               </div>
             </div>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="application/json"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                if (file) void onImport(file)
-                e.target.value = ''
-              }}
-            />
           </div>
         </header>
         {children}
       </div>
       {aside}
-      <ConfirmDialog
-        open={pendingImport !== null}
-        onOpenChange={(open) => {
-          if (!open) setPendingImport(null)
-        }}
-        title={`导入 ${pendingImport?.projects.length ?? 0} 个项目`}
-        description="导入的数据将替换当前全部数据，可在通知里撤销。"
-        confirmLabel="导入"
-        onConfirm={() => {
-          if (pendingImport) applyImport(pendingImport)
-        }}
-      />
-      {desktop ? (
-        <DesktopSettingsDialog open={desktopSettingsOpen} onOpenChange={setDesktopSettingsOpen} />
-      ) : null}
-      <ConfirmDialog
-        open={confirmClear}
-        onOpenChange={setConfirmClear}
-        title="清空全部数据"
-        description="项目、待办、笔记、专注记录与正在进行的计时都会清空，可在通知里撤销。"
-        confirmLabel="清空"
-        destructive
-        onConfirm={applyClear}
-      />
     </div>
   )
 }

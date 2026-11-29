@@ -19,6 +19,7 @@ import { PhdReview } from '@/features/phd/PhdReview'
 import { Header } from './Header'
 import { useDesktopIntegration } from './useDesktopIntegration'
 import { useGlobalShortcuts } from './useGlobalShortcuts'
+import { usePersistHealthNotice } from './usePersistHealthNotice'
 
 /** 外壳：全局副作用、当前分区、右侧笔记栏和项目详情。界面状态在 data/ui.ts。 */
 export default function App() {
@@ -26,6 +27,7 @@ export default function App() {
   useGlobalShortcuts()
   useDesktopIntegration()
   useLegacyMemoMigration()
+  usePersistHealthNotice()
   // 苹果日历同步：网页版走同源接口，桌面版用 curl 发到生产域名。
   useEffect(() => startCalendarSync(), [])
 
