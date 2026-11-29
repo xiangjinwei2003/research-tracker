@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { useState, type DragEvent, type ReactNode } from 'react'
 import { ExternalLink, Ellipsis, Flag, StickyNote, Timer } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUi } from '@/data/ui'
 import { PRIORITY_META, PRIORITY_ORDER, todoPriority, type Project, type Todo } from '@/data/types'
 import { dueLabel } from '@/shared/lib/date'
-import { completeTodo, startTodoFocus } from './todoActions'
+import { startTodoFocus } from './todoActions'
+import { useDelayedComplete } from './useDelayedComplete'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,14 +32,9 @@ interface Props {
   todo: Todo
   today: string
   dragging: boolean
-  /** 打开任务详情。 */
-  onOpen: () => void
   onDragStart: (event: DragEvent<HTMLElement>) => void
   onDragEnd: () => void
 }
-
-/** 勾选后先显示完成态，再从列表移除，让完成动作有可见反馈。 */
-const COMPLETE_DELAY_MS = 420
 
 /** 下拉菜单与右键菜单共用同一组菜单项，两套组件的属性一致。 */
 interface MenuParts {
@@ -59,30 +55,16 @@ const CONTEXT_PARTS: MenuParts = {
   Label: ContextMenuLabel,
 }
 
-export function TaskRow({ project, todo, today, dragging, onOpen, onDragStart, onDragEnd }: Props) {
+export function TaskRow({ project, todo, today, dragging, onDragStart, onDragEnd }: Props) {
   const updateTodo = useStore((s) => s.updateTodo)
   const openProject = useUi((s) => s.openProject)
-  const [checking, setChecking] = useState(false)
+  const openTodo = useUi((s) => s.openTodo)
+  const { checking, complete } = useDelayedComplete(todo.id)
   const [prompting, setPrompting] = useState(false)
-  const timer = useRef<number | null>(null)
-  useEffect(
-    () => () => {
-      if (timer.current != null) window.clearTimeout(timer.current)
-    },
-    [],
-  )
   const due = dueLabel(todo.endDate, today)
   const title = todo.title || '未命名任务'
   const notes = todo.notes?.trim()
 
-  const complete = () => {
-    if (checking) return
-    setChecking(true)
-    timer.current = window.setTimeout(() => {
-      timer.current = null
-      completeTodo(todo.id)
-    }, COMPLETE_DELAY_MS)
-  }
   const focus = (plannedMin: number) => startTodoFocus(todo.id, plannedMin)
 
   const manageItems = ({ Item, Separator, Label }: MenuParts) => (
@@ -129,7 +111,7 @@ export function TaskRow({ project, todo, today, dragging, onOpen, onDragStart, o
             />
             <button
               type="button"
-              onClick={onOpen}
+              onClick={() => openTodo(todo.id)}
               className="flex min-w-0 flex-1 cursor-default flex-col rounded-sm text-left focus-ring @3xl/pane:flex-row @3xl/pane:items-baseline @3xl/pane:gap-4"
             >
               <span

@@ -5,7 +5,7 @@ import { primeChime, reminderEnabled, requestNotifyPermission } from '@/platform
 
 /**
  * 完成或删除任务的统一入口：写入 store 并弹出带撤销的通知。
- * 首页任务行、项目列表、任务详情都走这里，行为一致。
+ * 首页任务行、项目列表、项目详情都走这里，行为一致。
  */
 export function completeTodo(todoId: string) {
   const { projects, updateTodo } = useStore.getState()

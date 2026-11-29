@@ -26,6 +26,13 @@ test('分区与项目详情', () => {
   assert.equal(useUi.getState().editingProjectId, null)
 })
 
+test('任务详情', () => {
+  useUi.getState().openTodo('t1')
+  assert.equal(useUi.getState().editingTodoId, 't1')
+  useUi.getState().closeTodo()
+  assert.equal(useUi.getState().editingTodoId, null)
+})
+
 test('记笔记的焦点请求：每次请求序号加一，请求只能取走一次', () => {
   const before = useUi.getState().noteFocusTick
   assert.equal(takeNoteFocus(), false)

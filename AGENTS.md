@@ -9,6 +9,7 @@
 同日，`npm run check` 加上两种构建后：「开始之前」第 3 条改为只运行 `npm run check` 并看退出码；验证节三行合为一行。原因是一次样式编译错误（工具类循环引用）没有被原来的检查覆盖。
 同日，节标题统一后：第 4 节第 7 条末尾补上页面标题、节标题、可折叠的一节各用哪个组件。
 同日，悬停控件统一后：第 4 节第 7 条末尾补上 `reveal-scope` 与 `reveal` 的用法。
+同日，任务详情改由外壳打开后：第 3 节第 2 条加上 `openTodo(todoId)`；第 3 条加上列表里勾选完成用 `useDelayedComplete`。
 
 ## 1. 开始之前
 
@@ -34,8 +35,8 @@
 ## 3. 常见改动
 
 1. **新增一个分区**：在 `src/data/ui.ts` 的 `Tab` 加上 id；在 `src/app/tabs.ts` 的 `TAB_ORDER` 定顺序；在 `src/app/Header.tsx` 的 `TABS` 加名称、图标与颜色；在 `src/app/App.tsx` 的 `Page` 渲染页面组件。页面组件放在 `src/features/<功能>/`，标题用 `shared/components/PageHeader`。
-2. **在任意位置打开项目详情或切换分区**：调用 `useUi` 的 `openProject(id)`、`goTo(tab)`，不要把回调一层层传下去。
-3. **修改任务**：只用任务 id，`useStore.getState().updateTodo(todoId, patch)`；完成、删除、开始专注用 `features/tasks/todoActions.ts`，它们带撤销提示。
+2. **在任意位置打开项目详情、任务详情或切换分区**：调用 `useUi` 的 `openProject(id)`、`openTodo(todoId)`、`goTo(tab)`，不要把回调一层层传下去。
+3. **修改任务**：只用任务 id，`useStore.getState().updateTodo(todoId, patch)`；完成、删除、开始专注用 `features/tasks/todoActions.ts`，它们带撤销提示；列表里的勾选完成用 `features/tasks/useDelayedComplete.ts`，先显示完成状态再移出。
 4. **给数据加字段**：改 `src/data/types.ts`；`src/data/normalize.ts` 里按白名单读出新字段；需要迁移时把 `SCHEMA_VERSION` 加一并在 `normalize.test.ts`、`store/*.test.ts` 补上旧数据的测试。先拿升级前的真实数据测一遍迁移。
 5. **调用内置的 Claude**：用 `platform/sample.ts` 的 `useSample()`；写提示词的指令只有一套，在 `features/prompts/promptDraft.ts`。
 

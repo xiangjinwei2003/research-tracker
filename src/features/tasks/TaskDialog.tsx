@@ -14,12 +14,14 @@ import { Button } from '@/shared/ui/button'
 import { Input, Label, Textarea } from '@/shared/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 
-/** 打开任务弹窗的目标：新建（可带默认项目和分组），或编辑某个已有任务。 */
-export type TaskTarget =
-  { mode: 'create'; projectId?: string; group: BoardGroup } | { mode: 'edit'; todoId: string }
+/** 新建任务的默认值：所属项目与分组。 */
+export interface NewTaskTarget {
+  projectId?: string
+  group: BoardGroup
+}
 
-interface Props {
-  target: TaskTarget | null
+interface NewTaskProps {
+  target: NewTaskTarget | null
   onClose: () => void
   /** 新建成功后回调，首页据此判断新任务是否被当前筛选隐藏。 */
   onCreated?: (projectId: string, todoId: string) => void
@@ -32,15 +34,17 @@ const GROUP_OPTIONS: { value: BoardGroup; label: string }[] = [
   { value: 'low', label: '低优先级' },
 ]
 
-/**
- * 任务弹窗。新建时是表单，点「创建」才写入；编辑时每个字段改动即时保存，
- * 与项目弹窗一致。两种模式字段相同：标题、项目、优先级、截止日期、备注。
+/*
+ * 任务弹窗有两种。新建时是表单，点「创建」才写入；编辑时每个字段改动即时保存，
+ * 与项目弹窗一致。两种字段相同：标题、项目、优先级、截止日期、备注。
+ * 编辑弹窗由外壳按 useUi 的 editingTodoId 打开；新建弹窗由发起的页面管理，
+ * 因为默认项目、分组和建完后的筛选处理都取决于那个页面。
  */
-export function TaskDialog({ target, onClose, onCreated }: Props) {
+
+/** 新建任务。target 为 null 时关闭；保持挂载，关闭时有退出动画。 */
+export function NewTaskDialog({ target, onClose, onCreated }: NewTaskProps) {
   const open = target !== null
-  return target?.mode === 'edit' ? (
-    <EditTask key={target.todoId} todoId={target.todoId} onClose={onClose} />
-  ) : (
+  return (
     <CreateTask
       key={open ? 'open' : 'closed'}
       open={open}
@@ -169,7 +173,8 @@ function CreateTask({
   )
 }
 
-function EditTask({ todoId, onClose }: { todoId: string; onClose: () => void }) {
+/** 编辑已有任务。任务不存在（已删除）时不渲染。 */
+export function EditTaskDialog({ todoId, onClose }: { todoId: string; onClose: () => void }) {
   const openProject = useUi((s) => s.openProject)
   const projects = useActiveProjects()
   const updateTodo = useStore((s) => s.updateTodo)

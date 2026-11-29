@@ -7,6 +7,7 @@ import { currentSettings } from '@/platform/settings'
 import { Board } from '@/features/tasks/Board'
 import { Dashboard } from '@/features/projects/Dashboard'
 import { ProjectDialog } from '@/features/projects/ProjectDialog'
+import { EditTaskDialog } from '@/features/tasks/TaskDialog'
 import { Notes } from '@/features/notes/Notes'
 import { NotesPane } from '@/features/notes/NotesPane'
 import { CompactNotes } from '@/features/notes/CompactNotes'
@@ -21,7 +22,7 @@ import { useDesktopIntegration } from './useDesktopIntegration'
 import { useGlobalShortcuts } from './useGlobalShortcuts'
 import { usePersistHealthNotice } from './usePersistHealthNotice'
 
-/** 外壳：全局副作用、当前分区、右侧笔记栏和项目详情。界面状态在 data/ui.ts。 */
+/** 外壳：全局副作用、当前分区、右侧笔记栏、项目详情与任务详情。界面状态在 data/ui.ts。 */
 export default function App() {
   useFocusCompletion()
   useGlobalShortcuts()
@@ -35,6 +36,8 @@ export default function App() {
   const notesPinned = useUi((s) => s.notesPinned)
   const editingProjectId = useUi((s) => s.editingProjectId)
   const closeProject = useUi((s) => s.closeProject)
+  const editingTodoId = useUi((s) => s.editingTodoId)
+  const closeTodo = useUi((s) => s.closeTodo)
 
   // 置顶小窗只显示今天的笔记；计时结束、快捷键等全局处理照常生效。
   if (getDesktop() && currentSettings().windowMode === 'compact') {
@@ -59,6 +62,9 @@ export default function App() {
             projectId={editingProjectId}
             onClose={closeProject}
           />
+        ) : null}
+        {editingTodoId ? (
+          <EditTaskDialog key={editingTodoId} todoId={editingTodoId} onClose={closeTodo} />
         ) : null}
       </div>
     </TooltipProvider>

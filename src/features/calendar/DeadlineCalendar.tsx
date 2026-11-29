@@ -13,6 +13,7 @@ import { zhCN } from 'date-fns/locale'
 import { CalendarDays, CalendarPlus, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useActiveProjects } from '@/data/useActiveProjects'
+import { useUi } from '@/data/ui'
 import { toast } from '@/shared/lib/toast'
 import { fmtMD, parse, today } from '@/shared/lib/date'
 import type { Project } from '@/data/types'
@@ -22,7 +23,6 @@ import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/cn'
 import { CalendarSubscribeDialog } from './CalendarSubscribeDialog'
-import { TaskDialog, type TaskTarget } from '@/features/tasks/TaskDialog'
 
 /** 美式排法：周日是一周的第一列（与 Apple Calendar 默认一致）。 */
 const WEEKDAY_CN = ['日', '一', '二', '三', '四', '五', '六'] as const
@@ -48,7 +48,7 @@ export function DeadlineCalendar() {
   const [anchor, setAnchor] = useState<Date>(() => new Date())
   const [pickerOpen, setPickerOpen] = useState(false)
   const [subscribeOpen, setSubscribeOpen] = useState(false)
-  const [taskTarget, setTaskTarget] = useState<TaskTarget | null>(null)
+  const openTodo = useUi((s) => s.openTodo)
   const todayIso = today()
 
   // Drag-to-reschedule: chip being dragged + the day cell currently hovered.
@@ -149,7 +149,6 @@ export function DeadlineCalendar() {
   return (
     <section aria-label="截止月历" className="flex min-w-0 flex-1 flex-col">
       <CalendarSubscribeDialog open={subscribeOpen} onOpenChange={setSubscribeOpen} />
-      <TaskDialog target={taskTarget} onClose={() => setTaskTarget(null)} />
       <div className="mb-5">
         <PageHeader
           icon={CalendarDays}
@@ -307,7 +306,7 @@ export function DeadlineCalendar() {
                         e={e}
                         // 过去日期上未完成的任务就是逾期，要醒目；已完成的才置灰。
                         overdue={isPast && !e.done}
-                        onClick={() => setTaskTarget({ mode: 'edit', todoId: e.todoId })}
+                        onClick={() => openTodo(e.todoId)}
                         onDragStart={() => {
                           dragRef.current = {
                             projectId: e.project.id,
@@ -362,12 +361,12 @@ function EventChip({
   onDragStart: () => void
   onDragEnd: () => void
 }) {
-  // Shared by all three variants: drag a chip onto another day to reschedule.
+  // 三种样式共用：把任务拖到另一天即改截止日期。
   const dragProps = {
     draggable: true,
     onDragStart: (ev: React.DragEvent) => {
       ev.dataTransfer.effectAllowed = 'move'
-      // Safari won't start a drag without data attached.
+      // Safari 不带数据时不会开始拖动。
       ev.dataTransfer.setData('text/plain', '')
       onDragStart()
     },
@@ -381,7 +380,7 @@ function EventChip({
       title={`${e.title}（${e.project.title || '未命名项目'}）`}
       {...dragProps}
       className={cn(
-        'flex w-full cursor-grab items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-left text-xs transition-colors hover:bg-hover focus-ring active:cursor-grabbing',
+        'flex w-full items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-left text-xs transition-colors hover:bg-hover focus-ring',
         e.done && 'opacity-50',
       )}
     >

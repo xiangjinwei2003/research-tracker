@@ -6,14 +6,11 @@ import { upcomingTodos } from '@/data/selectors'
 import { useUi } from '@/data/ui'
 import { today } from '@/shared/lib/date'
 import { isSubmitEnter } from '@/shared/lib/keyboard'
-import { completeTodo } from '@/features/tasks/todoActions'
 import { cn } from '@/shared/lib/cn'
-import { Checkbox } from '@/shared/components/Checkbox'
-import { DateButton, DatePrompt } from '@/shared/components/DatePicker'
+import { DatePrompt } from '@/shared/components/DatePicker'
 import { ProgressPie } from './ProgressPie'
-import { PromptMenuItem } from '@/features/prompts/PromptMenuItem'
+import { ProjectTodoRow } from './ProjectTodoRow'
 import { TodoPromptDialog } from '@/features/prompts/TodoPromptDialog'
-import { IN_ARTIFACT } from '@/platform/runtime'
 import {
   ContextMenu,
   ContextMenuCheckboxItem,
@@ -231,61 +228,16 @@ export const ProjectRow = memo(function ProjectRow({
           <div className="pb-3 pl-[25px] pr-2">
             {todos.length ? (
               <ul>
-                {todos.map((todo) => {
-                  const row = (
-                    <li
-                      key={todo.id}
-                      draggable={draggableTodos || undefined}
-                      onDragStart={
-                        draggableTodos
-                          ? (e) => {
-                              e.dataTransfer.effectAllowed = 'move'
-                              const payload = JSON.stringify({
-                                projectId: project.id,
-                                todoId: todo.id,
-                              })
-                              e.dataTransfer.setData('application/x-rt-todo', payload)
-                              e.dataTransfer.setData('text/plain', payload)
-                            }
-                          : undefined
-                      }
-                      className={cn(
-                        'reveal-scope flex items-center gap-2.5 rounded-md px-1.5 py-1.5 text-sm hover:bg-hover data-[state=open]:bg-hover',
-                        draggableTodos && 'cursor-grab active:cursor-grabbing',
-                      )}
-                    >
-                      <Checkbox
-                        checked={false}
-                        onChange={() => completeTodo(todo.id)}
-                        label={`完成「${todo.title || '未命名任务'}」`}
-                      />
-                      <span className="min-w-0 flex-1 truncate text-foreground">
-                        {todo.title || (
-                          <span className="italic text-muted-foreground">未命名任务</span>
-                        )}
-                      </span>
-                      <DateButton
-                        value={todo.endDate}
-                        todayIso={t}
-                        onChange={(d) => updateTodo(todo.id, { endDate: d })}
-                      />
-                    </li>
-                  )
-                  // 网页版不能调用 Claude，任务行不加右键菜单，保留浏览器自己的菜单。
-                  if (!IN_ARTIFACT) return row
-                  return (
-                    <ContextMenu key={todo.id}>
-                      <ContextMenuTrigger asChild>{row}</ContextMenuTrigger>
-                      <ContextMenuContent>
-                        <PromptMenuItem
-                          kind="context"
-                          separator={false}
-                          onSelect={() => setPromptTodoId(todo.id)}
-                        />
-                      </ContextMenuContent>
-                    </ContextMenu>
-                  )
-                })}
+                {todos.map((todo) => (
+                  <ProjectTodoRow
+                    key={todo.id}
+                    projectId={project.id}
+                    todo={todo}
+                    todayIso={t}
+                    draggable={draggableTodos}
+                    onPrompt={setPromptTodoId}
+                  />
+                ))}
               </ul>
             ) : (
               <p className="px-1.5 py-1 text-sm text-muted-foreground">

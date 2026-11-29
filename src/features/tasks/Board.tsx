@@ -20,7 +20,7 @@ import { toast } from '@/shared/lib/toast'
 import { isBareShortcut, overlayIsOpen } from '@/shared/lib/keyboard'
 import { cn } from '@/shared/lib/cn'
 import { TaskRow } from './TaskRow'
-import { TaskDialog, type TaskTarget } from './TaskDialog'
+import { NewTaskDialog, type NewTaskTarget } from './TaskDialog'
 import { Dashboard } from '@/features/projects/Dashboard'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/ui/button'
@@ -40,7 +40,7 @@ export function Board() {
   const [query, setQuery] = useState('')
   const [projectId, setProjectId] = useState('all')
   const [due, setDue] = useState<DueFilter>('any')
-  const [taskTarget, setTaskTarget] = useState<TaskTarget | null>(null)
+  const [newTask, setNewTask] = useState<NewTaskTarget | null>(null)
   const [overCol, setOverCol] = useState<BoardGroup | null>(null)
   const [draggingKey, setDraggingKey] = useState<string | null>(null)
   const [dragActive, setDragActive] = useState(false)
@@ -78,8 +78,7 @@ export function Board() {
     setDue(next)
   }
   const openTaskDialog = (group: BoardGroup = 'pending') =>
-    setTaskTarget({
-      mode: 'create',
+    setNewTask({
       group,
       projectId: effectiveProjectId === 'all' ? undefined : effectiveProjectId,
     })
@@ -98,8 +97,7 @@ export function Board() {
       if (!isBareShortcut(e, overlayIsOpen(document))) return
       if (e.key === 'n' || e.key === 'N') {
         e.preventDefault()
-        setTaskTarget({
-          mode: 'create',
+        setNewTask({
           group: 'pending',
           projectId: effectiveProjectId === 'all' ? undefined : effectiveProjectId,
         })
@@ -326,7 +324,6 @@ export function Board() {
                                 todo={item.todo}
                                 today={now}
                                 dragging={draggingKey === key}
-                                onOpen={() => setTaskTarget({ mode: 'edit', todoId: item.todo.id })}
                                 onDragStart={(e) => {
                                   dragRef.current = { todoId: item.todo.id, from: group }
                                   setDraggingKey(key)
@@ -364,11 +361,7 @@ export function Board() {
       <div className="mx-auto mt-12 w-full max-w-[66rem] px-4 sm:px-6">
         <Dashboard showArchived={false} draggableTodos collapsible={activeProjects.length > 0} />
       </div>
-      <TaskDialog
-        target={taskTarget}
-        onClose={() => setTaskTarget(null)}
-        onCreated={revealCreated}
-      />
+      <NewTaskDialog target={newTask} onClose={() => setNewTask(null)} onCreated={revealCreated} />
     </main>
   )
 }
