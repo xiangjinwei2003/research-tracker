@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useStore } from '@/data/store'
 import { cn } from '@/shared/lib/cn'
+import { Input } from '@/shared/ui/input'
 
 export interface NoteLink {
   projectId: string
@@ -72,7 +73,7 @@ export function NoteLinkPicker({ current, onSelect }: Props) {
 
   return (
     <div className="grid gap-2">
-      <input
+      <Input
         autoFocus
         value={query}
         onChange={(e) => {
@@ -82,7 +83,6 @@ export function NoteLinkPicker({ current, onSelect }: Props) {
         onKeyDown={onKeyDown}
         placeholder="搜索项目或任务"
         aria-label="搜索项目或任务"
-        className="h-8 w-full rounded-md bg-input px-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
       />
       {current ? (
         <button

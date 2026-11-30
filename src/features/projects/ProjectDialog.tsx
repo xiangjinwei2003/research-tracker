@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Plus, Trash2, Archive, ArchiveRestore, ChevronRight, GripVertical } from 'lucide-react'
+import { Trash2, Archive, ArchiveRestore, ChevronRight, GripVertical } from 'lucide-react'
 import {
   PROJECT_COLOR_PRESETS,
   PROJECT_TAG_META,
@@ -12,7 +12,6 @@ import { today } from '@/shared/lib/date'
 import { useStore } from '@/data/store'
 import { toast } from '@/shared/lib/toast'
 import { completeTodo, deleteTodo } from '@/features/tasks/todoActions'
-import { isSubmitEnter } from '@/shared/lib/keyboard'
 import { Dialog } from '@/shared/ui/dialog'
 import { Button } from '@/shared/ui/button'
 import { Input, Textarea } from '@/shared/ui/input'
@@ -21,9 +20,10 @@ import { CollapsibleSection } from '@/shared/components/CollapsibleSection'
 import { SectionHeader } from '@/shared/components/SectionHeader'
 import { PriorityButton } from './PriorityButton'
 import { Checkbox } from '@/shared/components/Checkbox'
+import { QuickAddTodo } from '@/features/tasks/QuickAddTodo'
 import { IconButton } from '@/shared/components/IconButton'
 import { Hint } from '@/shared/components/Hint'
-import { DateButton, DatePrompt } from '@/shared/components/DatePicker'
+import { DateButton } from '@/shared/components/DatePicker'
 import { FolderField } from './FolderField'
 import { folderName, isAbsoluteFolder } from '@/platform/claudeLink'
 import { cn } from '@/shared/lib/cn'
@@ -39,7 +39,6 @@ export function ProjectDialog({ projectId, onClose }: Props) {
   const updateProject = useStore((s) => s.updateProject)
   const removeProject = useStore((s) => s.removeProject)
   const archiveProject = useStore((s) => s.archiveProject)
-  const addTodo = useStore((s) => s.addTodo)
   const updateTodo = useStore((s) => s.updateTodo)
   const reorderTodos = useStore((s) => s.reorderTodos)
   const undo = useStore((s) => s.undo)
@@ -155,10 +154,7 @@ export function ProjectDialog({ projectId, onClose }: Props) {
 
         <div>
           <SectionHeader as="h3" title="任务" count={`${activeTodoCount} 项未完成`} />
-          <QuickAddTodo
-            onAdd={(title) => addTodo(project.id, { title })}
-            onDate={(id, iso) => handleTodoChange(id, { endDate: iso })}
-          />
+          <QuickAddTodo projectId={project.id} label="快速添加任务" withButton className="mt-2" />
           <TodoList
             todos={project.todos}
             onChange={handleTodoChange}
@@ -249,66 +245,6 @@ function ProjectColorPicker({
 }
 
 /* 任务 */
-
-/** Todoist 风格的快速添加：输入后按 Enter，接着输入下一条。保持焦点以便连续输入；输入法（IME）组词期间按 Enter 不能提交（中文输入）。 */
-function QuickAddTodo({
-  onAdd,
-  onDate,
-}: {
-  /** 返回新任务的 id。 */
-  onAdd: (title: string) => string
-  onDate: (todoId: string, iso: string) => void
-}) {
-  const [value, setValue] = useState('')
-  const inputRef = useRef<HTMLInputElement>(null)
-  /** 刚建好、正在选截止日期的任务。 */
-  const [datingId, setDatingId] = useState<string | null>(null)
-  // 新任务默认要设截止日期：建好后立刻弹出月历，选完或按 Esc 回到输入框接着录入。
-  const submit = () => {
-    const title = value.trim()
-    if (!title) return
-    setDatingId(onAdd(title))
-    setValue('')
-  }
-  return (
-    <div className="mt-2 flex items-center gap-1.5">
-      <DatePrompt
-        open={datingId !== null}
-        onPick={(iso) => {
-          if (datingId) onDate(datingId, iso)
-        }}
-        onClose={() => setDatingId(null)}
-        input={inputRef}
-      >
-        <Input
-          ref={inputRef}
-          value={value}
-          placeholder="任务标题"
-          aria-label="快速添加任务"
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => {
-            if (isSubmitEnter(e)) {
-              e.preventDefault()
-              submit()
-            }
-          }}
-        />
-      </DatePrompt>
-      <Hint label="添加任务">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={submit}
-          disabled={!value.trim()}
-          aria-label="添加任务"
-        >
-          <Plus />
-        </Button>
-      </Hint>
-    </div>
-  )
-}
 
 function TodoList({
   todos,

@@ -35,6 +35,7 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
 import { SectionHeader } from '@/shared/components/SectionHeader'
+import { Input } from '@/shared/ui/input'
 
 export function Board() {
   const projects = useStore((s) => s.projects)
@@ -184,14 +185,15 @@ export function Board() {
                     className="pointer-events-none absolute left-2.5 text-muted-foreground"
                     aria-hidden
                   />
-                  <input
+                  <Input
                     ref={searchRef}
+                    variant="quiet"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="搜索"
                     aria-label="搜索任务或项目"
                     aria-keyshortcuts="/"
-                    className="h-8 w-40 min-w-0 rounded-md bg-transparent pl-8 pr-2 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:bg-hover focus:bg-muted focus-visible:ring-2 focus-visible:ring-ring max-sm:w-24"
+                    className="w-40 pl-8 pr-2 max-sm:w-24"
                   />
                 </label>
                 <DropdownMenu>

@@ -9,13 +9,30 @@ const fieldCls =
   'disabled:cursor-not-allowed disabled:opacity-50 ' +
   'aria-invalid:border-destructive aria-invalid:ring-destructive/20'
 
-export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
-  function Input({ className, ...rest }, ref) {
-    return (
-      <input ref={ref} data-slot="input" className={cn(fieldCls, 'h-8', className)} {...rest} />
-    )
-  },
-)
+type InputProps = InputHTMLAttributes<HTMLInputElement> & {
+  /** field：表单里的输入框。quiet：放在工具栏里，平时没有底色，悬停或聚焦时才有（首页的搜索）。 */
+  variant?: 'field' | 'quiet'
+}
+
+export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
+  { className, variant = 'field', ...rest },
+  ref,
+) {
+  return (
+    <input
+      ref={ref}
+      data-slot="input"
+      className={cn(
+        fieldCls,
+        'h-8',
+        variant === 'quiet' &&
+          'bg-transparent hover:bg-hover focus:bg-muted focus-visible:bg-muted',
+        className,
+      )}
+      {...rest}
+    />
+  )
+})
 
 export const Textarea = forwardRef<
   HTMLTextAreaElement,
@@ -30,22 +47,6 @@ export const Textarea = forwardRef<
     />
   )
 })
-
-/** 原生 <select>，作为保留的轻量替代，供少数仍在使用的简单选择器使用；主要的选择器使用 ui/select.tsx 中的 Radix `Select`。 */
-export const Select = forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(
-  function Select({ className, children, ...rest }, ref) {
-    return (
-      <select
-        ref={ref}
-        data-slot="native-select"
-        className={cn(fieldCls, 'h-8 pr-8', className)}
-        {...rest}
-      >
-        {children}
-      </select>
-    )
-  },
-)
 
 export function Label({ className, ...rest }: React.LabelHTMLAttributes<HTMLLabelElement>) {
   return (

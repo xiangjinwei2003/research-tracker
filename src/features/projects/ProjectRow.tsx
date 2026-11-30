@@ -5,11 +5,10 @@ import { useStore } from '@/data/store'
 import { upcomingTodos } from '@/data/selectors'
 import { useUi } from '@/data/ui'
 import { today } from '@/shared/lib/date'
-import { isSubmitEnter } from '@/shared/lib/keyboard'
 import { cn } from '@/shared/lib/cn'
-import { DatePrompt } from '@/shared/components/DatePicker'
 import { ProgressPie } from './ProgressPie'
 import { ProjectTodoRow } from './ProjectTodoRow'
+import { QuickAddTodo } from '@/features/tasks/QuickAddTodo'
 import { IconButton } from '@/shared/components/IconButton'
 import { TodoPromptDialog } from '@/features/prompts/TodoPromptDialog'
 import {
@@ -60,57 +59,11 @@ export const ProjectRow = memo(function ProjectRow({
 }: Props) {
   const openProject = useUi((s) => s.openProject)
   const toggleProjectTag = useStore((s) => s.toggleProjectTag)
-  const updateTodo = useStore((s) => s.updateTodo)
-  const addTodo = useStore((s) => s.addTodo)
   const [open, setOpen] = useState(false)
   const [adding, setAdding] = useState(false)
   /** 正在为哪个任务生成提示词。 */
   const [promptTodoId, setPromptTodoId] = useState<string | null>(null)
-  const [draft, setDraft] = useState('')
-  // 防止重复插入：按 Enter 提交后输入框随即卸载，它的 blur
-  // 会基于过期的 `draft` 闭包再次触发 commitDraft。
-  // 每次（重新）打开快速添加输入框时重置。
-  const committedRef = useRef(false)
-  const inputRef = useRef<HTMLInputElement>(null)
-  /** 刚用快速添加建好、正在选截止日期的任务。ref 供失焦时同步判断。 */
-  const [datingId, setDatingId] = useState<string | null>(null)
-  const datingRef = useRef<string | null>(null)
-
-  const openAdd = () => {
-    committedRef.current = false
-    setAdding(true)
-  }
-
-  /** 创建草稿中的任务（没有截止日期，可通过该行的日期按钮设置）。返回新任务的 id；草稿为空或已提交过时返回 null。 */
-  const commitDraft = (): string | null => {
-    if (committedRef.current) return null
-    const title = draft.trim()
-    setDraft('')
-    // 只在确实插入了任务时才加锁：空内容按 Enter 不能锁住，
-    // 否则下一个真实标题会被静默丢弃。
-    if (!title) return null
-    committedRef.current = true
-    return addTodo(project.id, { title })
-  }
-
-  /**
-   * 回车：创建任务后清空输入框并保持打开，便于连续录入。
-   * 新任务默认要设截止日期，建好后立刻弹出月历；选完或按 Esc 回到输入框。
-   */
-  const commitAndContinue = () => {
-    const id = commitDraft()
-    if (!id) return
-    committedRef.current = false
-    datingRef.current = id
-    setDatingId(id)
-  }
-
-  /** 月历关闭。left：用户点了别处，和输入框失焦一样收起快速添加。 */
-  const closeDating = (left: boolean) => {
-    datingRef.current = null
-    setDatingId(null)
-    if (left) setAdding(false)
-  }
+  const openAdd = () => setAdding(true)
 
   const t = today()
   const total = project.todos.length
@@ -247,42 +200,12 @@ export const ProjectRow = memo(function ProjectRow({
 
             <div className="relative mt-0.5">
               {adding ? (
-                <DatePrompt
-                  open={datingId !== null}
-                  onPick={(iso) => {
-                    const id = datingRef.current
-                    if (id) updateTodo(id, { endDate: iso })
-                  }}
-                  onClose={closeDating}
-                  input={inputRef}
-                >
-                  <input
-                    ref={inputRef}
-                    autoFocus
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (isSubmitEnter(e)) {
-                        // 这次回车到此为止：月历打开后焦点落在日期上，同一次按键不能再点中它。
-                        e.preventDefault()
-                        commitAndContinue()
-                      } else if (e.key === 'Escape') {
-                        committedRef.current = true // 放弃：阻止与之竞争的 blur 提交
-                        setDraft('')
-                        setAdding(false)
-                      }
-                    }}
-                    onBlur={() => {
-                      // 焦点移进了新任务的月历，快速添加保持打开。
-                      if (datingRef.current) return
-                      commitDraft()
-                      setAdding(false)
-                    }}
-                    placeholder="任务标题"
-                    aria-label={`为「${title}」添加任务`}
-                    className="h-8 w-full rounded-md bg-muted px-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                  />
-                </DatePrompt>
+                <QuickAddTodo
+                  projectId={project.id}
+                  label={`为「${title}」添加任务`}
+                  onExit={() => setAdding(false)}
+                  autoFocus
+                />
               ) : (
                 <button
                   type="button"

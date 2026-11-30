@@ -7,6 +7,7 @@ import { isSubmitEnter } from '@/shared/lib/keyboard'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { PROJECT_DRAG_TYPE, ProjectRow, type ProjectDragHandlers } from './ProjectRow'
 import { SectionHeader } from '@/shared/components/SectionHeader'
+import { Input } from '@/shared/ui/input'
 
 const COLLAPSE_KEY = 'rt-overview-collapsed'
 
@@ -172,7 +173,7 @@ export function Dashboard({ showArchived, draggableTodos = false, collapsible = 
               borderColor: PROJECT_COLOR_PRESETS[projects.length % PROJECT_COLOR_PRESETS.length],
             }}
           />
-          <input
+          <Input
             autoFocus
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -186,7 +187,7 @@ export function Dashboard({ showArchived, draggableTodos = false, collapsible = 
             onBlur={commitProject}
             placeholder="项目名称"
             aria-label="新项目名称"
-            className="h-9 min-w-0 flex-1 rounded-md bg-muted px-2.5 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-9 flex-1 text-base"
           />
         </div>
       ) : null}

@@ -8,6 +8,7 @@ import { cn } from '@/shared/lib/cn'
 import { Dialog } from '@/shared/ui/dialog'
 import { Button } from '@/shared/ui/button'
 import { usePromptWriter, type WriteResult } from './usePromptWriter'
+import { Textarea } from '@/shared/ui/input'
 
 interface Props {
   todoId: string
@@ -108,7 +109,7 @@ export function TodoPromptDialog({ todoId, onClose }: Props) {
         ),
       }}
     >
-      <textarea
+      <Textarea
         ref={area}
         aria-label="提示词"
         value={waiting ? '' : prompt}
@@ -116,7 +117,7 @@ export function TodoPromptDialog({ todoId, onClose }: Props) {
         readOnly={ai.running}
         onChange={(e) => setPrompt(e.target.value)}
         className={cn(
-          'block max-h-[50dvh] min-h-40 w-full resize-y rounded-md bg-secondary px-2.5 py-2 text-sm leading-6 text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring',
+          'block max-h-[50dvh] min-h-40 leading-6',
           ai.running && 'text-muted-foreground',
         )}
       />

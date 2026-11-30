@@ -6,11 +6,13 @@ export function Checkbox({
   checked,
   onChange,
   label,
+  disabled,
   className,
 }: {
   checked: boolean
   onChange: () => void
   label: string
+  disabled?: boolean
   className?: string
 }) {
   return (
@@ -19,13 +21,14 @@ export function Checkbox({
       role="checkbox"
       aria-checked={checked}
       aria-label={label}
+      disabled={disabled}
       onClick={(e) => {
         e.stopPropagation()
         onChange()
       }}
       className={cn(
         'relative inline-flex size-4 shrink-0 after:absolute after:-inset-1.5 after:content-[""] items-center justify-center rounded-sm border-[1.5px] transition-colors',
-        'focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+        'focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50',
         checked
           ? 'border-primary bg-primary text-primary-foreground'
           : 'border-muted-foreground/80 text-transparent hover:border-ring',

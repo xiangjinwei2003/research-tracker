@@ -17,9 +17,10 @@ import { openClaudeLink } from '@/platform/claudeCode'
 import { expandHome, folderExists, writeTaskFile } from '@/platform/folders'
 import { Dialog } from '@/shared/ui/dialog'
 import { Button } from '@/shared/ui/button'
-import { Label } from '@/shared/ui/input'
+import { Label, Textarea } from '@/shared/ui/input'
 import { FolderField } from '@/features/projects/FolderField'
 import { usePromptWriter } from '@/features/prompts/usePromptWriter'
+import { Checkbox } from '@/shared/components/Checkbox'
 
 interface Props {
   noteId: string
@@ -174,7 +175,7 @@ export function PromptComposer({ noteId, onClose }: Props) {
         </div>
         <div>
           <Label htmlFor="composer-prompt">提示词</Label>
-          <textarea
+          <Textarea
             id="composer-prompt"
             ref={area}
             value={prompt}
@@ -190,7 +191,7 @@ export function PromptComposer({ noteId, onClose }: Props) {
               }
             }}
             className={cn(
-              'block max-h-[50dvh] min-h-48 w-full resize-y rounded-md border-[0.5px] border-transparent bg-secondary px-2.5 py-2 text-sm leading-6 text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring',
+              'block max-h-[50dvh] min-h-48 leading-6',
               running && 'text-muted-foreground',
             )}
           />
@@ -235,12 +236,12 @@ export function PromptComposer({ noteId, onClose }: Props) {
         </div>
         {desktop ? (
           <label className="flex items-start gap-2 text-sm text-foreground">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={fileMode}
               disabled={over}
-              onChange={(e) => setAsFile(e.target.checked)}
-              className="mt-[4px]"
+              onChange={() => setAsFile(!fileMode)}
+              label="写成任务文件"
+              className="mt-[2px]"
             />
             <span className="grid min-w-0 gap-0.5">
               写成任务文件，新会话只收到文件路径
