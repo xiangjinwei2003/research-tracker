@@ -9,6 +9,7 @@ import { cn } from '@/shared/lib/cn'
 import { Checkbox } from '@/shared/components/Checkbox'
 import { DateButton } from '@/shared/components/DatePicker'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/shared/ui/context-menu'
+import { CONTEXT_PARTS } from '@/shared/ui/menu-parts'
 
 interface Props {
   projectId: string
@@ -61,7 +62,11 @@ export function ProjectTodoRow({ projectId, todo, todayIso, draggable, onPrompt 
     <ContextMenu>
       <ContextMenuTrigger asChild>{row}</ContextMenuTrigger>
       <ContextMenuContent>
-        <PromptMenuItem kind="context" separator={false} onSelect={() => onPrompt(todo.id)} />
+        <PromptMenuItem
+          parts={CONTEXT_PARTS}
+          separator={false}
+          onSelect={() => onPrompt(todo.id)}
+        />
       </ContextMenuContent>
     </ContextMenu>
   )

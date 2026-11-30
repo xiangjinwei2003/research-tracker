@@ -1,4 +1,4 @@
-import { useState, type DragEvent, type ReactNode } from 'react'
+import { useState, type DragEvent } from 'react'
 import { ExternalLink, Ellipsis, Flag, StickyNote, Timer } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUi } from '@/data/ui'
@@ -10,18 +10,16 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
-  ContextMenuLabel,
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@/shared/ui/context-menu'
+import { CONTEXT_PARTS, DROPDOWN_PARTS, type MenuParts } from '@/shared/ui/menu-parts'
 import { Checkbox } from '@/shared/components/Checkbox'
 import { IconButton } from '@/shared/components/IconButton'
 import { TodoPromptDialog } from '@/features/prompts/TodoPromptDialog'
@@ -35,25 +33,6 @@ interface Props {
   dragging: boolean
   onDragStart: (event: DragEvent<HTMLElement>) => void
   onDragEnd: () => void
-}
-
-/** 下拉菜单与右键菜单共用同一组菜单项，两套组件的属性一致。 */
-interface MenuParts {
-  Item: (props: { children: ReactNode; onSelect?: () => void; disabled?: boolean }) => ReactNode
-  Separator: () => ReactNode
-  Label: (props: { children: ReactNode }) => ReactNode
-}
-
-const DROPDOWN_PARTS: MenuParts = {
-  Item: DropdownMenuItem,
-  Separator: DropdownMenuSeparator,
-  Label: DropdownMenuLabel,
-}
-
-const CONTEXT_PARTS: MenuParts = {
-  Item: ContextMenuItem,
-  Separator: ContextMenuSeparator,
-  Label: ContextMenuLabel,
 }
 
 export function TaskRow({ project, todo, today, dragging, onDragStart, onDragEnd }: Props) {
@@ -179,7 +158,7 @@ export function TaskRow({ project, todo, today, dragging, onDragStart, onDragEnd
                   </IconButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
-                  <PromptMenuItem kind="dropdown" onSelect={() => setPrompting(true)} />
+                  <PromptMenuItem parts={DROPDOWN_PARTS} onSelect={() => setPrompting(true)} />
                   {manageItems(DROPDOWN_PARTS)}
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -187,7 +166,7 @@ export function TaskRow({ project, todo, today, dragging, onDragStart, onDragEnd
           </li>
         </ContextMenuTrigger>
         <ContextMenuContent>
-          <PromptMenuItem kind="context" onSelect={() => setPrompting(true)} />
+          <PromptMenuItem parts={CONTEXT_PARTS} onSelect={() => setPrompting(true)} />
           <ContextMenuItem onSelect={() => focus(30)}>
             <Timer /> 专注 30 分钟
           </ContextMenuItem>
