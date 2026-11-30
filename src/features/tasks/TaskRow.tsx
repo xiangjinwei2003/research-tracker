@@ -1,5 +1,5 @@
-import { useState, type DragEvent } from 'react'
-import { ExternalLink, Ellipsis, Flag, StickyNote, Timer } from 'lucide-react'
+import { useRef, useState, type DragEvent } from 'react'
+import { CalendarDays, ExternalLink, Ellipsis, Flag, StickyNote, Timer } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUi } from '@/data/ui'
 import { PRIORITY_META, PRIORITY_ORDER, todoPriority, type Project, type Todo } from '@/data/types'
@@ -22,6 +22,7 @@ import {
 import { CONTEXT_PARTS, DROPDOWN_PARTS, type MenuParts } from '@/shared/ui/menu-parts'
 import { Checkbox } from '@/shared/components/Checkbox'
 import { IconButton } from '@/shared/components/IconButton'
+import { DatePrompt } from '@/shared/components/DatePicker'
 import { TodoPromptDialog } from '@/features/prompts/TodoPromptDialog'
 import { PromptMenuItem } from '@/features/prompts/PromptMenuItem'
 import { cn } from '@/shared/lib/cn'
@@ -41,6 +42,17 @@ export function TaskRow({ project, todo, today, dragging, onDragStart, onDragEnd
   const openTodo = useUi((s) => s.openTodo)
   const { checking, complete } = useDelayedComplete(todo.id)
   const [prompting, setPrompting] = useState(false)
+  // 菜单里选了「截止日期」：等菜单关闭、取消它的焦点归还后再打开月历，
+  // 否则焦点回到菜单按钮时月历会当作点了外面而关闭。
+  const [dating, setDating] = useState(false)
+  const dateRequested = useRef(false)
+  const titleRef = useRef<HTMLButtonElement>(null)
+  const onMenuCloseAutoFocus = (e: Event) => {
+    if (!dateRequested.current) return
+    dateRequested.current = false
+    e.preventDefault()
+    setDating(true)
+  }
   const due = dueLabel(todo.endDate, today)
   const title = todo.title || '未命名任务'
   const notes = todo.notes?.trim()
@@ -51,6 +63,9 @@ export function TaskRow({ project, todo, today, dragging, onDragStart, onDragEnd
     <>
       <Item onSelect={() => openProject(project.id)}>
         <ExternalLink /> 打开项目
+      </Item>
+      <Item onSelect={() => (dateRequested.current = true)}>
+        <CalendarDays /> {todo.endDate ? '修改截止日期' : '设置截止日期'}
       </Item>
       <Separator />
       <Label>优先级</Label>
@@ -90,6 +105,7 @@ export function TaskRow({ project, todo, today, dragging, onDragStart, onDragEnd
               className="mt-[4px]"
             />
             <button
+              ref={titleRef}
               type="button"
               onClick={() => openTodo(todo.id)}
               className="flex min-w-0 flex-1 cursor-default flex-col rounded-sm text-left focus-ring @3xl/pane:flex-row @3xl/pane:items-baseline @3xl/pane:gap-4"
@@ -157,15 +173,26 @@ export function TaskRow({ project, todo, today, dragging, onDragStart, onDragEnd
                     <Ellipsis size={16} />
                   </IconButton>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent>
+                <DropdownMenuContent onCloseAutoFocus={onMenuCloseAutoFocus}>
                   <PromptMenuItem parts={DROPDOWN_PARTS} onSelect={() => setPrompting(true)} />
                   {manageItems(DROPDOWN_PARTS)}
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
+            <DatePrompt
+              open={dating}
+              value={todo.endDate}
+              clearable
+              align="end"
+              onPick={(iso) => updateTodo(todo.id, { endDate: iso })}
+              onClose={() => setDating(false)}
+              input={titleRef}
+            >
+              <span aria-hidden className="pointer-events-none absolute bottom-0 right-2" />
+            </DatePrompt>
           </li>
         </ContextMenuTrigger>
-        <ContextMenuContent>
+        <ContextMenuContent onCloseAutoFocus={onMenuCloseAutoFocus}>
           <PromptMenuItem parts={CONTEXT_PARTS} onSelect={() => setPrompting(true)} />
           <ContextMenuItem onSelect={() => focus(30)}>
             <Timer /> 专注 30 分钟

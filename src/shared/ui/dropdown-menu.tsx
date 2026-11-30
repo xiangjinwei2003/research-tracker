@@ -18,15 +18,19 @@ export function DropdownMenuContent({
   children,
   align = 'end',
   className,
+  onCloseAutoFocus,
 }: {
   children: ReactNode
   align?: 'start' | 'center' | 'end'
   className?: string
+  /** 菜单关闭后的焦点归还；从菜单项打开弹层时在这里取消归还，再打开弹层。 */
+  onCloseAutoFocus?: (e: Event) => void
 }) {
   return (
     <Radix.Portal>
       <Radix.Content
         align={align}
+        onCloseAutoFocus={onCloseAutoFocus}
         sideOffset={4}
         data-slot="dropdown-menu-content"
         className={cn(
