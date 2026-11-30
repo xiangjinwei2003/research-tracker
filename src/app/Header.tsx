@@ -153,12 +153,7 @@ export function Header({ children, aside }: Props) {
         </div>
       </aside>
       <div className="app-main" data-app-main>
-        <header
-          className={cn(
-            'sticky top-0 z-30 bg-background/85 backdrop-blur-md',
-            desktop && 'app-drag',
-          )}
-        >
+        <header className={cn('sticky top-0 z-30 bg-background', desktop && 'app-drag')}>
           <div className="flex min-h-12 min-w-0 max-w-full flex-wrap items-center gap-2 px-4 py-1.5 sm:px-6">
             <div className="flex items-center gap-2 md:hidden">
               <img src={LOGO_URL} alt="" className="size-6" />
