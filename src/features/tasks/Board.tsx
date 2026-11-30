@@ -1,22 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { format } from 'date-fns'
 import { zhCN } from 'date-fns/locale'
-import { Check, CircleCheck, ListFilter, Plus, Search, X } from 'lucide-react'
+import { CircleCheck, Plus, Search } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useActiveProjects } from '@/data/useActiveProjects'
-import { fmtMD, parse, today } from '@/shared/lib/date'
+import { parse, today } from '@/shared/lib/date'
 import {
   BOARD_GROUPS,
   boardGroup,
   buildBoard,
-  groupPatch,
-  parseTodoDragPayload,
   type BoardFilters,
   type BoardGroup,
   type DueFilter,
 } from './taskBoard'
-import { PRIORITY_META } from '@/data/types'
-import { toast } from '@/shared/lib/toast'
 import { isBareShortcut, overlayIsOpen } from '@/shared/lib/keyboard'
 import { cn } from '@/shared/lib/cn'
 import { IconButton } from '@/shared/components/IconButton'
@@ -26,28 +22,31 @@ import { NewTaskDialog, type NewTaskTarget } from './TaskDialog'
 import { Dashboard } from '@/features/projects/Dashboard'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/shared/ui/dropdown-menu'
 import { SectionHeader } from '@/shared/components/SectionHeader'
 import { Input } from '@/shared/ui/input'
+import { BoardFilterMenu } from './BoardFilterMenu'
+import { FilterChip } from './FilterChip'
+import { BoardEmpty } from './BoardEmpty'
+import { useBoardDrag } from './useBoardDrag'
+import { groupMeta, dueLabelText } from './boardMeta'
 
 export function Board() {
   const projects = useStore((s) => s.projects)
-  const updateTodo = useStore((s) => s.updateTodo)
   const [query, setQuery] = useState('')
   const [projectId, setProjectId] = useState('all')
   const [due, setDue] = useState<DueFilter>('any')
   const [newTask, setNewTask] = useState<NewTaskTarget | null>(null)
-  const [overCol, setOverCol] = useState<BoardGroup | null>(null)
-  const [draggingKey, setDraggingKey] = useState<string | null>(null)
-  const [dragActive, setDragActive] = useState(false)
-  const dragRef = useRef<{ todoId: string; from: BoardGroup } | null>(null)
+  const {
+    overCol,
+    setOverCol,
+    draggingKey,
+    setDraggingKey,
+    dragActive,
+    setDragActive,
+    dragRef,
+    endDrag,
+    handleDrop,
+  } = useBoardDrag()
   const activeProjects = useActiveProjects()
   const effectiveProjectId =
     projectId === 'all' || activeProjects.some((p) => p.id === projectId) ? projectId : 'all'
@@ -112,31 +111,6 @@ export function Board() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [effectiveProjectId])
-  const endDrag = () => {
-    dragRef.current = null
-    setDraggingKey(null)
-    setOverCol(null)
-    setDragActive(false)
-  }
-  const handleDrop = (group: BoardGroup, e: DragEvent<HTMLElement>) => {
-    e.preventDefault()
-    const own = dragRef.current
-    endDrag()
-    if (own) {
-      if (own.from !== group) updateTodo(own.todoId, groupPatch(group))
-      return
-    }
-    const parsed = parseTodoDragPayload(
-      e.dataTransfer.getData('application/x-rt-todo') || e.dataTransfer.getData('text/plain'),
-    )
-    if (!parsed) return
-    const project = projects.find((p) => p.id === parsed.projectId && !p.archived)
-    const todo = project?.todos.find((t) => t.id === parsed.todoId && !t.done)
-    if (!project || !todo || boardGroup(todo) === group) return
-    updateTodo(todo.id, groupPatch(group))
-    toast({ message: `已将「${todo.title || '未命名任务'}」设为${groupMeta(group).label}` })
-  }
-
   const todayDate = parse(now) ?? new Date()
   const dateLine = (
     <>
@@ -196,47 +170,14 @@ export function Board() {
                     className="w-40 pl-8 pr-2 max-sm:w-24"
                   />
                 </label>
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    className={cn(
-                      'inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm transition-colors hover:bg-hover focus-ring data-[state=open]:bg-hover',
-                      filterCount
-                        ? 'text-accent-foreground'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                    aria-label="筛选"
-                  >
-                    <ListFilter size={15} />
-                    <span className="max-sm:sr-only">筛选</span>
-                    {filterCount ? <span className="tabular-nums">{filterCount}</span> : null}
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent className="max-h-[70vh] w-60 overflow-y-auto">
-                    <DropdownMenuLabel>截止日期</DropdownMenuLabel>
-                    {DUE_OPTIONS.map((o) => (
-                      <DropdownMenuItem key={o.value} onSelect={() => setDue(o.value)}>
-                        <Check className={due === o.value ? '' : 'opacity-0'} />
-                        {o.label}
-                      </DropdownMenuItem>
-                    ))}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuLabel>项目</DropdownMenuLabel>
-                    <DropdownMenuItem onSelect={() => setProjectId('all')}>
-                      <Check className={effectiveProjectId === 'all' ? '' : 'opacity-0'} />
-                      全部项目
-                    </DropdownMenuItem>
-                    {activeProjects.map((p) => (
-                      <DropdownMenuItem key={p.id} onSelect={() => setProjectId(p.id)}>
-                        <Check className={effectiveProjectId === p.id ? '' : 'opacity-0'} />
-                        <span
-                          aria-hidden
-                          className="size-2 shrink-0 rounded-full"
-                          style={{ background: p.color }}
-                        />
-                        <span className="truncate">{p.title || '未命名项目'}</span>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <BoardFilterMenu
+                  due={due}
+                  onDueChange={setDue}
+                  projectId={effectiveProjectId}
+                  onProjectChange={setProjectId}
+                  projects={activeProjects}
+                  count={filterCount}
+                />
                 <Hint label="新建任务" shortcut="N">
                   <Button
                     variant="primary"
@@ -355,7 +296,11 @@ export function Board() {
                 })}
               </div>
             ) : (
-              <Empty filtered={filtered} onClear={clearFilters} onNew={() => openTaskDialog()} />
+              <BoardEmpty
+                filtered={filtered}
+                onClear={clearFilters}
+                onNew={() => openTaskDialog()}
+              />
             )}
           </>
         ) : (
@@ -367,70 +312,5 @@ export function Board() {
       </div>
       <NewTaskDialog target={newTask} onClose={() => setNewTask(null)} onCreated={revealCreated} />
     </main>
-  )
-}
-
-const PENDING_META = {
-  label: '待分配',
-  dot: 'bg-transparent ring-[1.5px] ring-inset ring-muted-foreground',
-  text: 'text-foreground',
-}
-
-function groupMeta(group: BoardGroup) {
-  return group === 'pending' ? PENDING_META : PRIORITY_META[group]
-}
-
-const DUE_OPTIONS: { value: DueFilter; label: string }[] = [
-  { value: 'any', label: '不限' },
-  { value: 'overdue', label: '逾期' },
-  { value: 'undated', label: '无截止日期' },
-]
-
-function dueLabelText(due: DueFilter): string {
-  if (due === 'overdue') return '逾期'
-  if (due === 'undated') return '无截止日期'
-  return `${fmtMD(due)}到期`
-}
-
-function FilterChip({ label, onClear }: { label: string; onClear: () => void }) {
-  return (
-    <span className="inline-flex h-6 max-w-[16rem] items-center gap-1 rounded-full bg-accent pl-2.5 pr-1 text-accent-foreground">
-      <span className="truncate">{label}</span>
-      <Hint label="移除筛选">
-        <button
-          type="button"
-          onClick={onClear}
-          aria-label={`移除筛选：${label}`}
-          className="inline-flex size-4 shrink-0 items-center justify-center rounded-full hover:bg-selected focus-ring"
-        >
-          <X size={11} strokeWidth={2.5} />
-        </button>
-      </Hint>
-    </span>
-  )
-}
-
-function Empty({
-  filtered,
-  onClear,
-  onNew,
-}: {
-  filtered: boolean
-  onClear: () => void
-  onNew: () => void
-}) {
-  return (
-    <div className="mt-12 flex flex-col items-center py-6 text-center">
-      <p className="text-base font-medium">
-        {filtered ? '没有符合筛选的任务' : '所有任务都完成了'}
-      </p>
-      <div className="mt-5 flex justify-center gap-2">
-        {filtered ? <Button onClick={onClear}>清除筛选</Button> : null}
-        <Button variant="primary" onClick={onNew}>
-          <Plus />
-          新建任务
-        </Button>
-      </div>
-    </div>
   )
 }
