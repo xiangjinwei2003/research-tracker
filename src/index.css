@@ -20,8 +20,6 @@
   --default-transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
 
   /* 字号只有四档：辅助 12、正文次要 13、正文 15、页面标题 28。 */
-  --text-xs: 12px;
-  --text-xs--line-height: 16px;
   --text-sm: 13px;
   --text-sm--line-height: 20px;
   --text-base: 15px;

@@ -1,4 +1,4 @@
-// 架构检查：分层方向、导入环、导入写法、文件命名。npm run lint 会运行它，有问题时以非零状态退出。
+// 架构检查：分层方向、导入环、导入写法、文件命名、字号。npm run lint 会运行它，有问题时以非零状态退出。
 // 规则见 ARCHITECTURE.md。
 import fs from 'node:fs'
 import path from 'node:path'
@@ -127,6 +127,15 @@ for (const file of files) {
     if (!/^[A-Z][A-Za-z0-9]*\.tsx$/.test(name)) errors.push(`src/${r} 组件文件名用 PascalCase`)
   } else if (!/^[a-z][A-Za-z0-9]*(\.[a-z]+)?(\.test)?\.ts$/.test(name)) {
     errors.push(`src/${r} 逻辑文件名用 camelCase`)
+  }
+}
+// 字号只有三种：text-sm（13px）、text-base（15px）、text-title（28px）。见 AGENTS.md 第 4 节第 7 条。
+const FONT_SIZE_RE = /(?<![\w-])text-(xs|lg|xl|[2-9]xl|\[[0-9.]+(?:px|rem|em)\])(?![\w-])/g
+for (const file of files) {
+  const text = fs.readFileSync(file, 'utf8')
+  for (const m of text.matchAll(FONT_SIZE_RE)) {
+    const line = text.slice(0, m.index).split('\n').length
+    errors.push(`src/${rel(file)}:${line} 字号只用 text-sm、text-base、text-title（${m[0]}）`)
   }
 }
 for (const dir of fs.readdirSync(src, { withFileTypes: true })) {

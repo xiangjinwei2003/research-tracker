@@ -258,7 +258,7 @@ export function Board() {
         {activeProjects.length ? (
           <>
             {filtered ? (
-              <div className="mt-4 flex flex-wrap items-center gap-1.5 text-xs">
+              <div className="mt-4 flex flex-wrap items-center gap-1.5 text-sm">
                 {query.trim() ? (
                   <FilterChip label={`搜索「${query.trim()}」`} onClear={() => setQuery('')} />
                 ) : null}

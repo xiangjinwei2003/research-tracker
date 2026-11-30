@@ -115,7 +115,7 @@ export function CalendarSubscribeDialog({ open, onOpenChange }: Props) {
                 readOnly
                 value={url}
                 onFocus={(e) => e.currentTarget.select()}
-                className="font-mono text-xs"
+                className="font-mono text-sm"
               />
               <Button
                 variant="ghost"

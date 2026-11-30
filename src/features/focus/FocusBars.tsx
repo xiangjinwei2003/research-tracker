@@ -68,7 +68,7 @@ export function FocusBars({ days, selectedIso, onSelect, todayIso, scope }: Prop
           >
             <span
               className={cn(
-                'h-3 whitespace-nowrap text-xs leading-none tabular-nums transition-colors max-sm:invisible',
+                'h-3 whitespace-nowrap text-sm leading-none tabular-nums transition-colors max-sm:invisible',
                 isWeek && d.minutes > 0 ? '' : 'opacity-0',
                 selected ? 'font-medium text-foreground/90' : 'text-muted-foreground',
               )}
@@ -109,7 +109,7 @@ export function FocusBars({ days, selectedIso, onSelect, todayIso, scope }: Prop
             </span>
             <span
               className={cn(
-                'flex h-4 items-center gap-1 text-xs leading-none transition-colors',
+                'flex h-4 items-center gap-1 text-sm leading-none transition-colors',
                 selected ? 'font-semibold text-accent-foreground' : 'text-muted-foreground',
               )}
             >

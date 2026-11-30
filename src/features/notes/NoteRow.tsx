@@ -98,7 +98,7 @@ export const NoteRow = memo(function NoteRow({
           )}
         />
         {linked ? (
-          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
             <span
               aria-hidden
               className="size-2 shrink-0 rounded-full"

@@ -207,7 +207,7 @@ export function FocusTimer() {
         >
           {fmtCountdown(remaining)}
         </span>
-        <span className="hidden max-w-[11rem] truncate text-xs leading-none text-muted-foreground sm:block">
+        <span className="hidden max-w-[11rem] truncate text-sm leading-none text-muted-foreground sm:block">
           {label}
         </span>
       </div>

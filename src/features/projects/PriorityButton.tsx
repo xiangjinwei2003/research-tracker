@@ -35,7 +35,7 @@ export function PriorityButton({ priority, pending, onChange, className }: Props
         }}
         aria-label={`优先级：${meta.label}`}
         className={cn(
-          'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-xs transition-colors',
+          'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-sm transition-colors',
           'hover:bg-hover focus-ring',
           meta.text,
           className,

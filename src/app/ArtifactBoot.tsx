@@ -159,7 +159,7 @@ function BootScreen({ phase, onPhase }: { phase: BootPhase; onPhase: (p: BootPha
           <Shell>
             <Line>Claude 没有给这个窗口读写本机文件的权限，数据无法保存。</Line>
             {phase.reason ? (
-              <p className="select-text break-words text-xs text-muted-foreground">
+              <p className="select-text break-words text-sm text-muted-foreground">
                 {phase.reason}
               </p>
             ) : null}
@@ -257,7 +257,7 @@ function BootScreen({ phase, onPhase }: { phase: BootPhase; onPhase: (p: BootPha
       return (
         <Shell>
           <Line>数据文件无法读取：{phase.reason}。文件没有被改动。</Line>
-          <p className="select-text break-all text-xs text-muted-foreground">{DATA_FILE}</p>
+          <p className="select-text break-all text-sm text-muted-foreground">{DATA_FILE}</p>
           <Actions>
             <Button
               variant="secondary"

@@ -53,7 +53,7 @@ export function Label({ className, ...rest }: React.LabelHTMLAttributes<HTMLLabe
     <label
       data-slot="label"
       className={cn(
-        'mb-1.5 flex items-center gap-2 text-xs font-medium text-muted-foreground select-none',
+        'mb-1.5 flex items-center gap-2 text-sm font-medium text-muted-foreground select-none',
         className,
       )}
       {...rest}

@@ -125,7 +125,7 @@ export function NoteLinkPicker({ current, onSelect }: Props) {
                   ) : null}
                   <span className="truncate">{o.label}</span>
                   {selected ? (
-                    <span className="ml-auto shrink-0 text-xs text-muted-foreground">已关联</span>
+                    <span className="ml-auto shrink-0 text-sm text-muted-foreground">已关联</span>
                   ) : null}
                 </button>
               </li>

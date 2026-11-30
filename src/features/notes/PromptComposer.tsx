@@ -226,7 +226,7 @@ export function PromptComposer({ noteId, onClose }: Props) {
             ) : null}
             <span
               className={cn(
-                'ml-auto text-xs tabular-nums',
+                'ml-auto text-sm tabular-nums',
                 over ? 'text-destructive' : 'text-muted-foreground',
               )}
             >
@@ -246,7 +246,7 @@ export function PromptComposer({ noteId, onClose }: Props) {
             <span className="grid min-w-0 gap-0.5">
               写成任务文件，新会话只收到文件路径
               {fileMode ? (
-                <span className="break-all text-xs text-muted-foreground">
+                <span className="break-all text-sm text-muted-foreground">
                   docs/tasks/{today()}_{title}.md
                 </span>
               ) : null}

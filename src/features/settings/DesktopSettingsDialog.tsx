@@ -99,7 +99,7 @@ export function DesktopSettingsDialog({ open, onOpenChange }: Props) {
     if (perms?.[permission] === 'denied') {
       return (
         <>
-          <span className="text-xs text-muted-foreground">权限已拒绝</span>
+          <span className="text-sm text-muted-foreground">权限已拒绝</span>
           {manage}
         </>
       )
@@ -160,7 +160,7 @@ export function DesktopSettingsDialog({ open, onOpenChange }: Props) {
         <Row label="置顶笔记小窗">
           {perms?.overlay === 'denied' ? (
             <>
-              <span className="text-xs text-muted-foreground">权限已拒绝</span>
+              <span className="text-sm text-muted-foreground">权限已拒绝</span>
               {manage}
             </>
           ) : (

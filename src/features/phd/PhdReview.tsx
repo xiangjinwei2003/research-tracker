@@ -265,7 +265,7 @@ export function PhdReview() {
             <AnalysisView record={shown} current={shown.weekStart === weekKey} digest={digest} />
           ) : null}
           {planDir && !choosing && !busy ? (
-            <p className="mt-6 flex items-center gap-2 px-2 text-xs text-muted-foreground">
+            <p className="mt-6 flex items-center gap-2 px-2 text-sm text-muted-foreground">
               申请计划目录：{folderName(planDir)}
               <button
                 type="button"
@@ -312,7 +312,7 @@ function WeekTable({ digest }: { digest: WeekDigest }) {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[30rem] border-collapse text-sm">
             <thead>
-              <tr className="text-left text-xs text-muted-foreground">
+              <tr className="text-left text-sm text-muted-foreground">
                 <th className="py-2 pl-2 pr-3 font-medium">项目</th>
                 <th className="w-24 py-2 pr-2 text-right font-medium">专注</th>
                 <th className="w-24 py-2 pr-2 text-right font-medium">上周专注</th>
@@ -422,7 +422,7 @@ function AnalysisView({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[34rem] border-collapse text-sm">
               <thead>
-                <tr className="text-left text-xs text-muted-foreground">
+                <tr className="text-left text-sm text-muted-foreground">
                   <th className="py-2 pl-2 pr-3 font-medium">项目</th>
                   <th className="py-2 pr-3 font-medium">计划</th>
                   <th className="py-2 pr-3 font-medium">实际</th>
@@ -491,7 +491,7 @@ function AnalysisView({
         </div>
       ) : null}
 
-      <p className="px-2 text-xs text-muted-foreground">
+      <p className="px-2 text-sm text-muted-foreground">
         {fmtTime(record.createdAt)} 生成，依据：{basis.join('、')}
         {sources.scan === 'failed' ? `；改动扫描失败：${sources.scanNote ?? '原因未查明'}` : ''}
       </p>

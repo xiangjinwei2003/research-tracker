@@ -167,7 +167,7 @@ export function Header({ children, aside }: Props) {
                   aria-label={label}
                   aria-current={tab === id ? 'page' : undefined}
                   className={cn(
-                    'flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md text-xs',
+                    'flex h-8 min-w-fit flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-sm',
                     tab === id
                       ? 'bg-selected font-medium text-foreground'
                       : 'text-muted-foreground',

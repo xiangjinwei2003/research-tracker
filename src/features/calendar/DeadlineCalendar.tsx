@@ -223,7 +223,7 @@ export function DeadlineCalendar() {
         {/* 星期标题，右对齐于日期数字上方，与 苹果日历一致。 */}
         <div className="cal-grid shrink-0">
           {WEEKDAY_CN.map((w) => (
-            <div key={w} className="px-2 pb-2 text-right text-xs text-muted-foreground">
+            <div key={w} className="px-2 pb-2 text-right text-sm text-muted-foreground">
               周{w}
             </div>
           ))}
@@ -374,7 +374,7 @@ function EventChip({
       title={`${e.title}（${e.project.title || '未命名项目'}）`}
       {...dragProps}
       className={cn(
-        'flex w-full items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-left text-xs transition-colors hover:bg-hover focus-ring',
+        'flex w-full items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-left text-sm leading-4 transition-colors hover:bg-hover focus-ring',
         e.done && 'opacity-50',
       )}
     >

@@ -142,7 +142,7 @@ export function ProjectDialog({ projectId, onClose }: Props) {
                 aria-pressed={on}
                 onClick={() => toggleProjectTag(project.id, tag)}
                 className={cn(
-                  'focus-ring h-6 rounded-sm px-2 text-xs',
+                  'focus-ring h-6 rounded-sm px-2 text-sm',
                   on ? meta.tone : 'hairline text-muted-foreground',
                 )}
               >
@@ -353,7 +353,7 @@ function TodoList({
             type="button"
             onClick={() => setDoneOpen((v) => !v)}
             aria-expanded={doneOpen}
-            className="flex items-center gap-1 rounded-md px-1 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-ring"
+            className="flex items-center gap-1 rounded-md px-1 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground focus-ring"
           >
             <ChevronRight
               size={13}

@@ -128,7 +128,7 @@ export const ProjectRow = memo(function ProjectRow({
           return (
             <span
               key={tag}
-              className={cn('shrink-0 rounded-sm px-1.5 text-xs leading-5', meta.tone)}
+              className={cn('shrink-0 rounded-sm px-1.5 text-sm leading-5', meta.tone)}
             >
               {meta.label}
             </span>
@@ -136,7 +136,7 @@ export const ProjectRow = memo(function ProjectRow({
         })}
       </button>
       {remaining > 0 ? (
-        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+        <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
           {remaining}
           <span className="sr-only"> 项未完成</span>
         </span>

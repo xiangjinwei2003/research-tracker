@@ -46,7 +46,7 @@ export function SentLine({ sent }: { sent: NoteSent[] }) {
 
   return (
     <div
-      className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+      className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground"
       title={last.prompt}
     >
       <SendHorizontal size={11} className="shrink-0" />

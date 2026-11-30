@@ -85,7 +85,7 @@ export function HourCard({ stats, className }: { stats: PeriodStats; className?:
               />
             ))}
           </div>
-          <div className="mt-2 flex text-xs leading-none text-muted-foreground">
+          <div className="mt-2 flex text-sm leading-none text-muted-foreground">
             {stats.hours.map((_, h) => (
               <span key={h} className="min-w-0 flex-1 whitespace-nowrap">
                 {HOUR_TICKS.includes(h) ? `${h}:00` : ''}
@@ -127,7 +127,7 @@ export function RhythmCard({
             {WEEKDAY_CN.map((w, i) => (
               <span
                 key={w}
-                className="flex h-3 w-4 items-center text-xs leading-none text-muted-foreground"
+                className="flex h-3 w-4 items-center text-sm leading-none text-muted-foreground"
               >
                 {i % 2 === 0 ? w : ''}
               </span>
@@ -135,7 +135,7 @@ export function RhythmCard({
           </div>
           {heat.map((week, wi) => (
             <div key={wi} className="flex flex-col gap-1">
-              <span className="h-3.5 overflow-visible whitespace-nowrap text-xs leading-none text-muted-foreground">
+              <span className="h-3.5 overflow-visible whitespace-nowrap text-sm leading-none text-muted-foreground">
                 {week.monthLabel}
               </span>
               {week.days.map((d) => (

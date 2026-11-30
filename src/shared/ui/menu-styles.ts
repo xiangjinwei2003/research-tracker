@@ -27,6 +27,6 @@ export const menuCheckboxItemClass = cn(
   'data-[highlighted]:bg-primary data-[highlighted]:text-primary-foreground',
 )
 
-export const menuLabelClass = 'px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground'
+export const menuLabelClass = 'px-2 pb-1 pt-1.5 text-sm font-medium text-muted-foreground'
 
 export const menuSeparatorClass = '-mx-1 my-1 border-t-[0.5px] border-border'
