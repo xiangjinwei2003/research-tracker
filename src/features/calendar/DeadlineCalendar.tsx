@@ -270,7 +270,7 @@ export function DeadlineCalendar() {
               >
                 <div className="flex shrink-0 items-center justify-end">
                   {isToday ? (
-                    <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-sm font-semibold tabular-nums text-primary-foreground">
+                    <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-amber-3 px-1.5 text-sm font-semibold tabular-nums text-today">
                       {d.getDate()}
                     </span>
                   ) : (
