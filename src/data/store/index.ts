@@ -4,7 +4,7 @@ import {
   SCHEMA_VERSION,
   normalizeState,
   normalizeActiveTimer,
-  respreadAutoColors,
+  migrateProjectColors,
 } from '@/data/normalize'
 import { PERSIST_NAME, markPersistHealth, persistStorage, type Persisted } from '@/data/persist'
 import { createAnalysesSlice } from './analysesSlice'
@@ -97,7 +97,7 @@ function hydratePersisted(persisted: unknown, fromVersion: number) {
   const raw =
     persisted && typeof persisted === 'object' ? (persisted as Record<string, unknown>) : null
   return {
-    projects: fromVersion < 6 ? respreadAutoColors(state.projects) : state.projects,
+    projects: migrateProjectColors(state.projects, fromVersion),
     sessions: state.sessions,
     notes: state.notes,
     analyses: state.analyses,

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   sanitizeColor,
   respreadAutoColors,
+  migrateProjectColors,
   normalizeProject,
   normalizeState,
   normalizeSession,
@@ -11,7 +12,12 @@ import {
   exportJSON,
   SCHEMA_VERSION,
 } from './normalize'
-import { PROJECT_COLOR_PRESETS, LEGACY_PROJECT_COLOR_PRESETS, defaultStages } from './types'
+import {
+  PROJECT_COLOR_PRESETS,
+  LEGACY_PROJECT_COLOR_PRESETS,
+  OKLCH_PROJECT_COLOR_PRESETS,
+  defaultStages,
+} from './types'
 
 test('sanitizeColor keeps oklch and hex, drops url()', () => {
   assert.equal(sanitizeColor('oklch(0.72 0.15 264)'), 'oklch(0.72 0.15 264)')
@@ -42,6 +48,18 @@ test('respreadAutoColors rewrites only the old auto slot at that index', () => {
   assert.equal(rewritten[1].color, PROJECT_COLOR_PRESETS[1])
   const kept = respreadAutoColors([dummy, pickedIndigo])
   assert.equal(kept[1].color, PROJECT_COLOR_PRESETS[0])
+})
+
+test('版本 11 之前的 oklch 预设色按下标换成 Radix 第 9 阶，其他颜色不动', () => {
+  const stages = defaultStages()
+  const base = normalizeProject({ title: 'a', stage: stages[0].id, stages })
+  const oldPlum = { ...base, color: OKLCH_PROJECT_COLOR_PRESETS[3] }
+  const custom = { ...base, color: '#123456' }
+  const [a, b] = migrateProjectColors([oldPlum, custom], 10)
+  assert.equal(a.color, PROJECT_COLOR_PRESETS[3])
+  assert.equal(a.color, '#ab4aba')
+  assert.equal(b.color, '#123456')
+  assert.equal(migrateProjectColors([oldPlum], 11)[0].color, OKLCH_PROJECT_COLOR_PRESETS[3])
 })
 
 test('normalizeProject maps milestones to todos and drops startDate', () => {
@@ -97,7 +115,7 @@ test('importJSON accepts a persist envelope', () => {
   assert.equal(state.projects[0].title, 'from-envelope')
 })
 
-test('importJSON requires projects and does not respread palette colors', () => {
+test('importJSON requires projects, converts old preset colors by value and does not respread', () => {
   assert.throws(() => importJSON('{}'))
   const text = JSON.stringify({
     projects: [
@@ -121,7 +139,9 @@ test('importJSON requires projects and does not respread palette colors', () => 
     version: 5,
   })
   const state = importJSON(text)
-  assert.equal(state.projects[1].color, LEGACY_PROJECT_COLOR_PRESETS[1])
+  // 旧的蓝色换成 Radix 的蓝色，色相不变；没有按下标改成第 1 个预设色。
+  const blue = OKLCH_PROJECT_COLOR_PRESETS.indexOf(LEGACY_PROJECT_COLOR_PRESETS[1])
+  assert.equal(state.projects[1].color, PROJECT_COLOR_PRESETS[blue])
   assert.notEqual(state.projects[1].color, PROJECT_COLOR_PRESETS[1])
   assert.equal(state.version, 5)
 })
@@ -162,7 +182,7 @@ test('exportJSON round trip keeps known fields and drops unknown ones', () => {
   }
   assert.equal(back.projects[0].extra, undefined)
   assert.equal(back.sessions.length, 0)
-  assert.equal(SCHEMA_VERSION, 10)
+  assert.equal(SCHEMA_VERSION, 11)
 })
 
 test('normalizeState heals a blob with null projects as empty', () => {

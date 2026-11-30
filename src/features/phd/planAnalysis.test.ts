@@ -338,7 +338,7 @@ test('parseAnalysis：状态不在四种之内记为未确认，没有项目名�
 })
 
 test('Schema 10：旧数据补空的 analyses；保存的分析结构不完整的整条丢弃，最多 20 条；没有项目点评的旧分析补空', () => {
-  assert.equal(SCHEMA_VERSION, 10)
+  assert.equal(SCHEMA_VERSION, 11)
   assert.deepEqual(
     normalizeState({ projects: [], sessions: [], notes: [], version: 8 }).analyses,
     [],

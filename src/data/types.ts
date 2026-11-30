@@ -269,21 +269,37 @@ export interface AppState {
   version: number
 }
 
-/** 各项目的强调色调色板。排列顺序使相邻的颜色在色相环上相距较远：项目按位置自动分配颜色，因此前几个项目的颜色区分度最大（前五个至少相差 120°），避免出现难以区分的蓝到绿的连续色。 */
+/** 各项目的强调色，取 Radix 暗色色阶第 9 阶。排列顺序使相邻的颜色在色相环上相距较远：项目按位置自动分配颜色，因此前几个项目的颜色区分度最大（前五个至少相差 120°），避免出现难以区分的蓝到绿的连续色。 */
 export const PROJECT_COLOR_PRESETS = [
-  'oklch(0.72 0.15 264)', // 靛蓝
-  'oklch(0.71 0.16 40)', // 橙色
-  'oklch(0.74 0.14 162)', // 绿色
-  'oklch(0.69 0.16 328)', // 洋红
-  'oklch(0.80 0.13 96)', // 黄色
-  'oklch(0.72 0.13 230)', // 蓝色
-  'oklch(0.68 0.17 18)', // 红色
-  'oklch(0.74 0.12 196)', // 青绿
-  'oklch(0.68 0.15 300)', // 紫色
-  'oklch(0.77 0.15 66)', // 琥珀
-  'oklch(0.78 0.14 132)', // 青柠
-  'oklch(0.70 0.16 350)', // 粉色
+  '#3e63dd', // indigo
+  '#f76b15', // orange
+  '#30a46c', // green
+  '#ab4aba', // plum
+  '#ffe629', // yellow
+  '#0090ff', // blue
+  '#e5484d', // red
+  '#12a594', // teal
+  '#8e4ec6', // purple
+  '#ffc53d', // amber
+  '#bdee63', // lime
+  '#d6409f', // pink
 ] as const
+
+/** 版本 6 至 10 的预设色（oklch），与 PROJECT_COLOR_PRESETS 同一下标是同一色相。只用于迁移。 */
+export const OKLCH_PROJECT_COLOR_PRESETS: readonly string[] = [
+  'oklch(0.72 0.15 264)',
+  'oklch(0.71 0.16 40)',
+  'oklch(0.74 0.14 162)',
+  'oklch(0.69 0.16 328)',
+  'oklch(0.80 0.13 96)',
+  'oklch(0.72 0.13 230)',
+  'oklch(0.68 0.17 18)',
+  'oklch(0.74 0.12 196)',
+  'oklch(0.68 0.15 300)',
+  'oklch(0.77 0.15 66)',
+  'oklch(0.78 0.14 132)',
+  'oklch(0.70 0.16 350)',
+]
 
 /** 之前的（顺序排列的）预设顺序。仅用于识别按旧顺序自动分配了颜色的项目，使一次性迁移可以把这些项目重新分配为新的分散顺序，同时保留手工选择的颜色（不会匹配其中任何一项）。 */
 export const LEGACY_PROJECT_COLOR_PRESETS: readonly string[] = [

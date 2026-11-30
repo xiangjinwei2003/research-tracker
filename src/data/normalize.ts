@@ -15,6 +15,7 @@ import {
   defaultStages,
   PROJECT_COLOR_PRESETS,
   LEGACY_PROJECT_COLOR_PRESETS,
+  OKLCH_PROJECT_COLOR_PRESETS,
   PROJECT_TAG_ORDER,
   NOTE_MAX_LEVEL,
   ANALYSIS_KEEP,
@@ -22,7 +23,7 @@ import {
 import { uid } from '@/shared/lib/id'
 import { today } from '@/shared/lib/date'
 
-export const SCHEMA_VERSION = 10
+export const SCHEMA_VERSION = 11
 
 const COLOR_FN = /^(oklch|oklab|lab|lch|rgb|rgba|hsl|hsla|hwb|color)\(/i
 const COLOR_BAD = /url\s*\(|image\s*\(|image-set\s*\(|-moz-binding/i
@@ -157,6 +158,26 @@ export function respreadAutoColors(projects: Project[]): Project[] {
       ? { ...p, color: PROJECT_COLOR_PRESETS[i % PROJECT_COLOR_PRESETS.length] }
       : p,
   )
+}
+
+/** 版本 11 之前的 oklch 预设色换成同一下标的 Radix 第 9 阶，色相不变；手动设置的其他颜色不动。 */
+export function toRadixPresetColors(projects: Project[]): Project[] {
+  return projects.map((p) => {
+    const k = OKLCH_PROJECT_COLOR_PRESETS.indexOf(p.color)
+    return k >= 0 ? { ...p, color: PROJECT_COLOR_PRESETS[k] } : p
+  })
+}
+
+/**
+ * 按数据写入时的版本迁移项目颜色，读取存储时调用。
+ * 导入文件只做按颜色值的转换（toRadixPresetColors）：文件里项目的顺序不一定是当初自动分配颜色的顺序，
+ * 按下标重新分配（respreadAutoColors）会改掉手动选的颜色。
+ */
+export function migrateProjectColors(projects: Project[], fromVersion: number): Project[] {
+  let next = projects
+  if (fromVersion < 6) next = respreadAutoColors(next)
+  if (fromVersion < 11) next = toRadixPresetColors(next)
+  return next
 }
 
 /** `Date` 能表示的最大时刻。再增加 1 毫秒会使 `format` 抛出异常。 */
@@ -372,11 +393,14 @@ export function importJSON(text: string): AppState {
   if (!inner || typeof inner !== 'object' || !Array.isArray(inner.projects)) {
     throw new Error('Invalid file: missing `projects` array')
   }
+  const version = typeof inner.version === 'number' ? inner.version : SCHEMA_VERSION
   return {
-    projects: withDefaultColors(inner.projects.map(normalizeProject)),
+    projects: (version < 11 ? toRadixPresetColors : (p: Project[]) => p)(
+      withDefaultColors(inner.projects.map(normalizeProject)),
+    ),
     sessions: normalizeSessions(inner.sessions),
     notes: normalizeNotes(inner.notes),
     analyses: normalizeAnalyses(inner.analyses),
-    version: typeof inner.version === 'number' ? inner.version : SCHEMA_VERSION,
+    version,
   }
 }

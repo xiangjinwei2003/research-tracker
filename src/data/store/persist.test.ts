@@ -4,7 +4,12 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { defaultStages, PROJECT_COLOR_PRESETS, LEGACY_PROJECT_COLOR_PRESETS } from '@/data/types'
+import {
+  defaultStages,
+  PROJECT_COLOR_PRESETS,
+  LEGACY_PROJECT_COLOR_PRESETS,
+  OKLCH_PROJECT_COLOR_PRESETS,
+} from '@/data/types'
 import {
   createDebouncedLocalStorage,
   PERSIST_NAME,
@@ -152,6 +157,43 @@ test('hydrate of envelope version 5 respreads the old auto slot', async () => {
   await useStore.persist.rehydrate()
   const b = useStore.getState().projects.find((p) => p.id === 'p1')
   assert.equal(b?.color, PROJECT_COLOR_PRESETS[1])
+})
+
+test('版本 10 的数据读入时，oklch 预设色换成 Radix 第 9 阶', async () => {
+  unlockPersistWrites()
+  mem.clear()
+  const base = {
+    description: '',
+    stage: 'literature',
+    stages: defaultStages(),
+    startDate: '2026-09-05',
+    collaborators: [] as [],
+    todos: [] as [],
+    notes: '',
+    archived: false,
+    createdAt: '2026-09-05T00:00:00.000Z',
+    updatedAt: '2026-09-05T00:00:00.000Z',
+  }
+  mem.set(
+    PERSIST_NAME,
+    JSON.stringify({
+      state: {
+        projects: [
+          { ...base, id: 'p0', title: 'a', color: OKLCH_PROJECT_COLOR_PRESETS[7] },
+          { ...base, id: 'p1', title: 'b', color: '#123456' },
+        ],
+        sessions: [],
+        activeTimer: null,
+        version: 10,
+      },
+      version: 10,
+    }),
+  )
+  const { useStore } = (await import(`./index.ts?v10=${Date.now()}`)) as typeof import('./index')
+  await useStore.persist.rehydrate()
+  const [a, b] = useStore.getState().projects
+  assert.equal(a.color, PROJECT_COLOR_PRESETS[7])
+  assert.equal(b.color, '#123456')
 })
 
 test('corrupt JSON does not overwrite the original blob', async () => {
