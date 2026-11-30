@@ -47,6 +47,8 @@
   --color-green-3: #132d21;
   --color-green-11: #3dd68c;
   --color-red-3: #3b1219;
+  --color-slate-7: #43484e;
+  --color-slate-9: #696e77;
   /* Radix red dark 9：危险操作的实色底（白字） */
   --color-red-9: #e5484d;
   --color-red-11: #ff9592;
@@ -183,7 +185,7 @@ input[type='radio'] {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent) transparent;
+  scrollbar-color: var(--color-slate-7) transparent;
 }
 
 /* 壳层：侧栏宽度只写在这一处，顶栏和主区都落在旁边那一列里。 */

@@ -262,9 +262,9 @@ export function DeadlineCalendar() {
                 }}
                 className={cn(
                   'flex min-h-0 flex-col gap-0.5 border-t-[0.5px] px-1 pb-1 pt-1 transition-colors',
-                  !lastCol && 'border-r-[0.5px] border-r-border/50',
+                  !lastCol && 'border-r-[0.5px]',
                   lastRow && 'border-b-[0.5px]',
-                  !inMonth && 'bg-sidebar/50',
+                  !inMonth && 'bg-sidebar',
                   dragOverKey === key && 'drop-target',
                 )}
               >

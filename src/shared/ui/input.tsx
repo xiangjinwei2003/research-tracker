@@ -5,9 +5,9 @@ import { cn } from '@/shared/lib/cn'
 const fieldCls =
   'flex w-full min-w-0 rounded-md border-[0.5px] border-transparent bg-secondary px-2.5 py-1 text-sm outline-none transition-[background-color,box-shadow] hover:bg-input ' +
   'placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground ' +
-  'focus-visible:bg-secondary focus-visible:ring-2 focus-visible:ring-ring ' +
+  'focus-visible:bg-secondary focus-ring ' +
   'disabled:cursor-not-allowed disabled:opacity-50 ' +
-  'aria-invalid:border-destructive aria-invalid:ring-destructive/20'
+  'aria-invalid:border-destructive'
 
 type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   /** field：表单里的输入框。quiet：放在工具栏里，平时没有底色，悬停或聚焦时才有（首页的搜索）。 */

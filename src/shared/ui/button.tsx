@@ -4,14 +4,14 @@ import { cn } from '@/shared/lib/cn'
 
 /** shadcn/ui Button 的内部实现，沿用本项目的变体名称（primary / secondary / ghost / danger，sm / md），因此调用处无需改动。 */
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium outline-none transition-[color,background-color,box-shadow,opacity] focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium outline-none transition-[color,background-color,box-shadow,opacity] focus-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         primary: 'bg-primary text-primary-foreground hover:bg-primary-hover',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-input',
         ghost: 'text-muted-foreground hover:bg-hover hover:text-foreground',
-        danger: 'text-destructive hover:bg-destructive/12',
+        danger: 'text-destructive hover:bg-red-3',
       },
       size: {
         sm: 'h-7 gap-1.5 px-2.5 text-sm has-[>svg]:pl-2',

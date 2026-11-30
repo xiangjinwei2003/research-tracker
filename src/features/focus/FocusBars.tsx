@@ -70,7 +70,7 @@ export function FocusBars({ days, selectedIso, onSelect, todayIso, scope }: Prop
               className={cn(
                 'h-3 whitespace-nowrap text-sm leading-none tabular-nums transition-colors max-sm:invisible',
                 isWeek && d.minutes > 0 ? '' : 'opacity-0',
-                selected ? 'font-medium text-foreground/90' : 'text-muted-foreground',
+                selected ? 'font-medium text-foreground' : 'text-muted-foreground',
               )}
             >
               {isWeek && d.minutes > 0 ? fmtMinutes(d.minutes) : ''}

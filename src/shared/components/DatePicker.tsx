@@ -161,7 +161,7 @@ export function DateField({
         id={id}
         type="button"
         className={cn(
-          'flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md bg-secondary px-2.5 text-sm tabular-nums outline-none transition-[background-color,box-shadow] hover:bg-input focus-visible:ring-2 focus-visible:ring-ring',
+          'flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md bg-secondary px-2.5 text-sm tabular-nums outline-none transition-[background-color,box-shadow] hover:bg-input focus-ring',
           !d && 'text-muted-foreground',
           className,
         )}

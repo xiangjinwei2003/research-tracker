@@ -31,7 +31,7 @@ export function Checkbox({
         'focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50',
         checked
           ? 'border-primary bg-primary text-primary-foreground'
-          : 'border-muted-foreground/80 text-transparent hover:border-ring',
+          : 'border-slate-9 text-transparent hover:border-ring',
         className,
       )}
     >

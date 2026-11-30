@@ -1,4 +1,4 @@
-// 架构检查：分层方向、导入环、导入写法、文件命名、字号。npm run lint 会运行它，有问题时以非零状态退出。
+// 架构检查：分层方向、导入环、导入写法、文件命名、字号、颜色写法。npm run lint 会运行它，有问题时以非零状态退出。
 // 规则见 ARCHITECTURE.md。
 import fs from 'node:fs'
 import path from 'node:path'
@@ -136,6 +136,16 @@ for (const file of files) {
   for (const m of text.matchAll(FONT_SIZE_RE)) {
     const line = text.slice(0, m.index).split('\n').length
     errors.push(`src/${rel(file)}:${line} 字号只用 text-sm、text-base、text-title（${m[0]}）`)
+  }
+}
+// 颜色只用 index.css 注册的 Radix 色阶类名：不加透明度（/50 这类写法得到的颜色不在色阶上），不写死十六进制。
+const COLOR_RE =
+  /(?<![\w-])(?:bg|text|border(?:-[trblxy])?|ring|fill|stroke|outline|decoration|placeholder|from|to|via)-(?:[a-z][a-z0-9-]*\/[0-9]+|\[#[0-9a-fA-F]{3,8}\])(?![\w-])/g
+for (const file of files) {
+  const text = fs.readFileSync(file, 'utf8')
+  for (const m of text.matchAll(COLOR_RE)) {
+    const line = text.slice(0, m.index).split('\n').length
+    errors.push(`src/${rel(file)}:${line} 颜色用 Radix 色阶上的实色类名（${m[0]}）`)
   }
 }
 for (const dir of fs.readdirSync(src, { withFileTypes: true })) {
