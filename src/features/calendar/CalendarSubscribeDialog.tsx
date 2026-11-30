@@ -68,7 +68,7 @@ export function CalendarSubscribeDialog({ open, onOpenChange }: Props) {
         onOpenChange(o)
       }}
       title="订阅到苹果日历"
-      description="苹果日历订阅一个地址，定时拉取这里有截止日期、未完成的任务。日历里只读，不能回写。"
+      description="苹果日历定时拉取有截止日期、未完成的任务，日历里只读。"
       size="md"
     >
       <div className="grid gap-5 text-sm">
@@ -189,21 +189,17 @@ export function CalendarSubscribeDialog({ open, onOpenChange }: Props) {
 
         <div className="grid gap-2 text-sm leading-relaxed text-muted-foreground">
           <p>
-            改动会在几分钟内出现在日历里，不是即时的：苹果日历按自己的周期拉取。Mac
-            上可把自动刷新设为每 5 分钟；iPhone 的刷新时间由系统决定，可能更久。
-          </p>
-          <p>
-            <span className="text-foreground">Mac</span>：点「在日历中打开」，或在日历 App 菜单选
-            文件 › 新建日历订阅 并粘贴地址。位置选「我的 Mac」时可以每 5 分钟刷新；选 iCloud
-            会同步到 iPhone，刷新时间由 iCloud 决定。
+            <span className="text-foreground">Mac</span>：点「在日历中打开」，或在日历 App 选「文件
+            › 新建日历订阅」后粘贴地址。位置选「我的 Mac」可以设为每 5 分钟刷新；选 iCloud 会同步到
+            iPhone，刷新间隔由 iCloud 决定。
           </p>
           <p>
             <span className="text-foreground">iPhone</span>：设置 › 日历 › 日历账户 › 添加账户 ›
-            其他 › 添加已订阅的日历，粘贴地址。不同 iOS 版本的入口名称可能略有不同。
+            其他 › 添加已订阅的日历，粘贴地址。
           </p>
           <p>
-            开启后，任务标题、截止日期和项目名会存到本应用在 Vercel
-            上的存储里。知道这个地址的人都能读取，地址泄露时请重新生成。关闭同步会删除服务端数据。
+            开启后，任务标题、截止日期和项目名存到 Vercel
+            上的存储里，知道地址的人都能读取。地址泄露时重新生成；关闭同步会删除这些数据。
           </p>
         </div>
       </div>
