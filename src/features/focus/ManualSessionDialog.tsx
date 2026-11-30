@@ -5,7 +5,7 @@ import { manualSpan, recentLabels } from './sessionStats'
 import { today } from '@/shared/lib/date'
 import { toast } from '@/shared/lib/toast'
 import { Dialog } from '@/shared/ui/dialog'
-import { DateField } from '@/shared/components/DatePicker'
+import { DateField } from '@/shared/components/DateField'
 import { Button } from '@/shared/ui/button'
 import { Input, Label, Textarea } from '@/shared/ui/input'
 import {

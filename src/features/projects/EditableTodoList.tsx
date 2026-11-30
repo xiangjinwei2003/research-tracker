@@ -8,7 +8,7 @@ import { Input } from '@/shared/ui/input'
 import { PriorityButton } from './PriorityButton'
 import { Checkbox } from '@/shared/components/Checkbox'
 import { IconButton } from '@/shared/components/IconButton'
-import { DateButton } from '@/shared/components/DatePicker'
+import { DateButton } from '@/shared/components/DateButton'
 import { cn } from '@/shared/lib/cn'
 
 /** 项目详情里的任务列表：行内修改标题、优先级与截止日期，勾选完成，拖动手柄排序，删除；已完成的收在末尾。 */

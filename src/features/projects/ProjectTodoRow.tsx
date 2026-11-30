@@ -7,7 +7,7 @@ import { PromptMenuItem } from '@/features/prompts/PromptMenuItem'
 import { IN_ARTIFACT } from '@/platform/runtime'
 import { cn } from '@/shared/lib/cn'
 import { Checkbox } from '@/shared/components/Checkbox'
-import { DateButton } from '@/shared/components/DatePicker'
+import { DateButton } from '@/shared/components/DateButton'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/shared/ui/context-menu'
 import { CONTEXT_PARTS } from '@/shared/ui/menu-parts'
 

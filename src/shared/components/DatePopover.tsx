@@ -1,15 +1,13 @@
 import { useRef, useState, type ReactNode, type RefObject } from 'react'
 import { format } from 'date-fns'
 import { zhCN } from 'date-fns/locale'
-import { CalendarDays } from 'lucide-react'
 import { Calendar } from '@/shared/ui/calendar'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import { Button } from '@/shared/ui/button'
-import { dueLabel, fmtMD, parse, today } from '@/shared/lib/date'
-import { cn } from '@/shared/lib/cn'
+import { parse, today } from '@/shared/lib/date'
 
 /** 由调用方控制开关时传入；不传时弹层自己管理，点击触发器打开。 */
-interface OpenControl {
+export interface OpenControl {
   open?: boolean
   onOpenChange?: (open: boolean) => void
   /** 选完或按 Esc 关闭后焦点回到这里（默认回到触发器）；点了弹层外面时不移动焦点。 */
@@ -21,7 +19,7 @@ interface OpenControl {
  * 全应用的日期选择都走这里，不再使用浏览器原生日期框。
  * 打开时焦点落在已选日期（没有时为今天），方向键换日期，回车选定。
  */
-function DatePopover({
+export function DatePopover({
   value,
   onChange,
   max,
@@ -132,133 +130,5 @@ function DatePopover({
         </div>
       </PopoverContent>
     </Popover>
-  )
-}
-
-/** 表单里的日期字段：与输入框、选择框同一外观。 */
-export function DateField({
-  id,
-  value,
-  onChange,
-  max,
-  clearable = true,
-  placeholder = '未设置',
-  className,
-  ...control
-}: OpenControl & {
-  id?: string
-  value: string
-  onChange: (iso: string) => void
-  max?: string
-  clearable?: boolean
-  placeholder?: string
-  className?: string
-}) {
-  const d = parse(value)
-  return (
-    <DatePopover value={value} onChange={onChange} max={max} clearable={clearable} {...control}>
-      <button
-        id={id}
-        type="button"
-        className={cn(
-          'flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md bg-secondary px-2.5 text-sm tabular-nums outline-none transition-[background-color,box-shadow] hover:bg-input focus-ring',
-          !d && 'text-muted-foreground',
-          className,
-        )}
-      >
-        <span className="truncate">{d ? `${d.getFullYear()}年${fmtMD(value)}` : placeholder}</span>
-        <CalendarDays className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-      </button>
-    </DatePopover>
-  )
-}
-
-/**
- * 由调用方打开、挂在 children 上的月历：快速添加之后给刚建好的任务选截止日期，
- * 或从任务菜单里修改截止日期。选完或按 Esc 后焦点回到 input。
- * onClose 的 left 为 true 表示用户点了弹层和 input 以外的地方，调用方可以收起快速添加。
- */
-export function DatePrompt({
-  open,
-  onPick,
-  onClose,
-  input,
-  value = '',
-  clearable = false,
-  align,
-  children,
-}: {
-  open: boolean
-  /** 选定的日期；可清除时选「清除」传入 ''。 */
-  onPick: (iso: string) => void
-  onClose: (left: boolean) => void
-  /** 关闭后焦点回到这里（快速添加的输入框、任务行的标题按钮）。 */
-  input: RefObject<HTMLElement | null>
-  /** 当前日期，月历打开时选中它。 */
-  value?: string
-  clearable?: boolean
-  align?: 'start' | 'end'
-  children: ReactNode
-}) {
-  const left = useRef(false)
-  return (
-    <DatePopover
-      anchor
-      open={open}
-      onOpenChange={(next) => {
-        if (next) return
-        const wasLeft = left.current
-        left.current = false
-        onClose(wasLeft)
-      }}
-      onInteractOutside={(e) => {
-        left.current = !input.current?.contains(e.target as Node)
-      }}
-      returnFocus={input}
-      value={value}
-      onChange={onPick}
-      clearable={clearable}
-      align={align}
-    >
-      {children}
-    </DatePopover>
-  )
-}
-
-/** 任务行上的截止日期按钮：显示相对日期文字，点击弹出月历，可清除。 */
-export function DateButton({
-  value,
-  todayIso,
-  onChange,
-  className,
-}: {
-  value: string
-  todayIso: string
-  onChange: (date: string) => void
-  className?: string
-}) {
-  const due = dueLabel(value, todayIso)
-  return (
-    <span className={cn('inline-flex shrink-0', className)}>
-      <DatePopover value={value} onChange={onChange} clearable align="end">
-        <button
-          type="button"
-          onClick={(e) => e.stopPropagation()}
-          aria-label={`修改截止日期，当前 ${fmtMD(value) || '未设置'}`}
-          className={cn(
-            'inline-flex h-7 items-center rounded-md px-1.5 text-sm tabular-nums transition-colors hover:bg-hover hover:text-foreground focus-ring',
-            due?.tone === 'overdue'
-              ? 'text-destructive'
-              : due?.tone === 'today'
-                ? 'text-today'
-                : 'text-muted-foreground',
-            // 没有日期时按 reveal 的规则出现（所在行带 reveal-scope），避免每行重复一个占位文字
-            !due && 'reveal',
-          )}
-        >
-          {due?.text ?? '设置日期'}
-        </button>
-      </DatePopover>
-    </span>
   )
 }

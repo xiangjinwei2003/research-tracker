@@ -22,7 +22,7 @@ import {
 import { CONTEXT_PARTS, DROPDOWN_PARTS, type MenuParts } from '@/shared/ui/menu-parts'
 import { Checkbox } from '@/shared/components/Checkbox'
 import { IconButton } from '@/shared/components/IconButton'
-import { DatePrompt } from '@/shared/components/DatePicker'
+import { DatePrompt } from '@/shared/components/DatePrompt'
 import { TodoPromptDialog } from '@/features/prompts/TodoPromptDialog'
 import { PromptMenuItem } from '@/features/prompts/PromptMenuItem'
 import { cn } from '@/shared/lib/cn'
