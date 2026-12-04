@@ -9,7 +9,9 @@ import type {
   ActiveTimer,
   NoteEntry,
   NoteSent,
-  AnalysisRecord,
+  MentorResult,
+  MentorReview,
+  MentorTurn,
 } from './types'
 import {
   defaultStages,
@@ -18,12 +20,15 @@ import {
   OKLCH_PROJECT_COLOR_PRESETS,
   PROJECT_TAG_ORDER,
   NOTE_MAX_LEVEL,
-  ANALYSIS_KEEP,
+  REVIEW_KEEP,
+  REVIEW_READS_MAX,
+  REVIEW_STATUSES,
+  CHECK_STATUSES,
 } from './types'
 import { uid } from '@/shared/lib/id'
 import { today } from '@/shared/lib/date'
 
-export const SCHEMA_VERSION = 11
+export const SCHEMA_VERSION = 12
 
 const COLOR_FN = /^(oklch|oklab|lab|lch|rgb|rgba|hsl|hsla|hwb|color)\(/i
 const COLOR_BAD = /url\s*\(|image\s*\(|image-set\s*\(|-moz-binding/i
@@ -294,16 +299,133 @@ function strOf(v: unknown): string {
 }
 
 function hoursOf(v: unknown): number | null {
-  return typeof v === 'number' && Number.isFinite(v) ? v : null
+  return typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 10) / 10 : null
 }
 
-/** 保存的分析：结构不完整的整条丢弃，最多保留 ANALYSIS_KEEP 条。 */
-export function normalizeAnalyses(raw: unknown): AnalysisRecord[] {
-  if (!Array.isArray(raw)) return []
-  const out: AnalysisRecord[] = []
-  for (const item of raw) {
-    if (!item || typeof item !== 'object') continue
-    const a = item as Record<string, unknown>
+const objects = (v: unknown): Record<string, unknown>[] =>
+  (Array.isArray(v) ? v : []).filter(
+    (x): x is Record<string, unknown> => !!x && typeof x === 'object',
+  )
+
+const strings = (v: unknown): string[] =>
+  (Array.isArray(v) ? v : []).filter((q): q is string => typeof q === 'string')
+
+/** 保存的评估结果：总判断不是字符串时整条不要；状态不在取值之内时为 null，核对状态不在取值之内的行丢弃。 */
+export function normalizeMentorResult(raw: unknown): MentorResult | null {
+  if (!raw || typeof raw !== 'object') return null
+  const r = raw as Record<string, unknown>
+  if (typeof r.verdict !== 'string') return null
+  return {
+    status: (REVIEW_STATUSES as readonly unknown[]).includes(r.status)
+      ? (r.status as MentorResult['status'])
+      : null,
+    verdict: r.verdict,
+    issues: objects(r.issues).map((x) => ({
+      problem: strOf(x.problem),
+      impact: strOf(x.impact),
+      advice: strOf(x.advice),
+    })),
+    next: objects(r.next).map((x) => ({
+      task: strOf(x.task),
+      deliverable: strOf(x.deliverable),
+      hours: hoursOf(x.hours),
+    })),
+    checks: objects(r.checks)
+      .filter((x) => (CHECK_STATUSES as readonly unknown[]).includes(x.status))
+      .map((x) => ({
+        item: strOf(x.item),
+        status: x.status as MentorResult['checks'][number]['status'],
+        note: strOf(x.note),
+      })),
+    learning: strOf(r.learning),
+    projects: objects(r.projects).map((x) => ({
+      name: strOf(x.name),
+      done: strOf(x.done),
+      comment: strOf(x.comment),
+    })),
+    gaps: objects(r.gaps).map((x) => ({
+      area: strOf(x.area),
+      now: strOf(x.now),
+      needed: strOf(x.needed),
+      next: strOf(x.next),
+    })),
+    questions: strings(r.questions),
+  }
+}
+
+function normalizeTurns(raw: unknown): MentorTurn[] {
+  return objects(raw)
+    .filter((x) => (x.role === 'user' || x.role === 'mentor') && typeof x.text === 'string')
+    .map((x) => ({
+      role: x.role as MentorTurn['role'],
+      text: x.text as string,
+      at: asStr(x.at, ''),
+    }))
+}
+
+const count = (v: unknown) =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : undefined
+
+/** 保存的评估：结果不完整的整条丢弃，最多保留 REVIEW_KEEP 条。 */
+export function normalizeReviews(raw: unknown): MentorReview[] {
+  const out: MentorReview[] = []
+  for (const a of objects(raw)) {
+    const result = normalizeMentorResult(a.result)
+    if (!result) continue
+    const src = (a.sources && typeof a.sources === 'object' ? a.sources : {}) as Record<
+      string,
+      unknown
+    >
+    const changedFiles = count(src.changedFiles)
+    const commits = count(src.commits)
+    const sessions = count(src.sessions)
+    out.push({
+      id: asStr(a.id, '') || uid(),
+      createdAt: asStr(a.createdAt, stamp()),
+      from: asStr(a.from, ''),
+      model: typeof a.model === 'string' && a.model ? a.model : null,
+      tier: asStr(a.tier, ''),
+      sources: {
+        planDir: typeof src.planDir === 'string' && src.planDir ? src.planDir : null,
+        ...(changedFiles !== undefined ? { changedFiles } : {}),
+        ...(commits !== undefined ? { commits } : {}),
+        ...(sessions !== undefined ? { sessions } : {}),
+        reads: strings(src.reads).slice(0, REVIEW_READS_MAX),
+      },
+      result,
+      thread: normalizeTurns(a.thread),
+    })
+    if (out.length === REVIEW_KEEP) break
+  }
+  return out
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** 旧点评的评估范围开始：weekStart 当天 00:00（本地时间）；没有时取 createdAt 往前 7 天。 */
+function legacyFrom(weekStart: unknown, createdAt: string): string {
+  if (typeof weekStart === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(weekStart)) {
+    const [y, m, d] = weekStart.split('-').map(Number)
+    return new Date(y, m - 1, d).toISOString()
+  }
+  const end = new Date(createdAt).getTime()
+  return Number.isFinite(end) ? new Date(end - 7 * DAY_MS).toISOString() : ''
+}
+
+/** 旧点评核对状态到新取值；「未确认」等其他取值返回 null，那一行丢弃。 */
+function legacyCheckStatus(v: unknown): MentorResult['checks'][number]['status'] | null {
+  if (v === '扫描看不到') return '看不到'
+  return v === '完成' || v === '部分完成' || v === '未做' ? v : null
+}
+
+/**
+ * Schema 9 至 11 的点评（analyses）迁移为评估：summary 为总判断，状态为 null；
+ * 问题、各项目按字段对应；对照安排转为核对，「未确认」的行丢弃；下周、距离目标为空，学习为空字符串。
+ * 结构不完整（没有 summary 或 plan）的整条丢弃，与旧版的读取规则一致。
+ */
+export function migrateAnalyses(raw: unknown): MentorReview[] {
+  const out: MentorReview[] = []
+  for (const a of objects(raw)) {
     const r = (a.result && typeof a.result === 'object' ? a.result : null) as Record<
       string,
       unknown
@@ -313,65 +435,61 @@ export function normalizeAnalyses(raw: unknown): AnalysisRecord[] {
       string,
       unknown
     >
+    const createdAt = asStr(a.createdAt, stamp())
+    const commits = count(src.commits)
     out.push({
       id: asStr(a.id, '') || uid(),
-      createdAt: asStr(a.createdAt, stamp()),
-      weekStart: asStr(a.weekStart, ''),
+      createdAt,
+      from: legacyFrom(a.weekStart, createdAt),
+      model: null,
       tier: asStr(a.tier, ''),
-      sources: {
-        review: typeof src.review === 'string' ? src.review : null,
-        scan: src.scan === 'ok' ? 'ok' : 'failed',
-        ...(typeof src.scanNote === 'string' && src.scanNote ? { scanNote: src.scanNote } : {}),
-        ...(typeof src.commits === 'number' && Number.isFinite(src.commits)
-          ? { commits: src.commits }
-          : {}),
-      },
+      sources: { planDir: null, ...(commits !== undefined ? { commits } : {}), reads: [] },
       result: {
-        summary: r.summary,
-        plan: r.plan
-          .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object')
-          .map((x) => ({
-            item: strOf(x.item),
-            plannedHours: hoursOf(x.plannedHours),
-            actualHours: hoursOf(x.actualHours),
-            status: strOf(x.status),
-            note: strOf(x.note),
-          })),
-        projects: (Array.isArray(r.projects) ? r.projects : [])
-          .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object')
-          .map((x) => ({
-            name: strOf(x.name),
-            update: strOf(x.update),
-            comment: strOf(x.comment),
-          })),
-        issues: (Array.isArray(r.issues) ? r.issues : [])
-          .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object')
-          .map((x) => ({
-            phenomenon: strOf(x.phenomenon),
-            impact: strOf(x.impact),
-            suggestion: strOf(x.suggestion),
-          })),
-        questions: (Array.isArray(r.questions) ? r.questions : []).filter(
-          (q): q is string => typeof q === 'string',
-        ),
+        status: null,
+        verdict: r.summary,
+        issues: objects(r.issues).map((x) => ({
+          problem: strOf(x.phenomenon),
+          impact: strOf(x.impact),
+          advice: strOf(x.suggestion),
+        })),
+        next: [],
+        checks: objects(r.plan).flatMap((x) => {
+          const status = legacyCheckStatus(x.status)
+          return status ? [{ item: strOf(x.item), status, note: strOf(x.note) }] : []
+        }),
+        learning: '',
+        projects: objects(r.projects).map((x) => ({
+          name: strOf(x.name),
+          done: strOf(x.update),
+          comment: strOf(x.comment),
+        })),
+        gaps: [],
+        questions: strings(r.questions),
       },
+      thread: [],
     })
-    if (out.length === ANALYSIS_KEEP) break
+    if (out.length === REVIEW_KEEP) break
   }
   return out
+}
+
+/** 版本小于 12 的数据从 analyses 迁移，之后读 reviews。 */
+function reviewsOf(s: Record<string, unknown>, version: number): MentorReview[] {
+  return version < 12 ? migrateAnalyses(s.analyses) : normalizeReviews(s.reviews)
 }
 
 export function normalizeState(raw: unknown): AppState {
   const s = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : undefined
   if (!s || !Array.isArray(s.projects)) {
-    return { projects: [], sessions: [], notes: [], analyses: [], version: SCHEMA_VERSION }
+    return { projects: [], sessions: [], notes: [], reviews: [], version: SCHEMA_VERSION }
   }
+  const version = typeof s.version === 'number' ? s.version : SCHEMA_VERSION
   return {
     projects: withDefaultColors(s.projects.map(normalizeProject)),
     sessions: normalizeSessions(s.sessions),
     notes: normalizeNotes(s.notes),
-    analyses: normalizeAnalyses(s.analyses),
-    version: typeof s.version === 'number' ? s.version : SCHEMA_VERSION,
+    reviews: reviewsOf(s, version),
+    version,
   }
 }
 
@@ -400,7 +518,7 @@ export function importJSON(text: string): AppState {
     ),
     sessions: normalizeSessions(inner.sessions),
     notes: normalizeNotes(inner.notes),
-    analyses: normalizeAnalyses(inner.analyses),
+    reviews: reviewsOf(inner as Record<string, unknown>, version),
     version,
   }
 }

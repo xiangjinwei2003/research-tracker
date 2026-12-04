@@ -140,7 +140,7 @@ test('replaceState keeps a running timer', () => {
     projects: [],
     sessions: [],
     notes: [],
-    analyses: [],
+    reviews: [],
     version: useStore.getState().version,
   })
   assert.ok(useStore.getState().activeTimer)
@@ -152,7 +152,7 @@ test('undo of replaceState does not restore a previous timer', () => {
     projects: [],
     sessions: [],
     notes: [],
-    analyses: [],
+    reviews: [],
     version: useStore.getState().version,
   })
   useStore.getState().startTimer({ plannedMin: 20 })

@@ -233,7 +233,7 @@ test('清空与导入都带上笔记，撤销后笔记回来', () => {
     projects: [],
     sessions: [],
     notes: [],
-    analyses: [],
+    reviews: [],
     version: SCHEMA_VERSION,
   })
   assert.deepEqual(useStore.getState().notes, [])
@@ -253,25 +253,46 @@ test('markNoteSent：发送记录按时间追加', () => {
   )
 })
 
-test('addAnalysis：新的在最前，只保留 20 条；清空后可撤销', () => {
-  const { addAnalysis, clearAll, undo } = useStore.getState()
-  useStore.setState({ analyses: [] })
-  const record = (id: string) => ({
+test('addReview：新的在最前，只保留 52 条；appendReviewTurn 追加到对应评估；清空后可撤销', () => {
+  const { addReview, appendReviewTurn, clearAll, undo } = useStore.getState()
+  useStore.setState({ reviews: [] })
+  const review = (id: string) => ({
     id,
     createdAt: '2026-11-25T16:00:00.000Z',
-    weekStart: '2026-11-23',
-    tier: 'default',
-    sources: { review: null, scan: 'ok' as const },
-    result: { summary: id, plan: [], projects: [], issues: [], questions: [] },
+    from: '2026-11-18T16:00:00.000Z',
+    model: null,
+    tier: 'complex',
+    sources: { planDir: null, reads: [] },
+    result: {
+      status: '有风险' as const,
+      verdict: id,
+      issues: [],
+      next: [],
+      checks: [],
+      learning: '',
+      projects: [],
+      gaps: [],
+      questions: [],
+    },
+    thread: [],
   })
-  for (let i = 0; i < 22; i++) addAnalysis(record(`a${i}`))
-  const ids = useStore.getState().analyses.map((a: { id: string }) => a.id)
-  assert.equal(ids.length, 20)
-  assert.equal(ids[0], 'a21')
+  for (let i = 0; i < 54; i++) addReview(review(`r${i}`))
+  const ids = useStore.getState().reviews.map((r: { id: string }) => r.id)
+  assert.equal(ids.length, 52)
+  assert.equal(ids[0], 'r53')
+  appendReviewTurn('r53', { role: 'user', text: '这周在准备考试', at: '2026-11-25T17:00:00.000Z' })
+  appendReviewTurn('r53', { role: 'mentor', text: '我调整安排', at: '2026-11-25T17:01:00.000Z' })
+  appendReviewTurn('不存在', { role: 'user', text: '丢掉', at: '2026-11-25T17:02:00.000Z' })
+  const latest = useStore.getState().reviews[0]
+  assert.deepEqual(
+    latest.thread.map((t: { role: string }) => t.role),
+    ['user', 'mentor'],
+  )
+  assert.equal(useStore.getState().reviews[1].thread.length, 0)
   const token = clearAll()
-  assert.deepEqual(useStore.getState().analyses, [])
+  assert.deepEqual(useStore.getState().reviews, [])
   undo(token)
-  assert.equal(useStore.getState().analyses.length, 20)
+  assert.equal(useStore.getState().reviews.length, 52)
 })
 
 test('删除今天第一条后，在同一个预留 id 上新建，再撤销删除：恢复的笔记换成新 id，不出现重复', () => {

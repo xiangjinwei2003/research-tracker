@@ -1,7 +1,8 @@
 import type { StateCreator } from 'zustand'
 import type {
   ActiveTimer,
-  AnalysisRecord,
+  MentorReview,
+  MentorTurn,
   AppState,
   FocusSession,
   NoteEntry,
@@ -113,11 +114,13 @@ export interface NotesSlice {
   setSentSession: (noteId: string, at: number, sessionId: string) => void
 }
 
-/** 博士申请的点评 */
-export interface AnalysesSlice {
-  analyses: AnalysisRecord[]
-  /** 保存一次分析，放在最前，只保留最近 ANALYSIS_KEEP 条。 */
-  addAnalysis: (record: AnalysisRecord) => void
+/** 博士申请的评估 */
+export interface ReviewsSlice {
+  reviews: MentorReview[]
+  /** 保存一次评估，放在最前，只保留最近 REVIEW_KEEP 条。 */
+  addReview: (review: MentorReview) => void
+  /** 在一条评估的对话末尾加一条。找不到这条评估时不改动。 */
+  appendReviewTurn: (reviewId: string, turn: MentorTurn) => void
 }
 
 /** 撤销、整体替换与清空 */
@@ -134,7 +137,7 @@ export interface HistorySlice {
   undo: (token?: string) => UndoEntry | null
 }
 
-export type Store = ProjectsSlice & SessionsSlice & NotesSlice & AnalysesSlice & HistorySlice
+export type Store = ProjectsSlice & SessionsSlice & NotesSlice & ReviewsSlice & HistorySlice
 
 /** 一个分片的创建函数：拿到整个 store 的 set/get，返回这个分片的状态与操作。 */
 export type SliceCreator<T> = StateCreator<Store, [['zustand/persist', unknown]], [], T>

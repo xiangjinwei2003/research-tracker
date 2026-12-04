@@ -1,5 +1,5 @@
 import { cn } from '@/shared/lib/cn'
-import { hoursOf, type WeekDigest } from './planAnalysis'
+import { hoursOf, type WeekDigest } from './weekDigest'
 import { SectionHeader } from '@/shared/components/SectionHeader'
 
 /** 本周各项目与其他专注的汇总表，不需要 AI。 */

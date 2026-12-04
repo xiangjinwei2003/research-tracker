@@ -10,6 +10,8 @@ import {
   normalizeActiveTimer,
   importJSON,
   exportJSON,
+  migrateAnalyses,
+  normalizeReviews,
   SCHEMA_VERSION,
 } from './normalize'
 import {
@@ -182,7 +184,7 @@ test('exportJSON round trip keeps known fields and drops unknown ones', () => {
   }
   assert.equal(back.projects[0].extra, undefined)
   assert.equal(back.sessions.length, 0)
-  assert.equal(SCHEMA_VERSION, 11)
+  assert.equal(SCHEMA_VERSION, 12)
 })
 
 test('normalizeState heals a blob with null projects as empty', () => {
@@ -210,4 +212,131 @@ test('normalizeSession keeps manual only when it is exactly true', () => {
   const withText = normalizeSession({ ...base, label: ' 英语 ', note: '  ' })
   assert.equal(withText?.label, '英语')
   assert.equal('note' in (withText ?? {}), false)
+})
+
+const legacyAnalysis = {
+  id: 'a1',
+  createdAt: '2026-11-25T16:00:00.000Z',
+  weekStart: '2026-11-23',
+  tier: 'default',
+  sources: { review: '2026-11-22.md', scan: 'ok', commits: 2 },
+  result: {
+    summary: '投入集中在工具项目',
+    plan: [
+      { item: '示例项目', plannedHours: 8, actualHours: 3, status: '部分完成', note: '只写了方法' },
+      { item: '英语', plannedHours: 4, actualHours: null, status: '扫描看不到', note: '' },
+      { item: '其他', plannedHours: null, actualHours: null, status: '未确认', note: '' },
+    ],
+    projects: [{ name: '示例项目', update: '方法部分', comment: '先写结果' }],
+    issues: [{ phenomenon: '并行项目多', impact: '稿件推进慢', suggestion: '停掉一个' }],
+    questions: ['英语考试定在哪天？'],
+  },
+}
+
+test('Schema 12：版本小于 12 的 analyses 迁移为 reviews，字段按设计对应，未确认的核对行丢弃', () => {
+  const state = normalizeState({
+    projects: [],
+    sessions: [],
+    notes: [],
+    analyses: [legacyAnalysis, { result: { plan: [] } }, 'x'],
+    version: 11,
+  })
+  assert.equal(state.reviews.length, 1)
+  const r = state.reviews[0]
+  assert.equal(r.id, 'a1')
+  assert.equal(r.createdAt, '2026-11-25T16:00:00.000Z')
+  assert.equal(r.from, new Date(2026, 10, 23).toISOString())
+  assert.equal(r.model, null)
+  assert.equal(r.tier, 'default')
+  assert.deepEqual(r.sources, { planDir: null, commits: 2, reads: [] })
+  assert.deepEqual(r.thread, [])
+  assert.deepEqual(r.result, {
+    status: null,
+    verdict: '投入集中在工具项目',
+    issues: [{ problem: '并行项目多', impact: '稿件推进慢', advice: '停掉一个' }],
+    next: [],
+    checks: [
+      { item: '示例项目', status: '部分完成', note: '只写了方法' },
+      { item: '英语', status: '看不到', note: '' },
+    ],
+    learning: '',
+    projects: [{ name: '示例项目', done: '方法部分', comment: '先写结果' }],
+    gaps: [],
+    questions: ['英语考试定在哪天？'],
+  })
+  // 没有 weekStart 时取 createdAt 往前 7 天
+  const noWeek = migrateAnalyses([{ ...legacyAnalysis, weekStart: undefined }])[0]
+  assert.equal(noWeek.from, '2026-11-18T16:00:00.000Z')
+  // 版本 12 起不再读 analyses
+  assert.deepEqual(
+    normalizeState({ projects: [], analyses: [legacyAnalysis], version: 12 }).reviews,
+    [],
+  )
+})
+
+test('Schema 12：导入旧版本导出的文件时同样迁移；导出与再导入保留评估与对话', () => {
+  const old = importJSON(JSON.stringify({ projects: [], analyses: [legacyAnalysis], version: 10 }))
+  assert.equal(old.reviews[0].result.verdict, '投入集中在工具项目')
+  const withThread = {
+    ...old,
+    reviews: [
+      {
+        ...old.reviews[0],
+        thread: [{ role: 'user' as const, text: '我这周在考试', at: '2026-11-26T01:00:00.000Z' }],
+      },
+    ],
+    version: SCHEMA_VERSION,
+  }
+  const back = importJSON(exportJSON(withThread))
+  assert.deepEqual(back.reviews, withThread.reviews)
+})
+
+test('normalizeReviews：结果缺总判断的整条丢弃，状态与核对状态只认取值之内的，最多 52 条', () => {
+  const good = {
+    id: 'r1',
+    createdAt: '2026-12-04T08:00:00.000Z',
+    from: '2026-11-27T08:00:00.000Z',
+    model: 'claude-opus-5-5',
+    tier: 'complex',
+    sources: { planDir: '计划', changedFiles: 12, commits: 3, sessions: 5, reads: ['读取 a.md'] },
+    result: {
+      status: '偏离',
+      verdict: '判断',
+      issues: [],
+      next: [{ task: '写引言', deliverable: '初稿', hours: 6.25 }],
+      checks: [
+        { item: 'a', status: '完成', note: '' },
+        { item: 'b', status: '扫描看不到', note: '' },
+      ],
+      learning: '',
+      projects: [],
+      gaps: [],
+      questions: [],
+    },
+    thread: [
+      { role: 'mentor', text: '回答', at: '2026-12-04T09:00:00.000Z' },
+      { role: 'system', text: '丢掉', at: '' },
+    ],
+  }
+  const list = normalizeReviews([
+    good,
+    { ...good, result: { status: '偏离' } },
+    ...Array.from({ length: 60 }, (_, i) => ({ ...good, id: `b${i}` })),
+  ])
+  assert.equal(list.length, 52)
+  assert.equal(list[0].result.status, '偏离')
+  assert.equal(list[0].result.next[0].hours, 6.3)
+  assert.deepEqual(
+    list[0].result.checks.map((c) => c.item),
+    ['a'],
+  )
+  assert.deepEqual(list[0].thread, [
+    { role: 'mentor', text: '回答', at: '2026-12-04T09:00:00.000Z' },
+  ])
+  assert.deepEqual(list[0].sources, good.sources)
+  const weird = normalizeReviews([
+    { ...good, model: '', result: { ...good.result, status: '还行' } },
+  ])[0]
+  assert.equal(weird.model, null)
+  assert.equal(weird.result.status, null)
 })

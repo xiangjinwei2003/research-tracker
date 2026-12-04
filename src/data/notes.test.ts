@@ -165,7 +165,7 @@ test('导出再导入，笔记原样保留', () => {
     projects: [],
     sessions: [],
     notes,
-    analyses: [],
+    reviews: [],
     version: SCHEMA_VERSION,
   })
   assert.deepEqual(importJSON(text).notes, notes)

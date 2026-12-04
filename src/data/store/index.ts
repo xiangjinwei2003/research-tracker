@@ -7,17 +7,17 @@ import {
   migrateProjectColors,
 } from '@/data/normalize'
 import { PERSIST_NAME, markPersistHealth, persistStorage, type Persisted } from '@/data/persist'
-import { createAnalysesSlice } from './analysesSlice'
 import { createHistorySlice } from './historySlice'
 import { createNotesSlice } from './notesSlice'
 import { createProjectsSlice } from './projectsSlice'
+import { createReviewsSlice } from './reviewsSlice'
 import { createSessionsSlice } from './sessionsSlice'
 import type { Store } from './types'
 
 export type { Store, UndoEntry } from './types'
 
 /**
- * 领域数据的唯一来源。按领域分片（projectsSlice、sessionsSlice、notesSlice、analysesSlice、historySlice），
+ * 领域数据的唯一来源。按领域分片（projectsSlice、sessionsSlice、notesSlice、reviewsSlice、historySlice），
  * 合成一个 store。存储后端由启动流程注入（见 ../persist.ts 的 setPersistBackend）。
  */
 export const useStore = create<Store>()(
@@ -26,7 +26,7 @@ export const useStore = create<Store>()(
       ...createProjectsSlice(...a),
       ...createSessionsSlice(...a),
       ...createNotesSlice(...a),
-      ...createAnalysesSlice(...a),
+      ...createReviewsSlice(...a),
       ...createHistorySlice(...a),
     }),
     {
@@ -74,7 +74,7 @@ function persistedPart(s: Store): Persisted {
     projects: s.projects,
     sessions: s.sessions,
     notes: s.notes,
-    analyses: s.analyses,
+    reviews: s.reviews,
     activeTimer: s.activeTimer,
     version: s.version,
   }
@@ -100,7 +100,7 @@ function hydratePersisted(persisted: unknown, fromVersion: number) {
     projects: migrateProjectColors(state.projects, fromVersion),
     sessions: state.sessions,
     notes: state.notes,
-    analyses: state.analyses,
+    reviews: state.reviews,
     activeTimer: normalizeActiveTimer(raw?.activeTimer),
     version: SCHEMA_VERSION,
   }

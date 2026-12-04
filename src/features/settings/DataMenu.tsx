@@ -22,8 +22,8 @@ function exportData(): void {
   const unreadable = getPersistHealth() === 'unreadable'
   const raw = unreadable ? readRawPersistItem() : null
   const dumpRaw = unreadable && raw != null
-  const { projects, sessions, notes, analyses, version } = useStore.getState()
-  const body = dumpRaw ? raw : exportJSON({ projects, sessions, notes, analyses, version })
+  const { projects, sessions, notes, reviews, version } = useStore.getState()
+  const body = dumpRaw ? raw : exportJSON({ projects, sessions, notes, reviews, version })
   const base = `${dumpRaw ? 'research-tracker-unreadable' : 'research-tracker'}-${new Date().toISOString().slice(0, 10)}`
   const desktop = getDesktop()
   if (desktop) {

@@ -13,7 +13,7 @@ export const createHistorySlice: SliceCreator<HistorySlice> = (set, get) => ({
       projects: get().projects,
       sessions: get().sessions,
       notes: get().notes,
-      analyses: get().analyses,
+      reviews: get().reviews,
       version: get().version,
     }
     const entry = makeUndo({ kind: 'replace-state', prev }, '已替换全部数据')
@@ -23,7 +23,7 @@ export const createHistorySlice: SliceCreator<HistorySlice> = (set, get) => ({
       projects: next.projects,
       sessions: next.sessions,
       notes: next.notes,
-      analyses: next.analyses,
+      reviews: next.reviews,
       version: next.version,
       undoStack: pushUndo(s, entry),
     }))
@@ -35,7 +35,7 @@ export const createHistorySlice: SliceCreator<HistorySlice> = (set, get) => ({
       projects: get().projects,
       sessions: get().sessions,
       notes: get().notes,
-      analyses: get().analyses,
+      reviews: get().reviews,
       version: get().version,
     }
     const entry = makeUndo(
@@ -47,7 +47,7 @@ export const createHistorySlice: SliceCreator<HistorySlice> = (set, get) => ({
       projects: [],
       sessions: [],
       notes: [],
-      analyses: [],
+      reviews: [],
       activeTimer: null,
       version: SCHEMA_VERSION,
       undoStack: pushUndo(s, entry),
@@ -109,7 +109,7 @@ export const createHistorySlice: SliceCreator<HistorySlice> = (set, get) => ({
             projects: entry.prev.projects,
             sessions: entry.prev.sessions,
             notes: entry.prev.notes,
-            analyses: entry.prev.analyses,
+            reviews: entry.prev.reviews,
             version: entry.prev.version,
             undoStack: rest,
           }
@@ -119,7 +119,7 @@ export const createHistorySlice: SliceCreator<HistorySlice> = (set, get) => ({
             projects: entry.prev.projects,
             sessions: entry.prev.sessions,
             notes: entry.prev.notes,
-            analyses: entry.prev.analyses,
+            reviews: entry.prev.reviews,
             version: entry.prev.version,
             activeTimer: entry.prevTimer,
             undoStack: rest,

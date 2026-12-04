@@ -3,13 +3,21 @@ import { DATA_DIR } from '@/data/fileStore'
 
 export type WindowMode = 'full' | 'compact'
 
+/** 博士申请的目标：目标原文与目标年月（YYYY-MM）。 */
+export interface Goal {
+  text: string
+  deadline: string
+}
+
 /**
  * 桌面版的本机设置，存在数据目录的 settings.json。都是本机路径与界面偏好，不进项目数据，也不随导出走。
  * 仓库是公开的，个人目录只存在这里，代码里不写死。
  */
 export interface DesktopSettings {
-  /** 申请计划所在的目录（含 当前状态.md、AGENTS.md、reviews/、scripts/scan.sh），绝对路径。 */
+  /** 申请计划所在的目录（含 当前状态.md、AGENTS.md、reviews/），绝对路径。没有时由工作区第一层里含 当前状态.md 的目录决定。 */
   planDir?: string
+  /** 博士申请的目标。个人计划只存在本机设置里，不进数据文件与仓库。 */
+  goal?: Goal
   /** 完整窗口，或置顶的笔记小窗。 */
   windowMode?: WindowMode
   /** 下一次打开时要把窗口摆到的位置（切换窗口模式后设置，用过即清除）。 */
@@ -30,11 +38,24 @@ function requireFs(): ClaudeDesktop.Fs {
   return desktop.fs
 }
 
+const YEAR_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
+
+/** 目标：只接受非空的原文与合法的年月，其他情况为 null。 */
+export function parseGoal(raw: unknown): Goal | null {
+  if (!raw || typeof raw !== 'object') return null
+  const g = raw as Record<string, unknown>
+  const text = typeof g.text === 'string' ? g.text.trim() : ''
+  const deadline = typeof g.deadline === 'string' ? g.deadline.trim() : ''
+  return text && YEAR_MONTH.test(deadline) ? { text, deadline } : null
+}
+
 /** 只保留认识的字段和合法的取值。 */
 export function parseSettings(raw: unknown): DesktopSettings {
   const s = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const out: DesktopSettings = {}
   if (typeof s.planDir === 'string' && s.planDir.trim()) out.planDir = s.planDir.trim()
+  const goal = parseGoal(s.goal)
+  if (goal) out.goal = goal
   if (s.windowMode === 'full' || s.windowMode === 'compact') out.windowMode = s.windowMode
   if (s.pendingPlace === 'full' || s.pendingPlace === 'compact') out.pendingPlace = s.pendingPlace
   if (s.systemTitleBar === true) out.systemTitleBar = true

@@ -178,7 +178,7 @@ export async function createData(
       projects: state?.projects ?? [],
       sessions: state?.sessions ?? [],
       notes: state?.notes ?? [],
-      analyses: state?.analyses ?? [],
+      reviews: state?.reviews ?? [],
       activeTimer: null,
       version: SCHEMA_VERSION,
     },

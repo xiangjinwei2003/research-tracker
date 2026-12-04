@@ -224,38 +224,72 @@ export interface NoteEntry {
   sent?: NoteSent[]
 }
 
-/** 博士申请模块的点评结果：对照安排、各项目本周更新与点评、问题与建议、需要用户回答的问题。 */
-export interface AnalysisResult {
-  summary: string
-  plan: {
-    item: string
-    plannedHours: number | null
-    actualHours: number | null
-    /** 完成、部分完成、未做、扫描看不到；模型给了别的值时为「未确认」。 */
-    status: string
-    note: string
-  }[]
-  /** 各项目本周更新与点评，Schema 10 起；更早的分析为空。 */
-  projects: { name: string; update: string; comment: string }[]
-  issues: { phenomenon: string; impact: string; suggestion: string }[]
+/** 博士申请导师的总判断。 */
+export type ReviewStatus = '符合进度' | '有风险' | '偏离'
+/** 上次安排逐条核对的状态。 */
+export type CheckStatus = '完成' | '部分完成' | '未做' | '看不到'
+
+export const REVIEW_STATUSES: readonly ReviewStatus[] = ['符合进度', '有风险', '偏离']
+export const CHECK_STATUSES: readonly CheckStatus[] = ['完成', '部分完成', '未做', '看不到']
+
+/** 一次评估的结果，由内置的 Claude 返回的 JSON 校验而来。 */
+export interface MentorResult {
+  /** 旧版点评迁移来的记录为 null。 */
+  status: ReviewStatus | null
+  /** 总判断，两三句。 */
+  verdict: string
+  /** 最要紧的问题，按对目标的影响从大到小，最多 3 条。 */
+  issues: { problem: string; impact: string; advice: string }[]
+  /** 下周安排，最多 4 项；hours 不知道时为 null。 */
+  next: { task: string; deliverable: string; hours: number | null }[]
+  /** 逐条核对上次的下周安排，最多 6 项。 */
+  checks: { item: string; status: CheckStatus; note: string }[]
+  /** 这 7 天学了什么，能力有没有增长，依据，哪些是 AI 做的。 */
+  learning: string
+  /** 各项目这 7 天的产出与点评，最多 12 项。 */
+  projects: { name: string; done: string; comment: string }[]
+  /** 距离目标：方面、现在、到目标日期需要达到的、这个月的下一步，最多 6 项。 */
+  gaps: { area: string; now: string; needed: string; next: string }[]
+  /** 要用户回答的问题，最多 3 个。 */
   questions: string[]
 }
 
-/** 保存下来的一次分析。 */
-export interface AnalysisRecord {
-  id: string
-  createdAt: string
-  /** 被分析那一周的周一，YYYY-MM-DD。 */
-  weekStart: string
-  /** 实际回答的模型档位。 */
-  tier: string
-  /** 依据：周报文件名，改动扫描是否成功，读到提交记录的项目目录数（Schema 10 起）。 */
-  sources: { review: string | null; scan: 'ok' | 'failed'; scanNote?: string; commits?: number }
-  result: AnalysisResult
+/** 评估下面的一条对话。 */
+export interface MentorTurn {
+  role: 'user' | 'mentor'
+  text: string
+  /** ISO 时间。 */
+  at: string
 }
 
-/** 最多保存的分析条数，新的在前。 */
-export const ANALYSIS_KEEP = 20
+/** 保存下来的一次评估，Schema 12 起取代旧的点评。 */
+export interface MentorReview {
+  id: string
+  /** ISO，评估范围的结束。 */
+  createdAt: string
+  /** ISO，评估范围的开始。 */
+  from: string
+  /** 实际回答的模型 id；由档位回答时为 null。 */
+  model: string | null
+  /** 实际回答的档位。 */
+  tier: string
+  sources: {
+    /** 申请计划目录名（只存最后一级名称）。 */
+    planDir: string | null
+    changedFiles?: number
+    commits?: number
+    sessions?: number
+    /** Claude 读过的内容，按顺序，最多 REVIEW_READS_MAX 条。 */
+    reads: string[]
+  }
+  result: MentorResult
+  thread: MentorTurn[]
+}
+
+/** 最多保存的评估条数（一年的周评估），新的在前。 */
+export const REVIEW_KEEP = 52
+/** 一条评估最多记下的读取条数。 */
+export const REVIEW_READS_MAX = 60
 
 export interface AppState {
   projects: Project[]
@@ -263,8 +297,8 @@ export interface AppState {
   sessions: FocusSession[]
   /** 每日笔记，Schema 8 起。 */
   notes: NoteEntry[]
-  /** 博士申请模块的点评，新的在前，Schema 9 起。 */
-  analyses: AnalysisRecord[]
+  /** 博士申请的评估，新的在前，Schema 12 起（取代 Schema 9 至 11 的 analyses）。 */
+  reviews: MentorReview[]
   /** Schema 版本，用于以后的迁移 */
   version: number
 }

@@ -12,7 +12,7 @@ export const LEGACY_PERSIST_NAME = 'research-tracker-v1'
 
 export type Persisted = Pick<
   AppState,
-  'projects' | 'sessions' | 'notes' | 'analyses' | 'version'
+  'projects' | 'sessions' | 'notes' | 'reviews' | 'version'
 > & {
   activeTimer: ActiveTimer | null
 }
@@ -100,7 +100,9 @@ export function asEnvelope(parsed: unknown): StorageValue<Persisted> | null {
         projects: obj.projects,
         sessions: Array.isArray(obj.sessions) ? obj.sessions : [],
         notes: Array.isArray(obj.notes) ? obj.notes : [],
-        analyses: Array.isArray(obj.analyses) ? obj.analyses : [],
+        reviews: Array.isArray(obj.reviews) ? obj.reviews : [],
+        // 版本小于 12 的旧格式，由 normalizeState 迁移为 reviews。
+        ...(Array.isArray(obj.analyses) ? { analyses: obj.analyses } : {}),
         activeTimer:
           obj.activeTimer && typeof obj.activeTimer === 'object'
             ? (obj.activeTimer as ActiveTimer)
