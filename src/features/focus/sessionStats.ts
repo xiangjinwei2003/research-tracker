@@ -303,28 +303,26 @@ export function buildPeriodStats(args: {
 }
 
 /**
- * 补记只填日期和时长。今天的补记以现在为结束时刻往前推；过去的日子从当天 0 点开始。
- * 时长超出可用范围、日期在未来或无效时返回给用户看的错误文字。
+ * 补记填日期、结束时间（HH:mm）和时长，开始时间由结束时间往前推。
+ * 结束时间晚于现在、开始时间落到前一天、日期或时间无效时返回给用户看的错误文字。
  */
 export function manualSpan(args: {
   iso: string
+  end: string
   minutes: number
   now: number
 }): { startedAt: number; endedAt: number } | { error: string } {
-  const { iso, minutes, now } = args
+  const { iso, end, minutes, now } = args
   const day = parse(iso)
   if (!day) return { error: '请选择日期' }
+  const hm = /^(\d{2}):(\d{2})$/.exec(end)
+  if (!hm || Number(hm[1]) > 23 || Number(hm[2]) > 59) return { error: '请填写结束时间' }
   if (!(minutes >= 1)) return { error: '请选择时长' }
-  const dayStart = day.getTime()
-  const nextDay = addDays(day, 1).getTime()
-  const span = minutes * 60_000
-  if (dayStart > now) return { error: '不能补记未来的日子' }
-  if (now < nextDay) {
-    if (now - span < dayStart) return { error: '超过今天已经过去的时长' }
-    return { startedAt: now - span, endedAt: now }
-  }
-  if (dayStart + span > nextDay) return { error: '超过一天的时长' }
-  return { startedAt: dayStart, endedAt: dayStart + span }
+  const endedAt = day.getTime() + (Number(hm[1]) * 60 + Number(hm[2])) * 60_000
+  const startedAt = endedAt - minutes * 60_000
+  if (endedAt > now) return { error: '结束时间晚于现在' }
+  if (startedAt < day.getTime()) return { error: '开始时间落到了前一天' }
+  return { startedAt, endedAt }
 }
 
 /** 用过的自定义事项名，最近用过的在前，去重。 */

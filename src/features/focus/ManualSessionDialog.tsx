@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
+import { format } from 'date-fns'
 import { useStore } from '@/data/store'
 import { useActiveProjects } from '@/data/useActiveProjects'
 import { manualSpan, recentLabels } from './sessionStats'
@@ -62,10 +63,12 @@ function Form({ initialDate, onClose }: { initialDate: string; onClose: () => vo
   const [iso, setIso] = useState(initialDate)
   const [hours, setHours] = useState('0')
   const [mins, setMins] = useState('30')
+  // 默认以打开弹窗的时刻为这次专注的结束时间。
+  const [end, setEnd] = useState(() => format(new Date(), 'HH:mm'))
   const [target, setTarget] = useState(FREE)
   const [newLabel, setNewLabel] = useState('')
   const [note, setNote] = useState('')
-  // 今天的补记以现在为结束时刻；弹窗开着时每 15 秒刷新一次，提交时取当前时刻。
+  // 用来判断结束时间是否晚于现在；弹窗开着时每 15 秒刷新一次，提交时取当前时刻。
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 15_000)
@@ -73,7 +76,7 @@ function Form({ initialDate, onClose }: { initialDate: string; onClose: () => vo
   }, [])
 
   const minutes = Number(hours) * 60 + Number(mins)
-  const span = manualSpan({ iso, minutes, now })
+  const span = manualSpan({ iso, end, minutes, now })
   const labelMissing = target === NEW && !newLabel.trim()
   const error = 'error' in span ? span.error : null
 
@@ -84,7 +87,7 @@ function Form({ initialDate, onClose }: { initialDate: string; onClose: () => vo
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const at = Date.now()
-    const latest = manualSpan({ iso, minutes, now: at })
+    const latest = manualSpan({ iso, end, minutes, now: at })
     if ('error' in latest || labelMissing) {
       setNow(at)
       return
@@ -125,7 +128,7 @@ function Form({ initialDate, onClose }: { initialDate: string; onClose: () => vo
       }}
     >
       <form id={formId} onSubmit={submit} className="space-y-4">
-        <div className="grid grid-cols-[1.4fr_1fr_1fr] gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <Label htmlFor="manual-date">日期</Label>
             <DateField
@@ -136,6 +139,19 @@ function Form({ initialDate, onClose }: { initialDate: string; onClose: () => vo
               onChange={setIso}
             />
           </div>
+          <div>
+            <Label htmlFor="manual-end">结束时间</Label>
+            <Input
+              id="manual-end"
+              type="time"
+              step={60}
+              value={end}
+              onChange={(e) => setEnd(e.target.value)}
+              className="mono [color-scheme:dark]"
+            />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <Label>小时</Label>
             <Select value={hours} onValueChange={setHours}>

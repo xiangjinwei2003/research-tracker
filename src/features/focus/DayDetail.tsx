@@ -58,13 +58,11 @@ export function DayDetail({ date, iso, todayIso, rows, onRemove, onAdd, classNam
               className="reveal-scope flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-xl px-2 py-1.5 text-sm hover:bg-hover"
             >
               <span className="w-24 shrink-0 mono text-sm text-muted-foreground">
-                {r.session.manual
-                  ? '补记'
-                  : `${fmtHM(r.session.startedAt)} 至 ${fmtHM(r.session.endedAt)}`}
+                {`${fmtHM(r.session.startedAt)} 至 ${fmtHM(r.session.endedAt)}`}
               </span>
               <span className="w-24 shrink-0 whitespace-nowrap mono text-sm text-muted-foreground">
                 {fmtMinutes(r.minutes)}
-                {r.session.completed ? '' : ' 提前结束'}
+                {r.session.manual ? ' 补记' : r.session.completed ? '' : ' 提前结束'}
               </span>
               <span className="order-last min-w-0 basis-full truncate text-foreground sm:order-none sm:basis-0 sm:flex-1">
                 <span

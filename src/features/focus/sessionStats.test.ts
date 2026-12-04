@@ -105,26 +105,34 @@ test('sessionMinutes floors at 1', () => {
   )
 })
 
-test('manualSpan ends today at now and starts past days at midnight', () => {
+test('manualSpan 以结束时间往前推时长，不能晚于现在，也不能跨到前一天', () => {
   const M = 60_000
   const now = new Date(2026, 10, 2, 10, 0).getTime()
-  assert.deepEqual(manualSpan({ iso: '2026-11-02', minutes: 45, now }), {
+  assert.deepEqual(manualSpan({ iso: '2026-11-02', end: '10:00', minutes: 45, now }), {
     startedAt: now - 45 * M,
     endedAt: now,
   })
-  const past = new Date(2026, 9, 30).getTime()
-  assert.deepEqual(manualSpan({ iso: '2026-10-30', minutes: 90, now }), {
-    startedAt: past,
-    endedAt: past + 90 * M,
+  const pastEnd = new Date(2026, 9, 30, 21, 30).getTime()
+  assert.deepEqual(manualSpan({ iso: '2026-10-30', end: '21:30', minutes: 90, now }), {
+    startedAt: pastEnd - 90 * M,
+    endedAt: pastEnd,
   })
-  assert.deepEqual(manualSpan({ iso: '2026-11-02', minutes: 11 * 60, now }), {
-    error: '超过今天已经过去的时长',
+  assert.deepEqual(manualSpan({ iso: '2026-11-02', end: '10:01', minutes: 30, now }), {
+    error: '结束时间晚于现在',
   })
-  assert.deepEqual(manualSpan({ iso: '2026-11-03', minutes: 30, now }), {
-    error: '不能补记未来的日子',
+  assert.deepEqual(manualSpan({ iso: '2026-11-03', end: '09:00', minutes: 30, now }), {
+    error: '结束时间晚于现在',
   })
-  assert.deepEqual(manualSpan({ iso: '2026-11-02', minutes: 0, now }), { error: '请选择时长' })
-  assert.deepEqual(manualSpan({ iso: '', minutes: 30, now }), { error: '请选择日期' })
+  assert.deepEqual(manualSpan({ iso: '2026-11-02', end: '01:00', minutes: 90, now }), {
+    error: '开始时间落到了前一天',
+  })
+  assert.deepEqual(manualSpan({ iso: '2026-11-02', end: '09:00', minutes: 0, now }), {
+    error: '请选择时长',
+  })
+  assert.deepEqual(manualSpan({ iso: '2026-11-02', end: '', minutes: 30, now }), {
+    error: '请填写结束时间',
+  })
+  assert.deepEqual(manualSpan({ iso: '', end: '09:00', minutes: 30, now }), { error: '请选择日期' })
 })
 
 test('custom labels resolve as their own item and their own share row', () => {
