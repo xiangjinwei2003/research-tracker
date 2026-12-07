@@ -24,10 +24,9 @@ const result = {
   status: '有风险',
   verdict: '我判断稿件有进展，但投入分散。',
   issues: [],
-  next: [],
-  checks: [],
   learning: '',
   gaps: [],
+  known: [],
   questions: [],
 }
 

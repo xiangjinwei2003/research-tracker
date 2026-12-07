@@ -228,11 +228,8 @@ export interface NoteEntry {
 
 /** 博士申请导师对整体进度的判断。 */
 export type ReviewStatus = '符合进度' | '有风险' | '偏离'
-/** 上次安排逐条核对的状态。 */
-export type CheckStatus = '完成' | '部分完成' | '未做' | '看不到'
 
 export const REVIEW_STATUSES: readonly ReviewStatus[] = ['符合进度', '有风险', '偏离']
-export const CHECK_STATUSES: readonly CheckStatus[] = ['完成', '部分完成', '未做', '看不到']
 
 /** 一次评估的结果，由内置的 Claude 返回的 JSON 校验而来。 */
 export interface MentorResult {
@@ -242,14 +239,15 @@ export interface MentorResult {
   verdict: string
   /** 最要紧的问题，按对目标的影响从大到小，最多 3 条。 */
   issues: { problem: string; impact: string; advice: string }[]
-  /** 下周安排，最多 4 项；hours 不知道时为 null。 */
-  next: { task: string; deliverable: string; hours: number | null }[]
-  /** 逐条核对上次的下周安排，最多 6 项。 */
-  checks: { item: string; status: CheckStatus; note: string }[]
   /** 这 7 天用户本人的能力有没有增长，按能力写，依据，哪些是 AI 做的。 */
   learning: string
-  /** 距离目标：方面、现在、到目标日期需要达到的、这个月的下一步，最多 6 项。 */
-  gaps: { area: string; now: string; needed: string; next: string }[]
+  /** 距离目标：方面、现在、到目标日期需要达到的，最多 6 项。 */
+  gaps: { area: string; now: string; needed: string }[]
+  /**
+   * 已知情况：跨周有效、影响判断的事实与来源（你说的、申请计划、记录），最多 8 条。
+   * 用户在对话里纠正后，下一次评估照改；旧的评估为空数组。
+   */
+  known: { text: string; source: string }[]
   /** 要用户回答的问题，最多 3 个。 */
   questions: string[]
 }

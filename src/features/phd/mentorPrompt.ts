@@ -1,5 +1,5 @@
 import { format } from 'date-fns'
-import { REVIEW_STATUSES, CHECK_STATUSES } from '@/data/types'
+import { REVIEW_STATUSES } from '@/data/types'
 import type { MentorResult, MentorReview } from '@/data/types'
 import type { Goal } from '@/platform/settings'
 
@@ -64,7 +64,7 @@ function goalBlock(goal: Goal, now: Date): string {
 }
 
 const OUTPUT_FORMAT =
-  '{"status": "符合进度、有风险或偏离", "verdict": "这周最犀利的洞察和建议，两三句", "issues": [{"problem": "现象", "impact": "对目标的影响", "advice": "一个做法：做什么，交付什么，何时完成"}], "next": [{"task": "下周的一个方向或事项", "deliverable": "要达到的里程碑或交付物", "hours": 6}], "checks": [{"item": "上次安排的一项", "status": "完成、部分完成、未做或看不到", "note": "依据或差距，一句"}], "learning": "这 7 天用户本人的能力有没有增长，按能力写，依据是什么，哪些是 AI 做的", "gaps": [{"area": "一作论文", "now": "现在的情况", "needed": "到目标日期需要达到的", "next": "这个月要完成的一步"}], "questions": ["要用户回答的问题，写明答案会改变哪项判断或安排"]}'
+  '{"status": "符合进度、有风险或偏离", "verdict": "这周最犀利的洞察和建议，两三句", "issues": [{"problem": "现象", "impact": "对目标的影响", "advice": "一个建议：做什么，在什么时候之前"}], "learning": "这 7 天用户本人的能力有没有增长，按能力写，依据是什么，哪些是 AI 做的", "gaps": [{"area": "一作论文", "now": "现在的情况", "needed": "到目标日期需要达到的"}], "known": [{"text": "一条影响判断的事实", "source": "你说的，12月4日"}], "questions": ["要用户回答的问题，写明答案会改变哪项判断"]}'
 
 const encoder = new TextEncoder()
 
@@ -115,7 +115,7 @@ export function buildReviewInput(i: {
     '【输出】',
     '读完需要的内容后，最后一条回复只有一个 JSON 对象，不要其他文字。格式：',
     OUTPUT_FORMAT,
-    '要求：status 只用 符合进度、有风险、偏离。verdict 放这周最犀利的洞察和建议：洞察是这 7 天里对目标影响最大、用户自己最不容易看到的一点，带上最关键的一条依据；建议是针对它的一个做法，写清做什么、什么时候完成。不写概括全周的总结，issues 不重复 verdict 说过的内容。checks 的 status 只用 完成、部分完成、未做、看不到；没有上次评估时 checks 为空数组。issues 最多 3 条，按对目标的影响从大到小。next 最多 4 项，写时间怎么分配和要达到的里程碑，不写项目里怎么做；hours 合计不超过当前状态里的每周时间预算，不知道时写 null。gaps 最多 6 项。questions 最多 3 个。每个字段一到三句。',
+    '要求：status 只用 符合进度、有风险、偏离。verdict 放这周最犀利的洞察和建议：洞察是这 7 天里对目标影响最大、用户自己最不容易看到的一点，带上最关键的一条依据；建议是针对它的一个做法，写清做什么、在什么时候之前。不写概括全周的总结，issues 不重复 verdict 说过的内容。issues 最多 3 条，按对目标的影响从大到小。gaps 最多 6 项，now 写清在推进、在等什么还是先不管。known 最多 8 条，写跨周有效、影响判断的事实：各条线的角色和阶段，在等什么，用户定下的取舍和约束（比如每周能用的时间、先不管的事、做不了的事和原因），用户说过的某个项目的用途；只写用户说过的、申请计划里写的和记录里看得到的，不写你的建议；source 写来源，用户在对话里说的写「你说的，M月d日」，申请计划里的写「申请计划，M月d日」，从记录看到的写「记录」；上次的 known 仍然成立的保留，用户纠正过的照用户说的改。questions 最多 3 个。每个字段一到三句。',
   ].join('\n')
   assertSize(encoder.encode(text).length)
   return text
@@ -187,8 +187,6 @@ export function extractLastJson(text: string): unknown {
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
-const hours = (v: unknown) =>
-  typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 10) / 10 : null
 
 function rows<K extends string>(v: unknown, keys: K[], max: number): Record<K, string>[] {
   return (Array.isArray(v) ? v : [])
@@ -202,8 +200,7 @@ function rows<K extends string>(v: unknown, keys: K[], max: number): Record<K, s
 
 /**
  * 校验模型返回的评估（第 3.5 节）：verdict（开头的洞察和建议）为空或状态不是三种之一时报错；
- * 其余数组只保留字段齐全的条目并按上限截断；核对的状态不在四种之内的条目丢弃；
- * hours 不是有限数时为 null，保留一位小数。
+ * 其余数组只保留字段齐全的条目并按上限截断；格式之外的字段不保留。
  */
 export function parseMentorResult(raw: unknown): MentorResult {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw))
@@ -214,24 +211,13 @@ export function parseMentorResult(raw: unknown): MentorResult {
   const status = str(r.status)
   if (!(REVIEW_STATUSES as readonly string[]).includes(status))
     throw new Error(`Claude 返回的状态「${status}」不是符合进度、有风险、偏离之一`)
-  const next = (Array.isArray(r.next) ? r.next : [])
-    .map((row) => {
-      const x = (row && typeof row === 'object' ? row : {}) as Record<string, unknown>
-      return { task: str(x.task), deliverable: str(x.deliverable), hours: hours(x.hours) }
-    })
-    .filter((x) => x.task && x.deliverable)
-    .slice(0, 4)
-  const checks = rows(r.checks, ['item', 'status', 'note'], Infinity)
-    .filter((x) => (CHECK_STATUSES as readonly string[]).includes(x.status))
-    .slice(0, 6) as MentorResult['checks']
   return {
     status: status as MentorResult['status'],
     verdict,
     issues: rows(r.issues, ['problem', 'impact', 'advice'], 3),
-    next,
-    checks,
     learning: str(r.learning),
-    gaps: rows(r.gaps, ['area', 'now', 'needed', 'next'], 6),
+    gaps: rows(r.gaps, ['area', 'now', 'needed'], 6),
+    known: rows(r.known, ['text', 'source'], 8),
     questions: (Array.isArray(r.questions) ? r.questions : []).map(str).filter(Boolean).slice(0, 3),
   }
 }

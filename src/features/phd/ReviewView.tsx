@@ -1,16 +1,9 @@
 import { useState } from 'react'
-import type { CheckStatus, MentorReview } from '@/data/types'
+import type { MentorReview } from '@/data/types'
 import { cn } from '@/shared/lib/cn'
 import { SectionHeader } from '@/shared/components/SectionHeader'
 import { STATUS_TONE, fmtTime } from './formatters'
 import { MentorThread } from './MentorThread'
-
-const CHECK_TONE: Record<CheckStatus, string> = {
-  完成: 'text-success',
-  部分完成: 'text-today',
-  未做: 'text-destructive',
-  看不到: 'text-muted-foreground',
-}
 
 /** 评估依据：申请计划目录、改动文件、提交、会话，没有的项不写。 */
 function basisText(sources: MentorReview['sources']): string {
@@ -68,46 +61,6 @@ export function ReviewView({ review, replyable }: { review: MentorReview; replya
         </section>
       ) : null}
 
-      {result.next.length ? (
-        <section aria-label="下周">
-          <SectionHeader title="下周" />
-          <ul>
-            {result.next.map((n, i) => (
-              <li
-                key={i}
-                className="flex items-baseline gap-4 border-b-[0.5px] border-border px-2 py-2.5 text-sm leading-6 last:border-b-0"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="text-foreground">{n.task}</p>
-                  <p className="text-muted-foreground">{n.deliverable}</p>
-                </div>
-                <span className="shrink-0 tabular-nums text-muted-foreground">
-                  {n.hours === null ? '' : `${n.hours} 小时`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {result.checks.length ? (
-        <section aria-label="上次安排">
-          <SectionHeader title="上次安排" />
-          <ul>
-            {result.checks.map((c, i) => (
-              <li
-                key={i}
-                className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 border-b-[0.5px] border-border px-2 py-2.5 text-sm leading-6 last:border-b-0"
-              >
-                <p className="text-foreground">{c.item}</p>
-                <span className={cn('shrink-0', CHECK_TONE[c.status])}>{c.status}</span>
-                {c.note ? <p className="col-span-2 text-muted-foreground">{c.note}</p> : null}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
       {result.learning ? (
         <section aria-label="学习">
           <SectionHeader title="学习" />
@@ -121,27 +74,42 @@ export function ReviewView({ review, replyable }: { review: MentorReview; replya
         <section aria-label="距离目标">
           <SectionHeader title="距离目标" />
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[40rem] border-collapse text-sm leading-6">
+            <table className="w-full min-w-[32rem] border-collapse text-sm leading-6">
               <thead>
                 <tr className="text-left text-muted-foreground">
-                  <th className="w-[16%] py-2 pl-2 pr-3 font-medium">方面</th>
-                  <th className="w-[28%] py-2 pr-3 font-medium">现在</th>
-                  <th className="w-[28%] py-2 pr-3 font-medium">需要</th>
-                  <th className="py-2 pr-2 font-medium">下一步</th>
+                  <th className="w-[20%] py-2 pl-2 pr-3 font-medium">方面</th>
+                  <th className="w-[40%] py-2 pr-3 font-medium">现在</th>
+                  <th className="py-2 pr-2 font-medium">需要</th>
                 </tr>
               </thead>
               <tbody>
                 {result.gaps.map((g, i) => (
                   <tr key={i} className="border-t-[0.5px] border-border align-top">
                     <td className="py-2 pl-2 pr-3 text-foreground">{g.area}</td>
-                    <td className="py-2 pr-3 text-muted-foreground">{g.now}</td>
-                    <td className="py-2 pr-3 text-muted-foreground">{g.needed}</td>
-                    <td className="py-2 pr-2 text-foreground">{g.next}</td>
+                    <td className="py-2 pr-3 text-foreground">{g.now}</td>
+                    <td className="py-2 pr-2 text-muted-foreground">{g.needed}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+        </section>
+      ) : null}
+
+      {result.known.length ? (
+        <section aria-label="已知情况">
+          <SectionHeader title="已知情况" />
+          <ul>
+            {result.known.map((k, i) => (
+              <li
+                key={i}
+                className="flex items-baseline gap-4 border-b-[0.5px] border-border px-2 py-2.5 text-sm leading-6 last:border-b-0"
+              >
+                <p className="min-w-0 flex-1 text-foreground">{k.text}</p>
+                <span className="shrink-0 text-muted-foreground">{k.source}</span>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
 

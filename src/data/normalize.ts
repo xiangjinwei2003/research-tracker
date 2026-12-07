@@ -25,7 +25,6 @@ import {
   REVIEW_PROBLEMS_MAX,
   REVIEW_PROBLEM_CHARS,
   REVIEW_STATUSES,
-  CHECK_STATUSES,
 } from './types'
 import { uid } from '@/shared/lib/id'
 import { today } from '@/shared/lib/date'
@@ -316,10 +315,6 @@ function strOf(v: unknown): string {
   return typeof v === 'string' ? v : ''
 }
 
-function hoursOf(v: unknown): number | null {
-  return typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 10) / 10 : null
-}
-
 const objects = (v: unknown): Record<string, unknown>[] =>
   (Array.isArray(v) ? v : []).filter(
     (x): x is Record<string, unknown> => !!x && typeof x === 'object',
@@ -328,7 +323,11 @@ const objects = (v: unknown): Record<string, unknown>[] =>
 const strings = (v: unknown): string[] =>
   (Array.isArray(v) ? v : []).filter((q): q is string => typeof q === 'string')
 
-/** 保存的评估结果：verdict 不是字符串时整条不要；状态不在取值之内时为 null，核对状态不在取值之内的行丢弃。 */
+/**
+ * 保存的评估结果：verdict 不是字符串时整条不要；状态不在取值之内时为 null。
+ * 旧评估里的下周安排、上次安排的核对与距离目标的「下一步」是导师替用户定的任务，载入时去掉
+ * （docs/tasks/2026-12-07_博士申请导师重新设计.md 第 3.5 节）；没有已知情况的为空数组。
+ */
 export function normalizeMentorResult(raw: unknown): MentorResult | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
@@ -343,25 +342,13 @@ export function normalizeMentorResult(raw: unknown): MentorResult | null {
       impact: strOf(x.impact),
       advice: strOf(x.advice),
     })),
-    next: objects(r.next).map((x) => ({
-      task: strOf(x.task),
-      deliverable: strOf(x.deliverable),
-      hours: hoursOf(x.hours),
-    })),
-    checks: objects(r.checks)
-      .filter((x) => (CHECK_STATUSES as readonly unknown[]).includes(x.status))
-      .map((x) => ({
-        item: strOf(x.item),
-        status: x.status as MentorResult['checks'][number]['status'],
-        note: strOf(x.note),
-      })),
     learning: strOf(r.learning),
     gaps: objects(r.gaps).map((x) => ({
       area: strOf(x.area),
       now: strOf(x.now),
       needed: strOf(x.needed),
-      next: strOf(x.next),
     })),
+    known: objects(r.known).map((x) => ({ text: strOf(x.text), source: strOf(x.source) })),
     questions: strings(r.questions),
   }
 }
@@ -429,15 +416,9 @@ function legacyFrom(weekStart: unknown, createdAt: string): string {
   return Number.isFinite(end) ? new Date(end - 7 * DAY_MS).toISOString() : ''
 }
 
-/** 旧点评核对状态到新取值；「未确认」等其他取值返回 null，那一行丢弃。 */
-function legacyCheckStatus(v: unknown): MentorResult['checks'][number]['status'] | null {
-  if (v === '扫描看不到') return '看不到'
-  return v === '完成' || v === '部分完成' || v === '未做' ? v : null
-}
-
 /**
- * Schema 9 至 11 的点评（analyses）迁移为评估：summary 转为 verdict，状态为 null；
- * 问题按字段对应，旧点评的各项目不迁移；对照安排转为核对，「未确认」的行丢弃；下周、距离目标为空，学习为空字符串。
+ * Schema 9 至 11 的点评（analyses）迁移为评估：summary 转为 verdict，状态为 null；问题按字段对应；
+ * 旧点评的各项目与对照安排不迁移；学习为空字符串，距离目标与已知情况为空。
  * 结构不完整（没有 summary 或 plan）的整条丢弃，与旧版的读取规则一致。
  */
 export function migrateAnalyses(raw: unknown): MentorReview[] {
@@ -474,13 +455,9 @@ export function migrateAnalyses(raw: unknown): MentorReview[] {
           impact: strOf(x.impact),
           advice: strOf(x.suggestion),
         })),
-        next: [],
-        checks: objects(r.plan).flatMap((x) => {
-          const status = legacyCheckStatus(x.status)
-          return status ? [{ item: strOf(x.item), status, note: strOf(x.note) }] : []
-        }),
         learning: '',
         gaps: [],
+        known: [],
         questions: strings(r.questions),
       },
       thread: [],

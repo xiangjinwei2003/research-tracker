@@ -22,10 +22,9 @@ const result = {
   status: '有风险',
   verdict: '我判断投入集中在工具项目。',
   issues: [{ problem: '并行项目多', impact: '稿件推进慢', advice: '停掉一个，周五前交初稿' }],
-  next: [{ task: '写引言', deliverable: '引言初稿', hours: 6 }],
-  checks: [],
   learning: '',
   gaps: [],
+  known: [{ text: '稿件在等审稿结果', source: '你说的，12月4日' }],
   questions: ['英语考试定在哪天？'],
 }
 
@@ -51,9 +50,14 @@ test('buildReviewInput：目标、日期、范围、材料与输出格式照第 
     input.includes('只看整体：时间、方向、申请材料和计划的执行。先给出这周最犀利的洞察和建议。'),
   )
   assert.ok(input.includes('"verdict": "这周最犀利的洞察和建议，两三句"'))
+  // 输出格式里没有下周安排与核对，有已知情况
+  assert.ok(!input.includes('"next"') && !input.includes('"checks"'))
+  assert.ok(
+    input.includes('"known": [{"text": "一条影响判断的事实", "source": "你说的，12月4日"}]'),
+  )
   assert.ok(
     input.includes(
-      '要求：status 只用 符合进度、有风险、偏离。verdict 放这周最犀利的洞察和建议：洞察是这 7 天里对目标影响最大、用户自己最不容易看到的一点，带上最关键的一条依据；建议是针对它的一个做法，写清做什么、什么时候完成。不写概括全周的总结，issues 不重复 verdict 说过的内容。checks 的 status',
+      '要求：status 只用 符合进度、有风险、偏离。verdict 放这周最犀利的洞察和建议：洞察是这 7 天里对目标影响最大、用户自己最不容易看到的一点，带上最关键的一条依据；建议是针对它的一个做法，写清做什么、在什么时候之前。不写概括全周的总结，issues 不重复 verdict 说过的内容。issues 最多 3 条，按对目标的影响从大到小。gaps 最多 6 项，now 写清在推进、在等什么还是先不管。known 最多 8 条，写跨周有效、影响判断的事实：各条线的角色和阶段，在等什么，用户定下的取舍和约束（比如每周能用的时间、先不管的事、做不了的事和原因），用户说过的某个项目的用途；只写用户说过的、申请计划里写的和记录里看得到的，不写你的建议；source 写来源，用户在对话里说的写「你说的，M月d日」，申请计划里的写「申请计划，M月d日」，从记录看到的写「记录」；上次的 known 仍然成立的保留，用户纠正过的照用户说的改。questions 最多 3 个。每个字段一到三句。',
     ),
   )
   assert.ok(input.includes('8. 每个问题只给一个做法'))
@@ -138,7 +142,7 @@ test('extractLastJson：取最后一个 JSON 对象；前面的文字和花括�
   assert.throws(() => extractLastJson('{坏的}'), /没有可以读取的 JSON/)
 })
 
-test('parseMentorResult：verdict 为空或状态不对时报错；数组只保留字段齐全的条目并截断；hours 一位小数', () => {
+test('parseMentorResult：verdict 为空或状态不对时报错；数组只保留字段齐全的条目并截断；格式之外的字段不保留', () => {
   assert.throws(() => parseMentorResult({ ...result, verdict: ' ' }), /缺少开头的洞察和建议/)
   assert.throws(() => parseMentorResult({ ...result, status: '还行' }), /不是符合进度/)
   assert.throws(() => parseMentorResult([]), /不是 JSON 对象/)
@@ -148,19 +152,8 @@ test('parseMentorResult：verdict 为空或状态不对时报错；数组只保�
       ...Array.from({ length: 4 }, (_, i) => ({ problem: `p${i}`, impact: 'i', advice: 'a' })),
       { problem: '缺建议', impact: 'i' },
     ],
-    next: [
-      { task: 'a', deliverable: 'b', hours: 2.345 },
-      { task: 'c', deliverable: 'd', hours: '3' },
-      { task: 'e' },
-      { task: 'f', deliverable: 'g', hours: null },
-      { task: 'h', deliverable: 'i', hours: 1 },
-      { task: 'j', deliverable: 'k', hours: 1 },
-    ],
-    checks: [
-      { item: 'a', status: '完成', note: '有稿件' },
-      { item: 'b', status: '扫描看不到', note: '' },
-      { item: 'c', status: '看不到', note: '没有文件' },
-    ],
+    next: [{ task: 'a', deliverable: 'b', hours: 2 }],
+    checks: [{ item: 'a', status: '完成', note: '有稿件' }],
     learning: ' 读了两篇 ',
     projects: [{ name: '示例项目', done: '方法', comment: '先写结果' }, { name: '空的' }],
     gaps: Array.from({ length: 8 }, (_, i) => ({
@@ -169,24 +162,25 @@ test('parseMentorResult：verdict 为空或状态不对时报错；数组只保�
       needed: 'd',
       next: 'x',
     })),
+    known: [
+      ...Array.from({ length: 9 }, (_, i) => ({ text: `k${i}`, source: '记录' })),
+      { text: '缺来源' },
+    ],
     questions: ['一', '', 2, '二', '三', '四'],
   })
   assert.deepEqual(
     r.issues.map((x) => x.problem),
     ['p0', 'p1', 'p2'],
   )
-  assert.deepEqual(
-    r.next.map((x) => x.hours),
-    [2.3, null, null, 1],
-  )
-  assert.deepEqual(
-    r.checks.map((x) => x.status),
-    ['完成', '看不到'],
-  )
   assert.equal(r.learning, '读了两篇')
-  // 模型多给的 projects 不保留
-  assert.equal('projects' in r, false)
+  // 模型多给的 projects、下周安排与核对不保留
+  for (const key of ['projects', 'next', 'checks']) assert.equal(key in r, false)
   assert.equal(r.gaps.length, 6)
+  assert.deepEqual(r.gaps[0], { area: 'g0', now: 'n', needed: 'd' })
+  assert.deepEqual(
+    r.known.map((x) => x.text),
+    ['k0', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7'],
+  )
   assert.deepEqual(r.questions, ['一', '二', '三'])
 })
 

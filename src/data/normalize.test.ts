@@ -268,7 +268,7 @@ const legacyAnalysis = {
   },
 }
 
-test('Schema 12：版本小于 12 的 analyses 迁移为 reviews，字段按设计对应，未确认的核对行丢弃', () => {
+test('Schema 12：版本小于 12 的 analyses 迁移为 reviews，字段按设计对应，对照安排不迁移', () => {
   const state = normalizeState({
     projects: [],
     sessions: [],
@@ -289,13 +289,9 @@ test('Schema 12：版本小于 12 的 analyses 迁移为 reviews，字段按设�
     status: null,
     verdict: '投入集中在工具项目',
     issues: [{ problem: '并行项目多', impact: '稿件推进慢', advice: '停掉一个' }],
-    next: [],
-    checks: [
-      { item: '示例项目', status: '部分完成', note: '只写了方法' },
-      { item: '英语', status: '看不到', note: '' },
-    ],
     learning: '',
     gaps: [],
+    known: [],
     questions: ['英语考试定在哪天？'],
   })
   // 没有 weekStart 时取 createdAt 往前 7 天
@@ -325,7 +321,7 @@ test('Schema 12：导入旧版本导出的文件时同样迁移；导出与再�
   assert.deepEqual(back.reviews, withThread.reviews)
 })
 
-test('normalizeReviews：结果缺 verdict 的整条丢弃，状态与核对状态只认取值之内的，最多 52 条', () => {
+test('normalizeReviews：结果缺 verdict 的整条丢弃，状态只认取值之内的，下周、核对与下一步载入时去掉，最多 52 条', () => {
   const good = {
     id: 'r1',
     createdAt: '2026-12-04T08:00:00.000Z',
@@ -351,7 +347,8 @@ test('normalizeReviews：结果缺 verdict 的整条丢弃，状态与核对状�
       ],
       learning: '',
       projects: [],
-      gaps: [],
+      gaps: [{ area: '英语', now: '新制 4.0', needed: 'iBT 79', next: '报名' }],
+      known: [{ text: '稿件在等审稿结果', source: '你说的，12月4日' }],
       questions: [],
     },
     thread: [
@@ -366,11 +363,13 @@ test('normalizeReviews：结果缺 verdict 的整条丢弃，状态与核对状�
   ])
   assert.equal(list.length, 52)
   assert.equal(list[0].result.status, '偏离')
-  assert.equal(list[0].result.next[0].hours, 6.3)
-  assert.deepEqual(
-    list[0].result.checks.map((c) => c.item),
-    ['a'],
-  )
+  assert.equal('next' in list[0].result, false)
+  assert.equal('checks' in list[0].result, false)
+  assert.deepEqual(list[0].result.gaps, [{ area: '英语', now: '新制 4.0', needed: 'iBT 79' }])
+  assert.deepEqual(list[0].result.known, good.result.known)
+  // 没有已知情况的旧评估为空数组
+  const { known: _none, ...withoutKnown } = good.result
+  assert.deepEqual(normalizeReviews([{ ...good, result: withoutKnown }])[0].result.known, [])
   assert.deepEqual(list[0].thread, [
     { role: 'mentor', text: '回答', at: '2026-12-04T09:00:00.000Z' },
   ])
