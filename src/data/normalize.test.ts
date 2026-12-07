@@ -290,7 +290,7 @@ test('Schema 12：导入旧版本导出的文件时同样迁移；导出与再�
   assert.deepEqual(back.reviews, withThread.reviews)
 })
 
-test('normalizeReviews：结果缺总判断的整条丢弃，状态与核对状态只认取值之内的，最多 52 条', () => {
+test('normalizeReviews：结果缺 verdict 的整条丢弃，状态与核对状态只认取值之内的，最多 52 条', () => {
   const good = {
     id: 'r1',
     createdAt: '2026-12-04T08:00:00.000Z',

@@ -312,7 +312,7 @@ const objects = (v: unknown): Record<string, unknown>[] =>
 const strings = (v: unknown): string[] =>
   (Array.isArray(v) ? v : []).filter((q): q is string => typeof q === 'string')
 
-/** 保存的评估结果：总判断不是字符串时整条不要；状态不在取值之内时为 null，核对状态不在取值之内的行丢弃。 */
+/** 保存的评估结果：verdict 不是字符串时整条不要；状态不在取值之内时为 null，核对状态不在取值之内的行丢弃。 */
 export function normalizeMentorResult(raw: unknown): MentorResult | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
@@ -420,7 +420,7 @@ function legacyCheckStatus(v: unknown): MentorResult['checks'][number]['status']
 }
 
 /**
- * Schema 9 至 11 的点评（analyses）迁移为评估：summary 为总判断，状态为 null；
+ * Schema 9 至 11 的点评（analyses）迁移为评估：summary 转为 verdict，状态为 null；
  * 问题按字段对应，旧点评的各项目不迁移；对照安排转为核对，「未确认」的行丢弃；下周、距离目标为空，学习为空字符串。
  * 结构不完整（没有 summary 或 plan）的整条丢弃，与旧版的读取规则一致。
  */

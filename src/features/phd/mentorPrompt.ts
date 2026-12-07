@@ -64,7 +64,7 @@ function goalBlock(goal: Goal, now: Date): string {
 }
 
 const OUTPUT_FORMAT =
-  '{"status": "符合进度、有风险或偏离", "verdict": "总判断，两三句", "issues": [{"problem": "现象", "impact": "对目标的影响", "advice": "一个做法：做什么，交付什么，何时完成"}], "next": [{"task": "下周的一个方向或事项", "deliverable": "要达到的里程碑或交付物", "hours": 6}], "checks": [{"item": "上次安排的一项", "status": "完成、部分完成、未做或看不到", "note": "依据或差距，一句"}], "learning": "这 7 天用户本人的能力有没有增长，按能力写，依据是什么，哪些是 AI 做的", "gaps": [{"area": "一作论文", "now": "现在的情况", "needed": "到目标日期需要达到的", "next": "这个月要完成的一步"}], "questions": ["要用户回答的问题，写明答案会改变哪项判断或安排"]}'
+  '{"status": "符合进度、有风险或偏离", "verdict": "这周最犀利的洞察和建议，两三句", "issues": [{"problem": "现象", "impact": "对目标的影响", "advice": "一个做法：做什么，交付什么，何时完成"}], "next": [{"task": "下周的一个方向或事项", "deliverable": "要达到的里程碑或交付物", "hours": 6}], "checks": [{"item": "上次安排的一项", "status": "完成、部分完成、未做或看不到", "note": "依据或差距，一句"}], "learning": "这 7 天用户本人的能力有没有增长，按能力写，依据是什么，哪些是 AI 做的", "gaps": [{"area": "一作论文", "now": "现在的情况", "needed": "到目标日期需要达到的", "next": "这个月要完成的一步"}], "questions": ["要用户回答的问题，写明答案会改变哪项判断或安排"]}'
 
 const encoder = new TextEncoder()
 
@@ -89,7 +89,7 @@ export function buildReviewInput(i: {
     goalBlock(i.goal, i.now),
     '',
     '【任务】',
-    `评估用户 ${md(i.from)} 至 ${md(i.now)} 这 7 天的学习和进度，给出建设性、一针见血的意见，让用户在目标日期前达到目标。只看整体：时间、方向、申请材料和计划的执行。`,
+    `评估用户 ${md(i.from)} 至 ${md(i.now)} 这 7 天的学习和进度，给出建设性、一针见血的意见，让用户在目标日期前达到目标。只看整体：时间、方向、申请材料和计划的执行。先给出这周最犀利的洞察和建议。`,
     '',
     '判断的方法：',
     '1. 从目标倒推。先确定到目标日期必须具备的条件：最近学位的成绩，一作同行评审论文和研究经历，英语成绩，研究方向和研究计划，推荐人和目标导师的联系。申请计划里写了学校、导师和具体条件的，以它为准。再按剩下的周数判断现在应该到哪一步，这 7 天的工作有没有缩小差距。',
@@ -115,7 +115,7 @@ export function buildReviewInput(i: {
     '【输出】',
     '读完需要的内容后，最后一条回复只有一个 JSON 对象，不要其他文字。格式：',
     OUTPUT_FORMAT,
-    '要求：status 只用 符合进度、有风险、偏离。checks 的 status 只用 完成、部分完成、未做、看不到；没有上次评估时 checks 为空数组。issues 最多 3 条，按对目标的影响从大到小。next 最多 4 项，写时间怎么分配和要达到的里程碑，不写项目里怎么做；hours 合计不超过当前状态里的每周时间预算，不知道时写 null。gaps 最多 6 项。questions 最多 3 个。每个字段一到三句。',
+    '要求：status 只用 符合进度、有风险、偏离。verdict 放这周最犀利的洞察和建议：洞察是这 7 天里对目标影响最大、用户自己最不容易看到的一点，带上最关键的一条依据；建议是针对它的一个做法，写清做什么、什么时候完成。不写概括全周的总结，issues 不重复 verdict 说过的内容。checks 的 status 只用 完成、部分完成、未做、看不到；没有上次评估时 checks 为空数组。issues 最多 3 条，按对目标的影响从大到小。next 最多 4 项，写时间怎么分配和要达到的里程碑，不写项目里怎么做；hours 合计不超过当前状态里的每周时间预算，不知道时写 null。gaps 最多 6 项。questions 最多 3 个。每个字段一到三句。',
   ].join('\n')
   assertSize(encoder.encode(text).length)
   return text
@@ -201,7 +201,7 @@ function rows<K extends string>(v: unknown, keys: K[], max: number): Record<K, s
 }
 
 /**
- * 校验模型返回的评估（第 3.5 节）：总判断为空或状态不是三种之一时报错；
+ * 校验模型返回的评估（第 3.5 节）：verdict（开头的洞察和建议）为空或状态不是三种之一时报错；
  * 其余数组只保留字段齐全的条目并按上限截断；核对的状态不在四种之内的条目丢弃；
  * hours 不是有限数时为 null，保留一位小数。
  */
@@ -210,7 +210,7 @@ export function parseMentorResult(raw: unknown): MentorResult {
     throw new Error('Claude 返回的不是 JSON 对象')
   const r = raw as Record<string, unknown>
   const verdict = str(r.verdict)
-  if (!verdict) throw new Error('Claude 返回的结果缺少总判断')
+  if (!verdict) throw new Error('Claude 返回的结果缺少开头的洞察和建议')
   const status = str(r.status)
   if (!(REVIEW_STATUSES as readonly string[]).includes(status))
     throw new Error(`Claude 返回的状态「${status}」不是符合进度、有风险、偏离之一`)

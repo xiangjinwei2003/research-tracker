@@ -47,7 +47,15 @@ test('buildReviewInput：目标、日期、范围、材料与输出格式照第 
   )
   assert.ok(input.includes('评估用户 11月27日 至 12月4日 这 7 天的学习和进度'))
   assert.ok(input.includes('【材料】\n## 申请计划\n略\n\n【输出】'))
-  assert.ok(input.includes('只看整体：时间、方向、申请材料和计划的执行。'))
+  assert.ok(
+    input.includes('只看整体：时间、方向、申请材料和计划的执行。先给出这周最犀利的洞察和建议。'),
+  )
+  assert.ok(input.includes('"verdict": "这周最犀利的洞察和建议，两三句"'))
+  assert.ok(
+    input.includes(
+      '要求：status 只用 符合进度、有风险、偏离。verdict 放这周最犀利的洞察和建议：洞察是这 7 天里对目标影响最大、用户自己最不容易看到的一点，带上最关键的一条依据；建议是针对它的一个做法，写清做什么、什么时候完成。不写概括全周的总结，issues 不重复 verdict 说过的内容。checks 的 status',
+    ),
+  )
   assert.ok(input.includes('8. 每个问题只给一个做法'))
   assert.ok(
     input.includes(
@@ -130,8 +138,8 @@ test('extractLastJson：取最后一个 JSON 对象；前面的文字和花括�
   assert.throws(() => extractLastJson('{坏的}'), /没有可以读取的 JSON/)
 })
 
-test('parseMentorResult：总判断为空或状态不对时报错；数组只保留字段齐全的条目并截断；hours 一位小数', () => {
-  assert.throws(() => parseMentorResult({ ...result, verdict: ' ' }), /缺少总判断/)
+test('parseMentorResult：verdict 为空或状态不对时报错；数组只保留字段齐全的条目并截断；hours 一位小数', () => {
+  assert.throws(() => parseMentorResult({ ...result, verdict: ' ' }), /缺少开头的洞察和建议/)
   assert.throws(() => parseMentorResult({ ...result, status: '还行' }), /不是符合进度/)
   assert.throws(() => parseMentorResult([]), /不是 JSON 对象/)
   const r = parseMentorResult({

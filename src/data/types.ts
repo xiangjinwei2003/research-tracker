@@ -224,7 +224,7 @@ export interface NoteEntry {
   sent?: NoteSent[]
 }
 
-/** 博士申请导师的总判断。 */
+/** 博士申请导师对整体进度的判断。 */
 export type ReviewStatus = '符合进度' | '有风险' | '偏离'
 /** 上次安排逐条核对的状态。 */
 export type CheckStatus = '完成' | '部分完成' | '未做' | '看不到'
@@ -236,7 +236,7 @@ export const CHECK_STATUSES: readonly CheckStatus[] = ['完成', '部分完成',
 export interface MentorResult {
   /** 旧版点评迁移来的记录为 null。 */
   status: ReviewStatus | null
-  /** 总判断，两三句。 */
+  /** 开头一段：这周最犀利的洞察和建议，两三句。旧的评估里是总判断。 */
   verdict: string
   /** 最要紧的问题，按对目标的影响从大到小，最多 3 条。 */
   issues: { problem: string; impact: string; advice: string }[]
