@@ -25,7 +25,6 @@ const result = {
   next: [{ task: '写引言', deliverable: '引言初稿', hours: 6 }],
   checks: [],
   learning: '',
-  projects: [],
   gaps: [],
   questions: ['英语考试定在哪天？'],
 }
@@ -48,7 +47,14 @@ test('buildReviewInput：目标、日期、范围、材料与输出格式照第 
   )
   assert.ok(input.includes('评估用户 11月27日 至 12月4日 这 7 天的学习和进度'))
   assert.ok(input.includes('【材料】\n## 申请计划\n略\n\n【输出】'))
+  assert.ok(input.includes('只看整体：时间、方向、申请材料和计划的执行。'))
   assert.ok(input.includes('8. 每个问题只给一个做法'))
+  assert.ok(
+    input.includes(
+      '9. 具体项目由用户自己处理。不评论项目里的研究方法、统计分析、写作内容、系统功能、工具和合作分工，也不给这类建议。提到某个项目时，只写它在整体里的位置：占了多少时间，对应哪项申请材料，阶段有没有推进。',
+    ),
+  )
+  assert.ok(!input.includes('"projects"'))
   assert.ok(
     input.includes(
       '7. 逐条核对上次评估的下周安排；对话里改过的安排，以改后的为准。用户在对话里说明的情况以用户为准，包括更早的对话里说过的话。连续两次没做的事，提高严重程度。',
@@ -97,6 +103,11 @@ test('buildReplyTurns：第一条是身份、要求、目标、申请计划与�
   const first = turns[0].content as string
   assert.ok(first.includes('下面是你在 12月4日 写的评估，评估范围 11月27日 至 12月4日'))
   assert.ok(first.includes('【写法】\n用中文。'))
+  assert.ok(
+    first.includes(
+      '不用 Markdown 的标题、表格和加粗。具体项目由用户自己处理，不主动评论或建议项目里的做法；用户问到时再回答。',
+    ),
+  )
   assert.ok(
     first.includes(
       '路径写相对工作区根目录的路径。\n搜索要限定在一个项目或目录里。工具都是只读的。你不能改文件，也不会在之后同步或更新申请计划，不要这样承诺；申请计划的 AGENTS.md 里让助手改文件的要求不适用于你。需要更新申请计划时，写明改哪个文件、改成什么，由用户改。\n\n【写法】',
@@ -165,7 +176,8 @@ test('parseMentorResult：总判断为空或状态不对时报错；数组只保
     ['完成', '看不到'],
   )
   assert.equal(r.learning, '读了两篇')
-  assert.equal(r.projects.length, 1)
+  // 模型多给的 projects 不保留
+  assert.equal('projects' in r, false)
   assert.equal(r.gaps.length, 6)
   assert.deepEqual(r.questions, ['一', '二', '三'])
 })

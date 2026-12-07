@@ -244,10 +244,8 @@ export interface MentorResult {
   next: { task: string; deliverable: string; hours: number | null }[]
   /** 逐条核对上次的下周安排，最多 6 项。 */
   checks: { item: string; status: CheckStatus; note: string }[]
-  /** 这 7 天学了什么，能力有没有增长，依据，哪些是 AI 做的。 */
+  /** 这 7 天用户本人的能力有没有增长，按能力写，依据，哪些是 AI 做的。 */
   learning: string
-  /** 各项目这 7 天的产出与点评，最多 12 项。 */
-  projects: { name: string; done: string; comment: string }[]
   /** 距离目标：方面、现在、到目标日期需要达到的、这个月的下一步，最多 6 项。 */
   gaps: { area: string; now: string; needed: string; next: string }[]
   /** 要用户回答的问题，最多 3 个。 */

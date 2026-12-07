@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useStore } from '@/data/store'
 import type { CheckStatus, MentorReview } from '@/data/types'
 import { cn } from '@/shared/lib/cn'
 import { SectionHeader } from '@/shared/components/SectionHeader'
@@ -27,10 +26,8 @@ function basisText(sources: MentorReview['sources']): string {
 
 /** 一条评估。replyable：最新的一条，下面有回复框。 */
 export function ReviewView({ review, replyable }: { review: MentorReview; replyable: boolean }) {
-  const projects = useStore((s) => s.projects)
   const [readsOpen, setReadsOpen] = useState(false)
   const { result, sources } = review
-  const colorOf = new Map(projects.map((p) => [p.title, p.color]))
   const basis = basisText(sources)
   const model = review.model ?? `${review.tier} 档位`
 
@@ -117,37 +114,6 @@ export function ReviewView({ review, replyable }: { review: MentorReview; replya
           <p className="whitespace-pre-wrap px-2 pt-3 text-sm leading-6 text-foreground">
             {result.learning}
           </p>
-        </section>
-      ) : null}
-
-      {result.projects.length ? (
-        <section aria-label="各项目">
-          <SectionHeader title="各项目" />
-          <ul>
-            {result.projects.map((row, i) => (
-              <li
-                key={i}
-                className="grid gap-1 border-b-[0.5px] border-border px-2 py-3 last:border-b-0"
-              >
-                <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                  <span
-                    aria-hidden
-                    className="size-2 shrink-0 rounded-full bg-muted-foreground"
-                    style={
-                      colorOf.has(row.name) ? { background: colorOf.get(row.name) } : undefined
-                    }
-                  />
-                  {row.name}
-                </p>
-                {row.done ? (
-                  <p className="pl-4 text-sm leading-6 text-muted-foreground">{row.done}</p>
-                ) : null}
-                {row.comment ? (
-                  <p className="pl-4 text-sm leading-6 text-foreground">{row.comment}</p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
         </section>
       ) : null}
 

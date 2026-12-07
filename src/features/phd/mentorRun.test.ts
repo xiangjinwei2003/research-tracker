@@ -27,7 +27,6 @@ const result = {
   next: [],
   checks: [],
   learning: '',
-  projects: [],
   gaps: [],
   questions: [],
 }

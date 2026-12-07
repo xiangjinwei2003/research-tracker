@@ -340,11 +340,6 @@ export function normalizeMentorResult(raw: unknown): MentorResult | null {
         note: strOf(x.note),
       })),
     learning: strOf(r.learning),
-    projects: objects(r.projects).map((x) => ({
-      name: strOf(x.name),
-      done: strOf(x.done),
-      comment: strOf(x.comment),
-    })),
     gaps: objects(r.gaps).map((x) => ({
       area: strOf(x.area),
       now: strOf(x.now),
@@ -426,7 +421,7 @@ function legacyCheckStatus(v: unknown): MentorResult['checks'][number]['status']
 
 /**
  * Schema 9 至 11 的点评（analyses）迁移为评估：summary 为总判断，状态为 null；
- * 问题、各项目按字段对应；对照安排转为核对，「未确认」的行丢弃；下周、距离目标为空，学习为空字符串。
+ * 问题按字段对应，旧点评的各项目不迁移；对照安排转为核对，「未确认」的行丢弃；下周、距离目标为空，学习为空字符串。
  * 结构不完整（没有 summary 或 plan）的整条丢弃，与旧版的读取规则一致。
  */
 export function migrateAnalyses(raw: unknown): MentorReview[] {
@@ -469,11 +464,6 @@ export function migrateAnalyses(raw: unknown): MentorReview[] {
           return status ? [{ item: strOf(x.item), status, note: strOf(x.note) }] : []
         }),
         learning: '',
-        projects: objects(r.projects).map((x) => ({
-          name: strOf(x.name),
-          done: strOf(x.update),
-          comment: strOf(x.comment),
-        })),
         gaps: [],
         questions: strings(r.questions),
       },

@@ -260,7 +260,6 @@ test('Schema 12：版本小于 12 的 analyses 迁移为 reviews，字段按设�
       { item: '英语', status: '看不到', note: '' },
     ],
     learning: '',
-    projects: [{ name: '示例项目', done: '方法部分', comment: '先写结果' }],
     gaps: [],
     questions: ['英语考试定在哪天？'],
   })
@@ -352,6 +351,18 @@ test('normalizeReviews：结果缺总判断的整条丢弃，状态与核对状�
   ])[0]
   assert.equal(many.sources.problems.length, 20)
   assert.equal(many.sources.problems[0].length, 200)
+  // 旧评估里的 projects 载入时去掉，其余字段不变
+  const withProjects = normalizeReviews([
+    {
+      ...good,
+      result: {
+        ...good.result,
+        projects: [{ name: '示例项目', done: '方法', comment: '先写结果' }],
+      },
+    },
+  ])[0]
+  assert.equal('projects' in withProjects.result, false)
+  assert.deepEqual(withProjects, list[0])
   const weird = normalizeReviews([
     { ...good, model: '', result: { ...good.result, status: '还行' } },
   ])[0]

@@ -270,7 +270,6 @@ test('addReview：新的在最前，只保留 52 条；appendReviewTurn 追加�
       next: [],
       checks: [],
       learning: '',
-      projects: [],
       gaps: [],
       questions: [],
     },
