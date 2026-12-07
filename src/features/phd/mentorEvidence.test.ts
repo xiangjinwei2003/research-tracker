@@ -45,11 +45,8 @@ const evidence = (over: Partial<Evidence> = {}): Evidence => ({
   plan: {
     kind: 'found',
     name: '计划',
-    agents: true,
-    role: '## 角色\n严格',
     state: '# 当前状态\n每周 18 小时',
     stateModifiedMs: new Date(2026, 10, 30).getTime(),
-    review: null,
   },
   reviews: [],
   tracker: { digest: weekDigest([], [], [], range), due: [], notes: { count: 0, sent: [] } },
@@ -110,15 +107,14 @@ test('索引按第 3.2 节的顺序分五节，每节以「## 」开头', () => 
   assert.equal(formatEvidence(evidence()), sections.join('\n\n'))
 })
 
-test('申请计划：角色、当前状态与修改日期、最新周报；没有或有多个候选时写明', () => {
+test('申请计划：只有当前状态与修改日期，没有角色和周报；没有或有多个候选时写明', () => {
   const found = evidence().plan as Extract<PlanFolder, { kind: 'found' }>
-  const text = planSection(found)
-  assert.ok(text.includes('### 当前状态.md（最后修改 2026年11月30日）\n# 当前状态\n每周 18 小时'))
-  assert.ok(text.endsWith('### 最新周报\n没有'))
+  assert.equal(
+    planSection(found),
+    '## 申请计划\n目录：计划\n### 当前状态.md（最后修改 2026年11月30日）\n# 当前状态\n每周 18 小时',
+  )
   assert.match(planSection({ kind: 'none' }), /没有申请计划/)
   assert.match(planSection({ kind: 'ambiguous', candidates: 2 }), /有 2 个含 当前状态\.md 的目录/)
-  const noRole = planSection({ ...found, role: null })
-  assert.match(noRole, /AGENTS\.md 里没有「## 角色」一节/)
   const long = planSection({ ...found, state: '字'.repeat(7000) })
   assert.ok(long.includes(`${'字'.repeat(SECTION_LIMITS.state)}\n${CUT}`))
 })

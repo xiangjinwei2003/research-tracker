@@ -400,17 +400,16 @@ test('改动扫描：用 desktop.fs 遍历根目录与链接，不跟随下层�
   t.onSpawn = () => ({})
 })
 
-test('申请计划目录：自动找到唯一的一个；有多个时不读；设置里的目录没有当前状态时报错', async () => {
+test('申请计划目录：自动找到唯一的一个，只读当前状态，不读 AGENTS.md 与周报；有多个时不读；设置里的目录没有当前状态时报错', async () => {
   const roots = await workspaceRoots()
   const plan = await readPlanFolder(undefined, roots)
+  // 目录里有 AGENTS.md 与 reviews/ 的周报，结果里都不出现。
+  assert.ok(t.files.has(`${ROOT}/计划/AGENTS.md`))
   assert.deepEqual(plan, {
     kind: 'found',
     name: '计划',
-    agents: true,
-    role: '## 角色\n严格',
     state: '# 当前状态\n每周 18 小时',
     stateModifiedMs: 1_764_700_000_000,
-    review: { name: '2026-11-22.md', text: '新周报' },
   })
   t.file(`${ROOT}/示例项目/当前状态.md`, '另一个')
   assert.deepEqual(await readPlanFolder(undefined, roots), { kind: 'ambiguous', candidates: 2 })

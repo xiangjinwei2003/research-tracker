@@ -8,11 +8,9 @@ import {
   groupChanges,
   ipynbText,
   isSkippedName,
-  latestReviewName,
   parseStatLines,
   pptxPartNumber,
   pptxText,
-  roleSection,
   segmentEnd,
   utf8Bytes,
   xlsxText,
@@ -834,17 +832,15 @@ export type PlanFolder =
       kind: 'found'
       /** 目录的最后一级名称。 */
       name: string
-      /** AGENTS.md 的「## 角色」一节；没有 AGENTS.md 时 agents 为 false。 */
-      agents: boolean
-      role: string | null
       state: string
       stateModifiedMs: number
-      review: { name: string; text: string } | null
     }
 
 /**
  * 申请计划目录：设置里有 planDir 时用它（没有 当前状态.md 时报错）；
  * 否则在工作区第一层找含 当前状态.md 的目录，只有一个时读取，有多个时不读，返回候选数。
+ * 只读用户确认过的 当前状态.md。目录里 AGENTS.md 的角色与 reviews/ 的周报是以前定时任务的导师写的，
+ * 带着用户没有确认过的安排，不读（docs/tasks/2026-12-07_博士申请导师重新设计.md 第 3.2 节）。
  */
 export async function readPlanFolder(
   planDirSetting: string | undefined,
@@ -867,27 +863,14 @@ export async function readPlanFolder(
     if (found.length > 1) return { kind: 'ambiguous', candidates: found.length }
     dir = found[0]
   }
-  const [state, st, agents, reviewNames] = await Promise.all([
+  const [state, st] = await Promise.all([
     fs.readFile(`${dir}/${PLAN_STATE_FILE}`, 'utf8'),
     fs.stat(`${dir}/${PLAN_STATE_FILE}`),
-    // 没有 AGENTS.md 是允许的，在索引里写明。
-    fs.readFile(`${dir}/AGENTS.md`, 'utf8').catch(() => null),
-    // 没有 reviews/ 目录是允许的，当作没有周报。
-    fs.readdir(`${dir}/reviews`).then(
-      (entries) => entries.filter((e) => e.isFile).map((e) => e.name),
-      () => [] as string[],
-    ),
   ])
-  const latest = latestReviewName(reviewNames)
   return {
     kind: 'found',
     name: dir.slice(dir.lastIndexOf('/') + 1),
-    agents: agents !== null,
-    role: agents === null ? null : roleSection(agents),
     state,
     stateModifiedMs: st.mtimeMs,
-    review: latest
-      ? { name: latest, text: await fs.readFile(`${dir}/reviews/${latest}`, 'utf8') }
-      : null,
   }
 }

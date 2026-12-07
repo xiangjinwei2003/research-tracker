@@ -118,9 +118,7 @@ export function clipChars(text: string, max: number): string {
 }
 
 export const SECTION_LIMITS = {
-  role: 3_000,
   state: 6_000,
-  weekly: 4_000,
   lastResult: 6_000,
   lastThread: 4_000,
   olderUserTurns: 3_000,
@@ -135,26 +133,17 @@ const FIRST_INPUT_CHARS = 160
 const md = (d: Date | number) => format(d, 'M月d日')
 const mdhm = (d: Date | number) => format(d, 'M月d日 HH:mm')
 
-/** 「## 申请计划」一节，回复评估时也用。 */
+/** 「## 申请计划」一节，回复评估时也用：用户确认过的 当前状态.md 与它的修改日期。 */
 export function planSection(plan: PlanFolder): string {
   const head = '## 申请计划'
   if (plan.kind === 'none') return `${head}\n工作区第一层没有含 当前状态.md 的目录，没有申请计划。`
   if (plan.kind === 'ambiguous')
     return `${head}\n工作区第一层有 ${plan.candidates} 个含 当前状态.md 的目录，设置里没有指定申请计划目录，没有读取。`
-  const role = !plan.agents
-    ? '目录里没有 AGENTS.md'
-    : plan.role === null
-      ? 'AGENTS.md 里没有「## 角色」一节'
-      : clipChars(plan.role, SECTION_LIMITS.role)
   return [
     head,
     `目录：${plan.name}`,
-    '### 角色（AGENTS.md）',
-    role,
     `### 当前状态.md（最后修改 ${format(plan.stateModifiedMs, 'yyyy年M月d日')}）`,
     clipChars(plan.state.trim(), SECTION_LIMITS.state),
-    plan.review ? `### 最新周报 reviews/${plan.review.name}` : '### 最新周报',
-    plan.review ? clipChars(plan.review.text.trim(), SECTION_LIMITS.weekly) : '没有',
   ].join('\n')
 }
 

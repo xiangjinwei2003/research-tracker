@@ -8,11 +8,9 @@ import {
   ipynbText,
   isDocument,
   isSkippedName,
-  latestReviewName,
   parseStatLines,
   pptxText,
   projectOfRelative,
-  roleSection,
   segmentEnd,
   utf8Bytes,
   xlsxText,
@@ -134,15 +132,4 @@ test('改动按项目分组：achieved 下再分一层，根目录的文件单�
     ['README.md'],
   )
   assert.deepEqual(g.unchanged, ['工具项目'])
-})
-
-test('roleSection 取「## 角色」到下一节之前，没有时为 null；latestReviewName 取日期最新的周报', () => {
-  assert.equal(
-    roleSection('# 项目\n\n## 角色\n\n1. 判断依据\n\n## 每周同步\n略'),
-    '## 角色\n\n1. 判断依据',
-  )
-  assert.equal(roleSection('# 项目\n\n## 角色\n最后一节'), '## 角色\n最后一节')
-  assert.equal(roleSection('# 没有角色'), null)
-  assert.equal(latestReviewName(['2026-11-16.md', '2026-11-22.md', 'notes.md']), '2026-11-22.md')
-  assert.equal(latestReviewName(['notes.md']), null)
 })

@@ -300,18 +300,3 @@ export function groupChanges(files: StatLine[], projects: string[]): WorkspaceCh
     unchanged: projects.filter((p) => !byProject.has(p)),
   }
 }
-
-/** AGENTS.md 里「## 角色」一节，到下一个二级标题之前；没有这一节时为 null。 */
-export function roleSection(agentsMd: string): string | null {
-  const at = agentsMd.search(/^## 角色\s*$/m)
-  if (at === -1) return null
-  const rest = agentsMd.slice(at)
-  const next = rest.slice(1).search(/^## /m)
-  return (next === -1 ? rest : rest.slice(0, next + 1)).trim()
-}
-
-/** reviews/ 下日期最新的周报文件名（`YYYY-MM-DD.md`）。 */
-export function latestReviewName(names: string[]): string | null {
-  const reports = names.filter((n) => /^\d{4}-\d{2}-\d{2}\.md$/.test(n)).sort()
-  return reports.length ? reports[reports.length - 1] : null
-}
