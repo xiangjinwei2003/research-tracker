@@ -154,7 +154,8 @@ function lastReviewSection(reviews: MentorReview[]): string {
   const thread = last.thread
     .map((t) => `[${t.role === 'user' ? '我' : '导师'} ${mdhm(new Date(t.at))}] ${t.text}`)
     .join('\n')
-  // 用户在更早的评估下说明的情况（第 5.1 节判断方法第 7 条），新的在前。
+  // 用户在更早的评估下说明的情况，事实以用户说的为准（docs/tasks/2026-12-07_博士申请导师重新设计.md
+  // 第 5.1 节判断的方法第 3 条），新的在前。
   const olderTurns = older
     .flatMap((r) => r.thread.filter((t) => t.role === 'user'))
     .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
