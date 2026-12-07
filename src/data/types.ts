@@ -281,6 +281,11 @@ export interface MentorReview {
     sessions?: number
     /** Claude 读过的内容，按顺序，最多 REVIEW_READS_MAX 条。 */
     reads: string[]
+    /**
+     * 汇总材料时的问题（读不到的目录、取元数据失败、某个项目的提交读取失败），
+     * 最多 REVIEW_PROBLEMS_MAX 条，每条最多 REVIEW_PROBLEM_CHARS 字。
+     */
+    problems: string[]
   }
   result: MentorResult
   thread: MentorTurn[]
@@ -290,6 +295,9 @@ export interface MentorReview {
 export const REVIEW_KEEP = 52
 /** 一条评估最多记下的读取条数。 */
 export const REVIEW_READS_MAX = 60
+/** 一条评估最多记下的汇总问题条数与每条的字数。 */
+export const REVIEW_PROBLEMS_MAX = 20
+export const REVIEW_PROBLEM_CHARS = 200
 
 export interface AppState {
   projects: Project[]

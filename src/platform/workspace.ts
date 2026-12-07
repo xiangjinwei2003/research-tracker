@@ -1,9 +1,9 @@
 import { format } from 'date-fns'
+import { uid } from '@/shared/lib/id'
 import { getDesktop } from './desktop'
 import { PROJECTS_ROOT, expandHome } from './folders'
 import { runCommand } from './run'
 import {
-  SKIP_DIRS,
   extOf,
   groupChanges,
   ipynbText,
@@ -17,13 +17,22 @@ import {
   utf8Bytes,
   xlsxText,
   TOOL_RESULT_MAX_BYTES,
+  type StatLine,
   type WorkspaceChanges,
 } from './workspaceText'
 
 /**
  * 工作区（PROJECTS_ROOT）的只读访问：路径校验、列目录、读文件（含 Office 与 pdf 的文字）、搜索、
- * git 提交，以及评估用的改动扫描与申请计划目录。全部只读，不写文件。
+ * git 提交，以及评估用的改动扫描与申请计划目录。全部只读，不写文件（读 Office 与 pdf 时的临时副本除外）。
  * 命令经 run.ts 用绝对路径的程序运行，不经过 shell。
+ *
+ * 权限：Claude 桌面应用启动 Artifact 的子进程时经过 `Claude.app/Contents/Helpers/disclaimer`，
+ * 子进程不继承应用的 macOS 隐私权限（TCC）。工作区在「文稿」里，find、grep、textutil、unzip
+ * 列出或读取那里的文件都得到 Operation not permitted；stat 只取元数据，不受影响。
+ * desktop.fs 在应用主进程里执行，有权限。所以：
+ * 1. 列目录、读文件内容、搜索只用 desktop.fs（walkFiles、readFile）。
+ * 2. 子进程只用来取元数据（statFiles），或处理复制到临时目录的副本（withTempCopy）。
+ * 3. git 在本机能读，原因未查明，不能依赖；出错时说明没有权限。
  */
 
 function requireDesktop(): ClaudeDesktop {
@@ -192,6 +201,24 @@ interface ReadOpts {
 const run = (file: string, args: string[], maxBytes: number, opts: ReadOpts, timeoutMs = 60_000) =>
   runCommand(file, args, { timeoutMs, maxBytes, signal: opts.signal })
 
+/**
+ * 把 abs 复制到临时目录（`tmpdir/research-tracker-read/<随机 id>/`，保留原扩展名），对副本运行 fn，
+ * 结束后删除整个目录。外部程序读不到「文稿」里的文件（见文件开头），只能读副本。
+ */
+export async function withTempCopy<T>(abs: string, fn: (copy: string) => Promise<T>): Promise<T> {
+  const desktop = requireDesktop()
+  const dir = `${await desktop.os.tmpdir()}/research-tracker-read/${uid()}`
+  await desktop.fs.mkdir(dir, { recursive: true })
+  try {
+    const ext = extOf(abs)
+    const copy = `${dir}/file${ext ? `.${ext}` : ''}`
+    await desktop.fs.copyFile(abs, copy)
+    return await fn(copy)
+  } finally {
+    await desktop.fs.rm(dir, { recursive: true, force: true })
+  }
+}
+
 async function unzipEntry(abs: string, entry: string, opts: ReadOpts): Promise<string | null> {
   const res = await run('/usr/bin/unzip', ['-p', abs, entry], 20 * 1024 * 1024, opts)
   // 退出码 11：压缩包里没有这一项。
@@ -229,11 +256,9 @@ async function pdfDocument(abs: string, opts: ReadOpts): Promise<string> {
     }
   }
   if (!bin) throw new Error('本机没有 pdftotext（用 Homebrew 安装 poppler 后可以读 pdf）')
-  const res = await run(
-    bin,
-    ['-l', String(PDF_PAGES), '-enc', 'UTF-8', abs, '-'],
-    8 * 1024 * 1024,
-    opts,
+  const program = bin
+  const res = await withTempCopy(abs, (copy) =>
+    run(program, ['-l', String(PDF_PAGES), '-enc', 'UTF-8', copy, '-'], 8 * 1024 * 1024, opts),
   )
   if (res.code !== 0) throw new Error(`pdftotext 读取失败：${res.stderr.trim().slice(0, 200)}`)
   return res.stdout
@@ -242,11 +267,8 @@ async function pdfDocument(abs: string, opts: ReadOpts): Promise<string> {
 async function plainText(abs: string, size: number, opts: ReadOpts): Promise<string> {
   let text: string
   if (size > TEXT_MAX_BYTES) {
-    const res = await run(
-      '/usr/bin/head',
-      ['-c', String(TEXT_MAX_BYTES), abs],
-      TEXT_MAX_BYTES,
-      opts,
+    const res = await withTempCopy(abs, (copy) =>
+      run('/usr/bin/head', ['-c', String(TEXT_MAX_BYTES), copy], TEXT_MAX_BYTES, opts),
     )
     if (res.code !== 0 && !res.truncated)
       throw new Error(`读取失败：${res.stderr.trim().slice(0, 200)}`)
@@ -273,17 +295,17 @@ async function documentText(
         : `不能读取${unreadable}文件`,
     )
   if (TEXTUTIL_EXTS.has(ext)) {
-    const res = await run(
-      '/usr/bin/textutil',
-      ['-convert', 'txt', '-stdout', abs],
-      8 * 1024 * 1024,
-      opts,
+    const res = await withTempCopy(abs, (copy) =>
+      run('/usr/bin/textutil', ['-convert', 'txt', '-stdout', copy], 8 * 1024 * 1024, opts),
     )
     if (res.code !== 0) throw new Error(`textutil 读取失败：${res.stderr.trim().slice(0, 200)}`)
     return { kind: ext, text: res.stdout, notes: [] }
   }
-  if (ext === 'pptx') return { kind: ext, text: await pptxDocument(abs, opts), notes: [] }
-  if (ext === 'xlsx') return { kind: ext, text: await xlsxDocument(abs, opts), notes: [] }
+  // pptx、xlsx 的多次 unzip 共用一份副本。
+  if (ext === 'pptx')
+    return { kind: ext, text: await withTempCopy(abs, (c) => pptxDocument(c, opts)), notes: [] }
+  if (ext === 'xlsx')
+    return { kind: ext, text: await withTempCopy(abs, (c) => xlsxDocument(c, opts)), notes: [] }
   if (ext === 'pdf')
     return { kind: ext, text: await pdfDocument(abs, opts), notes: [`只取前 ${PDF_PAGES} 页`] }
   const raw = await plainText(abs, size, opts)
@@ -329,8 +351,58 @@ export async function readDocument(
 
 export const SEARCH_LINES_MAX = 80
 const SEARCH_LINE_CHARS = 300
+const SEARCH_PER_FILE = 5
+/** 搜索的扩展名：文本类文件。 */
+const SEARCH_EXTS = new Set(
+  'md markdown txt tex bib rmd qmd org rst csv tsv html htm ipynb py r js jsx ts tsx css yaml yml'.split(
+    ' ',
+  ),
+)
+const SEARCH_FILE_MAX_BYTES = 1024 * 1024
+const SEARCH_TOTAL_MAX_BYTES = 30 * 1024 * 1024
+const SEARCH_FILES_MAX = 3000
+const SEARCH_READ_CONCURRENCY = 8
 
-/** 搜索文字（不区分大小写，按字面匹配），跳过 SKIP_DIRS 与二进制文件；每个文件最多 5 行，共最多 80 行。 */
+export const SEARCH_SCOPE_ERROR = '搜索要限定在一个项目或目录里，先用 list_dir 看有哪些项目'
+
+/** 一个文件里包含 query 的行（按字面、不区分大小写），最多 max 行；行号从 1 开始。 */
+export function matchLines(
+  text: string,
+  query: string,
+  max = SEARCH_PER_FILE,
+): { line: number; text: string }[] {
+  const q = query.toLowerCase()
+  const out: { line: number; text: string }[] = []
+  const lines = text.split(/\r?\n/)
+  for (let i = 0; i < lines.length && out.length < max; i++) {
+    if (lines[i].toLowerCase().includes(q)) out.push({ line: i + 1, text: lines[i] })
+  }
+  return out
+}
+
+/** 按顺序对 items 运行 fn，同时运行的不超过 limit 个；结果与 items 的顺序一致。 */
+async function mapLimit<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const out: R[] = new Array(items.length)
+  let next = 0
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++
+      out[i] = await fn(items[i])
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+  return out
+}
+
+/**
+ * 在一个项目或更深的目录里搜索文字（不区分大小写，按字面匹配）。用 desktop.fs 遍历与读取（见文件开头）：
+ * 只搜 SEARCH_EXTS 的文件，跳过大于 1 MB 的；按路径排序后读取，累计超过 30 MB 或 3,000 个文件时停止。
+ * 每个文件最多 5 行，共最多 80 行；末尾写明跳过与失败的文件数。
+ */
 export async function searchText(
   query: string,
   input: string,
@@ -338,34 +410,62 @@ export async function searchText(
   opts: ReadOpts = {},
 ): Promise<string> {
   if (!query.trim()) throw new Error('搜索的文字不能为空')
+  const fs = requireDesktop().fs
+  if (!input.trim()) throw new Error(SEARCH_SCOPE_ERROR)
   const { abs, display } = await resolveWorkspacePath(input, roots)
-  const args = [
-    '-rIinH',
-    '-F',
-    '-m',
-    '5',
-    ...SKIP_DIRS.map((d) => `--exclude-dir=${d}`),
-    '--exclude=.DS_Store',
-    '--exclude=~$*',
-    '-e',
-    query,
-    '--',
-    abs,
-  ]
-  const res = await run('/usr/bin/grep', args, 2 * 1024 * 1024, opts, 90_000)
-  const lines = res.stdout.split('\n').filter(Boolean)
-  if (res.code === 2 && !lines.length)
-    throw new Error(`搜索失败：${res.stderr.trim().slice(0, 200)}`)
-  if (!lines.length) return `在 ${display} 里没有找到「${query}」`
-  const shown = lines.slice(0, SEARCH_LINES_MAX).map((l) => {
-    const rel = l.startsWith(abs) ? `${display}${l.slice(abs.length)}` : l
-    return rel.length > SEARCH_LINE_CHARS ? `${rel.slice(0, SEARCH_LINE_CHARS)}……` : rel
+  if (display === '.') throw new Error(SEARCH_SCOPE_ERROR)
+  if (!(await fs.stat(abs)).isDirectory) throw new Error(`${display} 不是目录，读文件用 read_file`)
+  const relOf = (p: string) => (p === abs ? display : `${display}${p.slice(abs.length)}`)
+  const walk = await walkFiles(abs, relOf, opts)
+  const candidates = walk.files.filter((p) => SEARCH_EXTS.has(extOf(p)))
+  const meta = await statFiles(candidates, opts)
+  const large = meta.stats.filter((f) => f.size > SEARCH_FILE_MAX_BYTES).length
+  const small = meta.stats
+    .filter((f) => f.size <= SEARCH_FILE_MAX_BYTES)
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+  const chosen: StatLine[] = []
+  let bytes = 0
+  for (const f of small) {
+    if (chosen.length >= SEARCH_FILES_MAX || bytes + f.size > SEARCH_TOTAL_MAX_BYTES) break
+    chosen.push(f)
+    bytes += f.size
+  }
+  const failed: string[] = []
+  const perFile = await mapLimit(chosen, SEARCH_READ_CONCURRENCY, async (f) => {
+    if (opts.signal?.aborted) throw new Error('已停止')
+    let text: string
+    try {
+      text = await fs.readFile(f.path, 'utf8')
+    } catch (err) {
+      failed.push(`${relOf(f.path)}：${err instanceof Error ? err.message : String(err)}`)
+      return []
+    }
+    if (text.includes('\u0000')) return []
+    return matchLines(text, query).map((m) => `${relOf(f.path)}:${m.line}:${m.text}`)
   })
-  const more =
-    lines.length > SEARCH_LINES_MAX || res.truncated
+  const lines = perFile.flat()
+  const shown = lines
+    .slice(0, SEARCH_LINES_MAX)
+    .map((l) => (l.length > SEARCH_LINE_CHARS ? `${l.slice(0, SEARCH_LINE_CHARS)}……` : l))
+  const notSearched = small.length - chosen.length
+  const problems = [...walk.problems, ...meta.problems]
+  const notes = [
+    ...(lines.length > SEARCH_LINES_MAX
       ? [`（结果超过 ${SEARCH_LINES_MAX} 行，只列出前 ${SEARCH_LINES_MAX} 行，可以缩小范围）`]
-      : []
-  return [`在 ${display} 里搜索「${query}」：`, ...shown, ...more].join('\n')
+      : []),
+    ...(large ? [`（跳过了 ${large} 个大于 1 MB 的文件）`] : []),
+    ...(notSearched
+      ? [`（文件太多，按路径排序后有 ${notSearched} 个文件没有搜索，可以缩小范围）`]
+      : []),
+    ...(failed.length
+      ? [`（${failed.length} 个文件读取失败，第一个：${failed[0].slice(0, 200)}）`]
+      : []),
+    ...(problems.length
+      ? [`（遍历时有 ${problems.length} 个问题，第一个：${problems[0].slice(0, 200)}）`]
+      : []),
+  ]
+  if (!lines.length) return [`在 ${display} 里没有找到「${query}」`, ...notes].join('\n')
+  return [`在 ${display} 里搜索「${query}」：`, ...shown, ...notes].join('\n')
 }
 
 const GIT = '/usr/bin/git'
@@ -382,6 +482,9 @@ async function gitRepo(input: string, roots: WorkspaceRoots): Promise<ResolvedPa
 
 function gitError(stderr: string, code: number | null): Error {
   if (/not a git repository/i.test(stderr)) return new Error('这个目录不是 git 仓库')
+  // 子进程不继承应用的隐私权限（见文件开头），git 在某些机器上读不了「文稿」里的仓库。
+  if (/Operation not permitted/i.test(stderr))
+    return new Error('git 没有读取这个目录的权限（Claude 桌面应用启动的程序读不到受保护的目录）')
   const first = stderr.trim().split('\n')[0]
   return new Error(`git 出错：${(first || `退出码 ${code}`).slice(0, 200)}`)
 }
@@ -485,79 +588,153 @@ export async function listProjects(roots: WorkspaceRoots): Promise<string[]> {
   return out
 }
 
-/** find 的参数：跳过 SKIP_DIRS，列出 minutes 分钟内改动的文件，用 stat 输出修改时间、大小与路径。 */
-export function findChangedArgs(dir: string, minutes: number): string[] {
-  const prune = SKIP_DIRS.flatMap((d, i) => (i === 0 ? ['-name', d] : ['-o', '-name', d]))
-  return [
-    '-H',
-    dir,
-    '(',
-    '-type',
-    'd',
-    '(',
-    ...prune,
-    ')',
-    ')',
-    '-prune',
-    '-o',
-    '-type',
-    'f',
-    '-mmin',
-    `-${minutes}`,
-    '!',
-    '-name',
-    '.DS_Store',
-    '!',
-    '-name',
-    '~$*',
-    '-exec',
-    '/usr/bin/stat',
-    '-f',
-    '%m%t%z%t%N',
-    '{}',
-    '+',
-  ]
+/** 同时进行的 readdir 上限。 */
+const WALK_CONCURRENCY = 16
+
+export interface WalkResult {
+  /** 文件的绝对路径（在 start 下，路径前缀与 start 相同），顺序不固定。 */
+  files: string[]
+  /** 读不到的目录：「读不到 相对路径：原因」。 */
+  problems: string[]
+}
+
+/**
+ * 从 start 开始用 desktop.fs.readdir 逐层列出文件，同时进行的 readdir 不超过 16 个。
+ * 按名字跳过 SKIP_DIRS、.DS_Store 与 `~$*`；不跟随 start 以下的符号链接（start 本身可以是链接）。
+ * 某个目录读不到时记一条问题并继续。relOf 把绝对路径写成问题里显示的相对路径。
+ */
+export async function walkFiles(
+  start: string,
+  relOf: (abs: string) => string,
+  opts: ReadOpts = {},
+): Promise<WalkResult> {
+  const fs = requireDesktop().fs
+  const files: string[] = []
+  const problems: string[] = []
+  const queue = [start]
+  let head = 0
+  let active = 0
+  await new Promise<void>((resolve, reject) => {
+    const pump = () => {
+      if (opts.signal?.aborted) {
+        reject(new Error('已停止'))
+        return
+      }
+      while (active < WALK_CONCURRENCY && head < queue.length) {
+        const dir = queue[head++]
+        active++
+        fs.readdir(dir)
+          .then(
+            (entries) => {
+              for (const e of entries) {
+                if (e.isSymbolicLink || isSkippedName(e.name, e.isDirectory)) continue
+                if (e.isDirectory) queue.push(`${dir}/${e.name}`)
+                else if (e.isFile) files.push(`${dir}/${e.name}`)
+              }
+            },
+            (err: unknown) => {
+              const reason = err instanceof Error ? err.message : String(err)
+              problems.push(`读不到 ${relOf(dir)}：${reason}`.slice(0, 200))
+            },
+          )
+          .finally(() => {
+            active--
+            pump()
+          })
+      }
+      if (active === 0 && head === queue.length) resolve()
+    }
+    pump()
+  })
+  return { files, problems }
+}
+
+/** stat 一批参数的 UTF-8 字节上限（macOS 的 ARG_MAX 是 1 MB，含环境变量）。 */
+export const STAT_BATCH_MAX_BYTES = 200_000
+
+/** 把路径分批：每批按 UTF-8 字节（每个参数另加 1 字节的结束符）累计不超过 maxBytes。超过上限的单个路径单独一批。 */
+export function statBatches(paths: string[], maxBytes = STAT_BATCH_MAX_BYTES): string[][] {
+  const batches: string[][] = []
+  let cur: string[] = []
+  let bytes = 0
+  for (const p of paths) {
+    const size = utf8Bytes(p) + 1
+    if (cur.length && bytes + size > maxBytes) {
+      batches.push(cur)
+      cur = []
+      bytes = 0
+    }
+    cur.push(p)
+    bytes += size
+  }
+  if (cur.length) batches.push(cur)
+  return batches
+}
+
+/**
+ * 按批取文件的修改时间与大小：`/usr/bin/stat -f '%m%t%z%t%N' -- 路径…`。
+ * stat 只取元数据，子进程的权限够用（见文件开头）。
+ */
+export async function statFiles(
+  paths: string[],
+  opts: ReadOpts = {},
+): Promise<{ stats: StatLine[]; problems: string[] }> {
+  const problems: string[] = []
+  const results = await Promise.all(
+    statBatches(paths).map(async (batch) => {
+      const res = await run(
+        '/usr/bin/stat',
+        ['-f', '%m%t%z%t%N', '--', ...batch],
+        8 * 1024 * 1024,
+        opts,
+      )
+      if (res.truncated) throw new Error('stat 的输出超过 8 MB 的上限')
+      for (const line of res.stderr.split('\n')) {
+        // 列目录与取元数据之间文件被删除时 stat 报「No such file or directory」，属于正常情况，不算问题。
+        if (!line.trim() || /No such file or directory/.test(line)) continue
+        problems.push(`取元数据失败：${line.trim()}`.slice(0, 200))
+      }
+      if (res.code !== 0 && res.code !== 1) problems.push(`stat 退出码 ${res.code}`)
+      return parseStatLines(res.stdout)
+    }),
+  )
+  return { stats: results.flat(), problems }
 }
 
 export interface ChangeScan {
   changes: WorkspaceChanges
   /** 全部项目名。 */
   projects: string[]
-  /** 扫描时读不到的目录等错误，写进索引。 */
-  errors: string[]
+  /** 扫描时读不到的目录、取元数据失败等问题，写进索引与评估的依据。 */
+  problems: string[]
 }
 
-/** sinceMs 以来工作区里改动的文件，按项目分组。链接指向的目录单独扫描。 */
+/**
+ * sinceMs 以来工作区里改动的文件，按项目分组。起点是根目录与第一层的各个链接（遍历不跟随起点以下的链接）。
+ * 用 walkFiles 列出文件，statFiles 取修改时间（见文件开头的权限说明）。
+ */
 export async function scanChanges(
   sinceMs: number,
   roots: WorkspaceRoots,
   opts: ReadOpts = {},
 ): Promise<ChangeScan> {
   const projects = await listProjects(roots)
-  const minutes = Math.max(1, Math.ceil((Date.now() - sinceMs) / 60_000))
-  const dirs = [roots.root, ...roots.links.map((l) => `${roots.root}/${l.name}`)]
-  const errors: string[] = []
-  const outputs = await Promise.all(
-    dirs.map(async (dir) => {
-      const res = await run(
-        '/usr/bin/find',
-        findChangedArgs(dir, minutes),
-        8 * 1024 * 1024,
-        opts,
-        180_000,
-      )
-      if (res.truncated)
-        errors.push(`${dir.slice(roots.root.length + 1) || '根目录'} 改动过多，只统计了一部分`)
-      // find 读不到某些子目录时退出码为 1，其余结果照常有效；读不到的目录写进索引。
-      if (res.code !== 0 && res.stderr.trim())
-        errors.push(res.stderr.trim().split('\n')[0].slice(0, 200))
-      // 截断时最后一行可能不完整，丢掉。
-      const out = res.truncated ? res.stdout.slice(0, res.stdout.lastIndexOf('\n') + 1) : res.stdout
-      return parseStatLines(out)
-    }),
+  const relOf = (p: string) => p.slice(roots.root.length + 1) || '根目录'
+  const starts = [roots.root, ...roots.links.map((l) => `${roots.root}/${l.name}`)]
+  const walks = await Promise.all(starts.map((dir) => walkFiles(dir, relOf, opts)))
+  const meta = await statFiles(
+    walks.flatMap((w) => w.files),
+    opts,
   )
-  const files = outputs.flat().map((f) => ({ ...f, path: f.path.slice(roots.root.length + 1) }))
-  return { changes: groupChanges(files, projects), projects, errors }
+  const files = meta.stats
+    // stat 的修改时间精确到秒。
+    .filter((f) => f.mtimeMs >= Math.floor(sinceMs / 1000) * 1000)
+    .map((f) => ({ ...f, path: f.path.slice(roots.root.length + 1) }))
+  return {
+    changes: groupChanges(files, projects),
+    projects,
+    problems: [...walks.flatMap((w) => w.problems), ...meta.problems],
+  }
 }
 
 export type CommitSummary =

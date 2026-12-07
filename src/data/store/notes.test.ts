@@ -262,7 +262,7 @@ test('addReview：新的在最前，只保留 52 条；appendReviewTurn 追加�
     from: '2026-11-18T16:00:00.000Z',
     model: null,
     tier: 'complex',
-    sources: { planDir: null, reads: [] },
+    sources: { planDir: null, reads: [], problems: [] },
     result: {
       status: '有风险' as const,
       verdict: id,

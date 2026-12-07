@@ -10,15 +10,12 @@ import { ReplyParseError, replyToReview, runReview, type ReviewProgress } from '
 
 const ROOT = '/Users/me/Documents/Projects'
 const t = new TestDesktop()
-  .file(`${ROOT}/示例项目/docs/a.md`, '# 稿件\n引言写完了')
+  .file(`${ROOT}/示例项目/docs/a.md`, '# 稿件\n引言写完了', new Date(2026, 11, 2).getTime())
   .file(`${ROOT}/计划/当前状态.md`, '# 当前状态\n每周 18 小时')
   .dir('/Users/me/.claude/projects')
   .file('/Users/me/.ssh/id', '私钥')
 setDesktop(t.desktop())
-t.onSpawn = (c) =>
-  c.file === '/usr/bin/find' && c.args.includes('-exec')
-    ? { stdout: `1764800000\t30\t${ROOT}/示例项目/docs/a.md\n` }
-    : {}
+t.onSpawn = (c) => (c.file === '/usr/bin/stat' ? t.statReply(c) : {})
 
 const goal = { text: '申请到博士全额奖学金', deadline: '2027-09' }
 const NOW = new Date(2026, 11, 4, 16, 0)
@@ -123,6 +120,7 @@ test('runReview：汇总材料、指定模型与工具、记下读过的内容�
     commits: 0,
     sessions: 0,
     reads: ['读取 示例项目/docs/a.md', '读取 ../../.ssh/id'],
+    problems: [],
   })
   assert.equal(review.result.status, '有风险')
   assert.equal(useStore.getState().reviews.length, 0)
@@ -149,7 +147,7 @@ test('replyToReview：一组对话，最后一条是用户；流式文字交给 
       from: new Date(NOW.getTime() - 7 * 864e5).toISOString(),
       model: MENTOR_MODEL,
       tier: 'complex',
-      sources: { planDir: '计划', reads: [] },
+      sources: { planDir: '计划', reads: [], problems: [] },
       result: { ...result, status: '有风险' },
       thread: [{ role: 'user', text: '我这周在考试', at: NOW.toISOString() }],
     },

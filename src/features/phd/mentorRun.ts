@@ -4,7 +4,13 @@ import { uid } from '@/shared/lib/id'
 import { readSettings, type Goal } from '@/platform/settings'
 import { readPlanFolder, workspaceRoots } from '@/platform/workspace'
 import type { SampleFn } from '@/platform/sample'
-import { evidenceCounts, formatEvidence, gatherEvidence, planSection } from './mentorEvidence'
+import {
+  evidenceCounts,
+  evidenceProblems,
+  formatEvidence,
+  gatherEvidence,
+  planSection,
+} from './mentorEvidence'
 import {
   MENTOR_MODEL,
   TOOLS_UNAVAILABLE,
@@ -96,6 +102,7 @@ export async function runReview(i: {
       planDir: evidence.plan.kind === 'found' ? evidence.plan.name : null,
       ...evidenceCounts(evidence),
       reads: reads.slice(0, REVIEW_READS_MAX),
+      problems: evidenceProblems(evidence),
     },
     result,
     thread: [],

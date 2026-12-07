@@ -206,6 +206,11 @@ export function ReviewView({ review, replyable }: { review: MentorReview; replya
             ))}
           </ol>
         ) : null}
+        {sources.problems.length ? (
+          <p className="mt-1 break-all text-destructive">
+            汇总时的问题：{sources.problems.join('；')}
+          </p>
+        ) : null}
       </div>
     </div>
   )

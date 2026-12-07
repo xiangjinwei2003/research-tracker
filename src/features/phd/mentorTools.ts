@@ -127,12 +127,16 @@ export function buildMentorTools(opts: MentorToolsOptions): Claude.sample.Sample
     ),
     tool(
       'search',
-      '在工作区里按字面搜索文字（不区分大小写），返回「文件:行号:内容」，每个文件最多 5 行，共最多 80 行。path 可以限定在某个项目或目录。',
+      '在一个项目或目录里按字面搜索文字（不区分大小写），返回「文件:行号:内容」，每个文件最多 5 行，共最多 80 行。只搜文本类文件（md、txt、tex、csv、代码等），跳过大于 1 MB 的文件；文件太多时只搜一部分，结果里会写明。',
       {
         query: { type: 'string', description: '要找的文字。' },
-        path: { ...pathProp, description: `搜索范围，默认整个工作区。${PATH_HINT}` },
+        path: {
+          type: 'string',
+          description:
+            '搜索范围：一个项目或更深的目录，写相对工作区根目录的路径，如「项目名」或「项目名/docs」。不能是工作区根目录。',
+        },
       },
-      ['query'],
+      ['query', 'path'],
       (i) => `搜索「${text(i.query)}」${text(i.path) ? `（${text(i.path)}）` : ''}`,
       (i, r, signal) => searchText(text(i.query), text(i.path), r, { signal }),
     ),

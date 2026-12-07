@@ -248,7 +248,7 @@ test('Schema 12：版本小于 12 的 analyses 迁移为 reviews，字段按设�
   assert.equal(r.from, new Date(2026, 10, 23).toISOString())
   assert.equal(r.model, null)
   assert.equal(r.tier, 'default')
-  assert.deepEqual(r.sources, { planDir: null, commits: 2, reads: [] })
+  assert.deepEqual(r.sources, { planDir: null, commits: 2, reads: [], problems: [] })
   assert.deepEqual(r.thread, [])
   assert.deepEqual(r.result, {
     status: null,
@@ -298,7 +298,14 @@ test('normalizeReviews：结果缺总判断的整条丢弃，状态与核对状�
     from: '2026-11-27T08:00:00.000Z',
     model: 'claude-opus-5-5',
     tier: 'complex',
-    sources: { planDir: '计划', changedFiles: 12, commits: 3, sessions: 5, reads: ['读取 a.md'] },
+    sources: {
+      planDir: '计划',
+      changedFiles: 12,
+      commits: 3,
+      sessions: 5,
+      reads: ['读取 a.md'],
+      problems: ['读不到 示例项目/私有：EACCES'],
+    },
     result: {
       status: '偏离',
       verdict: '判断',
@@ -334,6 +341,17 @@ test('normalizeReviews：结果缺总判断的整条丢弃，状态与核对状�
     { role: 'mentor', text: '回答', at: '2026-12-04T09:00:00.000Z' },
   ])
   assert.deepEqual(list[0].sources, good.sources)
+  const { problems: _omit, ...withoutProblems } = good.sources
+  const early = normalizeReviews([{ ...good, sources: withoutProblems }])[0]
+  assert.deepEqual(early.sources.problems, [])
+  const many = normalizeReviews([
+    {
+      ...good,
+      sources: { ...good.sources, problems: [...Array(25).fill('问'.repeat(300)), 3] },
+    },
+  ])[0]
+  assert.equal(many.sources.problems.length, 20)
+  assert.equal(many.sources.problems[0].length, 200)
   const weird = normalizeReviews([
     { ...good, model: '', result: { ...good.result, status: '还行' } },
   ])[0]

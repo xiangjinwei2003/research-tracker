@@ -22,6 +22,8 @@ import {
   NOTE_MAX_LEVEL,
   REVIEW_KEEP,
   REVIEW_READS_MAX,
+  REVIEW_PROBLEMS_MAX,
+  REVIEW_PROBLEM_CHARS,
   REVIEW_STATUSES,
   CHECK_STATUSES,
 } from './types'
@@ -391,6 +393,10 @@ export function normalizeReviews(raw: unknown): MentorReview[] {
         ...(commits !== undefined ? { commits } : {}),
         ...(sessions !== undefined ? { sessions } : {}),
         reads: strings(src.reads).slice(0, REVIEW_READS_MAX),
+        // Schema 12 的早期记录没有这个字段，为空数组。
+        problems: strings(src.problems)
+          .slice(0, REVIEW_PROBLEMS_MAX)
+          .map((p) => p.slice(0, REVIEW_PROBLEM_CHARS)),
       },
       result,
       thread: normalizeTurns(a.thread),
@@ -443,7 +449,12 @@ export function migrateAnalyses(raw: unknown): MentorReview[] {
       from: legacyFrom(a.weekStart, createdAt),
       model: null,
       tier: asStr(a.tier, ''),
-      sources: { planDir: null, ...(commits !== undefined ? { commits } : {}), reads: [] },
+      sources: {
+        planDir: null,
+        ...(commits !== undefined ? { commits } : {}),
+        reads: [],
+        problems: [],
+      },
       result: {
         status: null,
         verdict: r.summary,

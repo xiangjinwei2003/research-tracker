@@ -1,6 +1,7 @@
 /**
  * 测试用的桌面接口替身：内存里的目录树（含符号链接）与可编排的子进程。
- * 只实现工作区读取用到的部分：fs 的 readFile、readdir、stat、lstat、exists、realpath，os.homedir，childProcess.spawn。
+ * 只实现工作区读取用到的部分：fs 的 readFile、readdir、stat、exists、realpath、copyFile、mkdir、rm，
+ * os.homedir、os.tmpdir，childProcess.spawn。
  */
 
 export interface SpawnCall {
@@ -17,9 +18,12 @@ type Listener = (...args: never[]) => void
 
 export class TestDesktop {
   home = '/Users/me'
+  tmp = '/tmp/test'
   files = new Map<string, { text: string; mtimeMs: number }>()
   dirs = new Set<string>(['/'])
   links = new Map<string, string>()
+  /** readdir 时报 EACCES 的目录（真实路径）。 */
+  unreadable = new Set<string>()
   spawns: SpawnCall[] = []
   /** 每次 spawn 的结果；默认没有输出，退出码 0。 */
   onSpawn: (call: SpawnCall) => SpawnReply = () => ({})
@@ -69,6 +73,26 @@ export class TestDesktop {
     return this.files.has(real) || this.dirs.has(real)
   }
 
+  /** `/usr/bin/stat -f '%m%t%z%t%N' -- 路径…` 的结果：存在的文件逐行输出，不存在的写进 stderr，退出码 1。 */
+  statReply(call: SpawnCall): SpawnReply {
+    const paths = call.args.slice(call.args.indexOf('--') + 1)
+    const out: string[] = []
+    const err: string[] = []
+    for (const p of paths) {
+      const f = this.files.get(this.resolve(p))
+      if (f)
+        out.push(
+          `${Math.floor(f.mtimeMs / 1000)}\t${new TextEncoder().encode(f.text).length}\t${p}`,
+        )
+      else err.push(`stat: ${p}: stat: No such file or directory`)
+    }
+    return {
+      stdout: out.map((l) => `${l}\n`).join(''),
+      ...(err.length ? { stderr: `${err.join('\n')}\n` } : {}),
+      code: err.length ? 1 : 0,
+    }
+  }
+
   desktop(): ClaudeDesktop {
     const enoent = (p: string) => new Error(`ENOENT: ${p}`)
     const fs = {
@@ -98,8 +122,32 @@ export class TestDesktop {
           return { size: 0, mtimeMs: 0, isFile: false, isDirectory: true, isSymbolicLink: false }
         throw enoent(path)
       },
+      copyFile: async (from: string, to: string) => {
+        const f = this.files.get(this.resolve(from))
+        if (!f) throw enoent(from)
+        if (!this.dirs.has(this.resolve(to.slice(0, to.lastIndexOf('/'))))) throw enoent(to)
+        this.files.set(this.resolve(to), { ...f })
+      },
+      mkdir: async (path: string, options?: { recursive?: boolean }) => {
+        if (!options?.recursive) throw new Error('测试替身只实现 recursive 的 mkdir')
+        this.dir(this.resolve(path))
+      },
+      rm: async (path: string, options?: { recursive?: boolean; force?: boolean }) => {
+        const real = this.resolve(path)
+        if (!this.has(real)) {
+          if (options?.force) return
+          throw enoent(path)
+        }
+        const prefix = `${real}/`
+        if (this.dirs.has(real) && !options?.recursive) throw new Error(`EISDIR: ${path}`)
+        this.files.delete(real)
+        this.dirs.delete(real)
+        for (const k of [...this.files.keys()]) if (k.startsWith(prefix)) this.files.delete(k)
+        for (const k of [...this.dirs]) if (k.startsWith(prefix)) this.dirs.delete(k)
+      },
       readdir: async (path: string) => {
         const real = this.resolve(path)
+        if (this.unreadable.has(real)) throw new Error(`EACCES: ${path}`)
         if (!this.dirs.has(real)) throw enoent(path)
         const prefix = real === '/' ? '/' : `${real}/`
         const child = (k: string) => k.startsWith(prefix) && !k.slice(prefix.length).includes('/')
@@ -166,7 +214,7 @@ export class TestDesktop {
     }
     return {
       fs,
-      os: { homedir: async () => this.home },
+      os: { homedir: async () => this.home, tmpdir: async () => this.tmp },
       childProcess,
     } as unknown as ClaudeDesktop
   }

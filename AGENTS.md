@@ -18,6 +18,7 @@
 同日，菜单项组件移到 shared 后：第 4 节第 7 条末尾补上同一组菜单项用 `MenuParts` 同时放进下拉菜单与右键菜单。
 同日，架构检查加入颜色规则后：第 4 节第 7 条「颜色只用 Radix 色阶变量」后补上不加透明度、不写死十六进制，由架构检查拦截。
 同日，组件文件按组件拆分后：第 4 节第 2 条补上组件文件要导出与文件同名的组件，由架构检查拦截。
+2026年12月7日，回答「跑完了，请核对」（第一次真实运行时工作区改动扫描为 0 个文件、搜索报权限错误）：第 4 节新增第 10 条，不要用 find、grep 等子进程遍历或读取工作区，用 desktop.fs，外部程序只处理临时副本。
 
 ## 1. 开始之前
 
@@ -59,6 +60,7 @@
 7. 界面：颜色只用 `src/index.css` 里的 Radix 色阶变量，不加透明度（`/50` 这类写法）、不写死十六进制，架构检查会拦截；线条与边框 0.5px；字号只有三种：`text-sm`（13px）、`text-base`（15px）、`text-title`（28px），`npm run lint` 的架构检查会拦截其他字号；动画少用，需要时 ease-out 250ms 左右；不用「·」作分隔符；不加冗余的说明文字；圆角与阴影克制，嵌套的圆角同心。页面标题用 `shared/components/PageHeader`，节标题用 `SectionHeader`，可折叠的一节用 `CollapsibleSection`。只在悬停时出现的控件：所在的行加 `reveal-scope`，控件加 `reveal`。只有图标的按钮用 `shared/components/IconButton`（提示文字必填），其他需要提示的按钮用 `Hint`；原生 `title` 只用来显示被截断的文字与图表数据点的完整内容。立即生效的设置项用 `shared/ui/switch`，动作用按钮。对话框的按钮放在 `Dialog` 的 `footer`，初始焦点用 `data-autofocus` 声明，不用 `autoFocus`。输入框用 `shared/ui/input` 的 `Input`（工具栏里用 `variant="quiet"`）与 `Textarea`，快速添加任务用 `features/tasks/QuickAddTodo`。同一组菜单项要同时放进下拉菜单与右键菜单时，写成接收 `shared/ui/menu-parts` 的 `MenuParts` 的函数。
 8. 文档：改任何 `.md` 都在同一份文档的「改动记录」里写日期、回应的是哪条要求、改了哪一句。
 9. 仓库是公开的：提交里不写个人项目名、个人目录或本机路径。
+10. 桌面版读本机文件：不要用 find、grep、textutil 等子进程遍历或读取工作区。Claude 桌面应用启动的子进程不继承应用的隐私权限，读不到「文稿」等受保护目录（只能用 stat 取元数据）。列目录、读内容用 `desktop.fs`；外部程序只处理复制到临时目录的副本（`platform/workspace.ts` 的 `withTempCopy`）。详见 ARCHITECTURE.md 产品约束第 4 条。
 
 ## 5. 验证
 

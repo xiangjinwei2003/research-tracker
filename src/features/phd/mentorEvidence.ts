@@ -1,5 +1,10 @@
 import { format } from 'date-fns'
-import type { AppState, MentorReview } from '@/data/types'
+import {
+  REVIEW_PROBLEMS_MAX,
+  REVIEW_PROBLEM_CHARS,
+  type AppState,
+  type MentorReview,
+} from '@/data/types'
 import {
   listProjects,
   projectCommits,
@@ -92,6 +97,16 @@ export function evidenceCounts(e: Evidence): {
   }
 }
 
+/** 汇总时的问题，存进评估让用户看到：扫描的问题与提交读取失败，最多 20 条，每条最多 200 字。 */
+export function evidenceProblems(e: Evidence): string[] {
+  const commitFailures = Object.entries(e.commits).flatMap(([name, c]) =>
+    c.ok ? [] : [`${name} 的提交读取失败：${c.reason}`],
+  )
+  return [...e.scan.problems, ...commitFailures]
+    .slice(0, REVIEW_PROBLEMS_MAX)
+    .map((p) => p.slice(0, REVIEW_PROBLEM_CHARS))
+}
+
 export const CUT = '（以下截断）'
 
 /** 超过 max 字时截断，末尾写「（以下截断）」。 */
@@ -105,6 +120,7 @@ export const SECTION_LIMITS = {
   weekly: 4_000,
   lastResult: 6_000,
   lastThread: 4_000,
+  olderUserTurns: 3_000,
   tracker: 8_000,
   workspace: 20_000,
   sessions: 12_000,
@@ -146,6 +162,12 @@ function lastReviewSection(reviews: MentorReview[]): string {
   const thread = last.thread
     .map((t) => `[${t.role === 'user' ? '我' : '导师'} ${mdhm(new Date(t.at))}] ${t.text}`)
     .join('\n')
+  // 用户在更早的评估下说明的情况（第 5.1 节判断方法第 7 条），新的在前。
+  const olderTurns = older
+    .flatMap((r) => r.thread.filter((t) => t.role === 'user'))
+    .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+    .map((t) => `[${mdhm(new Date(t.at))}] ${t.text}`)
+    .join('\n')
   const olderLines = older
     .slice(0, OLDER_MAX)
     .map(
@@ -159,6 +181,9 @@ function lastReviewSection(reviews: MentorReview[]): string {
     clipChars(JSON.stringify(last.result), SECTION_LIMITS.lastResult),
     '之后的对话：',
     thread ? clipChars(thread, SECTION_LIMITS.lastThread) : '没有',
+    ...(olderTurns
+      ? ['更早的对话里用户说过的话：', clipChars(olderTurns, SECTION_LIMITS.olderUserTurns)]
+      : []),
     ...(olderLines.length ? ['更早的评估：', ...olderLines] : []),
   ].join('\n')
 }
@@ -201,7 +226,7 @@ const fileLine = (f: { path: string; mtimeMs: number; size: number }) =>
   `- ${f.path}  ${format(f.mtimeMs, 'M-d HH:mm')}  ${sizeText(f.size)}`
 
 function workspaceSection(e: Evidence): string {
-  const { changes, projects, errors } = e.scan
+  const { changes, projects, problems } = e.scan
   const byName = new Map(changes.projects.map((p) => [p.name, p]))
   const commitOf = (name: string) => e.commits[name]
   const touched = projects.filter((name) => {
@@ -238,7 +263,7 @@ function workspaceSection(e: Evidence): string {
       ? [['### 根目录的文件', ...changes.rootFiles.map(fileLine)].join('\n')]
       : []),
     `没有改动的项目：${idle.length ? idle.join('、') : '无'}`,
-    ...(errors.length ? [`扫描时的问题：${errors.join('；')}`] : []),
+    ...(problems.length ? [`扫描时的问题：${problems.join('；')}`] : []),
   ].join('\n')
   return `## 工作区改动\n${clipChars(body, SECTION_LIMITS.workspace)}`
 }

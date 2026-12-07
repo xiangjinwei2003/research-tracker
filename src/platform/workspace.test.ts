@@ -10,10 +10,13 @@ import {
   projectCommits,
   projectOfPath,
   readDocument,
+  matchLines,
   readPlanFolder,
   resolveWorkspacePath,
   scanChanges,
   searchText,
+  statBatches,
+  statFiles,
   workspaceRoots,
 } from './workspace'
 
@@ -41,9 +44,17 @@ const t = new TestDesktop()
   .file(`${ROOT}/README.md`, '工作区')
   .dir(`${ROOT}/.obsidian`)
   .file('/opt/homebrew/bin/pdftotext', '')
+  .dir(`${ROOT}/示例项目/私有`)
+t.unreadable.add(`${ROOT}/示例项目/私有`)
 setDesktop(t.desktop())
 
 const last = (): SpawnCall => t.spawns[t.spawns.length - 1]
+const TEMP = `${t.tmp}/research-tracker-read`
+/** 临时目录里剩下的文件与子目录。 */
+const leftovers = () => [...t.files.keys(), ...t.dirs].filter((k) => k.startsWith(`${TEMP}/`))
+const withStat = (other: (c: SpawnCall) => ReturnType<typeof t.onSpawn> = () => ({})) => {
+  t.onSpawn = (c) => (c.file === '/usr/bin/stat' ? t.statReply(c) : other(c))
+}
 
 test('工作区范围：根目录与第一层指向目录的链接；失效的链接不算', async () => {
   const roots = await workspaceRoots()
@@ -114,8 +125,9 @@ test('read_file：文本按 offset 分段，开头一行写总字数与下一段
   await assert.rejects(() => readDocument('示例项目', 0, roots), /是目录/)
 })
 
-test('read_file：docx 用 textutil，pdf 用 pdftotext 取前 30 页，pptx 用 unzip 逐页取文字', async () => {
+test('read_file：Office 与 pdf 复制到临时目录再读，读完删除；pptx 的多次 unzip 共用一份副本', async () => {
   const roots = await workspaceRoots()
+  t.spawns.length = 0
   t.onSpawn = (c) => {
     if (c.file === '/usr/bin/textutil') return { stdout: '稿件正文' }
     if (c.file === '/opt/homebrew/bin/pdftotext') return { stdout: '论文正文' }
@@ -127,34 +139,70 @@ test('read_file：docx 用 textutil，pdf 用 pdftotext 取前 30 页，pptx 用
       }
     return { code: 1 }
   }
+  const copyRe = (ext: string) => new RegExp(`^${TEMP}/[^/]+/file\\.${ext}$`)
   assert.match(await readDocument('示例项目/稿件.docx', 0, roots), /类型：docx.*\n稿件正文$/)
-  assert.deepEqual(last(), {
-    file: '/usr/bin/textutil',
-    args: ['-convert', 'txt', '-stdout', `${ROOT}/示例项目/稿件.docx`],
-  })
+  assert.equal(last().file, '/usr/bin/textutil')
+  assert.deepEqual(last().args.slice(0, 3), ['-convert', 'txt', '-stdout'])
+  assert.match(last().args[3], copyRe('docx'))
   assert.match(await readDocument('示例项目/报告.pdf', 0, roots), /只取前 30 页\n论文正文$/)
-  assert.deepEqual(last().args, ['-l', '30', '-enc', 'UTF-8', `${ROOT}/示例项目/报告.pdf`, '-'])
+  assert.deepEqual(last().args.slice(0, 4), ['-l', '30', '-enc', 'UTF-8'])
+  assert.match(last().args[4], copyRe('pdf'))
+  t.spawns.length = 0
   assert.match(
     await readDocument('链接项目/组会.pptx', 0, roots),
     /\n第 1 页\n题目\n\n第 2 页\n方法$/,
   )
+  const copies = new Set(t.spawns.map((c) => c.args[1]))
+  assert.equal(copies.size, 1)
+  assert.match([...copies][0], copyRe('pptx'))
+  assert.deepEqual(leftovers(), [])
+  // 读取失败时副本也删除。
+  t.onSpawn = () => ({ code: 1, stderr: '坏文件' })
+  await assert.rejects(() => readDocument('示例项目/稿件.docx', 0, roots), /textutil 读取失败/)
+  assert.deepEqual(leftovers(), [])
   t.onSpawn = () => ({})
 })
 
-test('search：grep 按字面、跳过目录，结果路径改为相对工作区；没有结果时写明', async () => {
+test('matchLines：按字面、不区分大小写，每个文件最多 5 行，行号从 1 开始', () => {
+  assert.deepEqual(matchLines('Alpha\r\nbeta ALPHA\n(a.*)\nalpha', 'alpha', 2), [
+    { line: 1, text: 'Alpha' },
+    { line: 2, text: 'beta ALPHA' },
+  ])
+  assert.deepEqual(matchLines('x\n(a.*)\ny', '(A.*)'), [{ line: 2, text: '(a.*)' }])
+  assert.equal(matchLines(Array(9).fill('稿件').join('\n'), '稿件').length, 5)
+  assert.deepEqual(matchLines('没有', '稿件'), [])
+})
+
+test('search：在项目里用 desktop.fs 读文本类文件，跳过大文件、二进制与不搜的类型；不能搜根目录', async () => {
   const roots = await workspaceRoots()
-  t.onSpawn = () => ({ stdout: `${ROOT}/示例项目/docs/a.md:2:正文\n` })
+  withStat()
+  t.file(`${ROOT}/示例项目/大.md`, `${'a'.repeat(1_100_000)}\n正文`)
+  t.file(`${ROOT}/示例项目/二进制.txt`, '正文\u0000')
+  t.file(`${ROOT}/示例项目/node_modules/x.md`, '正文')
+  t.file(`${ROOT}/示例项目/笔记.docx`, '正文')
+  const out = await searchText('正文', '示例项目', roots)
   assert.equal(
-    await searchText('-正文', '示例项目', roots),
-    '在 示例项目 里搜索「-正文」：\n示例项目/docs/a.md:2:正文',
+    out,
+    [
+      '在 示例项目 里搜索「正文」：',
+      '示例项目/docs/a.md:2:正文',
+      '（跳过了 1 个大于 1 MB 的文件）',
+      `（遍历时有 1 个问题，第一个：读不到 示例项目/私有：EACCES: ${ROOT}/示例项目/私有）`,
+    ].join('\n'),
   )
-  const args = last().args
-  assert.equal(last().file, '/usr/bin/grep')
-  assert.ok(args.includes('--exclude-dir=node_modules') && args.includes('--exclude=~$*'))
-  assert.deepEqual(args.slice(-4), ['-e', '-正文', '--', `${ROOT}/示例项目`])
-  t.onSpawn = () => ({ code: 1 })
-  assert.equal(await searchText('无', '', roots), '在 . 里没有找到「无」')
-  await assert.rejects(() => searchText('  ', '', roots), /不能为空/)
+  assert.ok(t.spawns.every((c) => c.file !== '/usr/bin/grep'))
+  assert.match(await searchText('EXPORT', '示例项目', roots), /\n示例项目\/main\.ts:1:export \{\}/)
+  assert.match(
+    await searchText('无', '示例项目/docs', roots),
+    /^在 示例项目\/docs 里没有找到「无」$/,
+  )
+  assert.match(await searchText('组会', '链接项目', roots), /^在 链接项目 里没有找到「组会」/)
+  for (const bad of ['', '.', '~/Documents/Projects'])
+    await assert.rejects(() => searchText('无', bad, roots), /搜索要限定在一个项目或目录里/, bad)
+  await assert.rejects(() => searchText('无', '示例项目/main.ts', roots), /不是目录/)
+  await assert.rejects(() => searchText('  ', '示例项目', roots), /不能为空/)
+  for (const k of ['大.md', '二进制.txt', 'node_modules/x.md', '笔记.docx'])
+    t.files.delete(`${ROOT}/示例项目/${k}`)
   t.onSpawn = () => ({})
 })
 
@@ -187,38 +235,60 @@ test('git：log 带评估范围；show 校验哈希与路径；不是仓库时�
   await assert.rejects(() => gitShow('示例项目', 'abc1234', '/etc/passwd', roots), /相对路径/)
   t.onSpawn = () => ({ stderr: 'fatal: not a git repository', code: 128 })
   await assert.rejects(() => gitLog('计划', { fromMs: 0, toMs: 1 }, roots), /不是 git 仓库/)
+  t.onSpawn = () => ({
+    stderr: `fatal: cannot open '${ROOT}/计划/.git': Operation not permitted`,
+    code: 128,
+  })
+  await assert.rejects(
+    () => gitLog('计划', { fromMs: 0, toMs: 1 }, roots),
+    /git 没有读取这个目录的权限/,
+  )
   t.onSpawn = () => ({})
 })
 
-test('改动扫描：根目录与链接各运行一次 find，按项目分组；提交只读是仓库的项目', async () => {
-  const roots = await workspaceRoots()
-  t.spawns.length = 0
-  t.onSpawn = (c) => {
-    if (c.file === '/usr/bin/find' && c.args[1] === ROOT)
-      return {
-        stdout: [
-          `1764800000\t10\t${ROOT}/示例项目/docs/a.md`,
-          `1764800100\t10\t${ROOT}/示例项目/main.ts`,
-          `1764800200\t10\t${ROOT}/README.md`,
-          '',
-        ].join('\n'),
-        stderr: `find: ${ROOT}/受保护: Permission denied\n`,
-        code: 1,
-      }
-    if (c.file === '/usr/bin/find')
-      return { stdout: `1764800300\t2048\t${ROOT}/链接项目/组会.pptx\n` }
-    return { stdout: '12-01 abc1234 写方法\n12-02 def5678 改图\n' }
-  }
-  const scan = await scanChanges(Date.now() - 7 * 24 * 3600_000, roots)
-  const finds = t.spawns.filter((s) => s.file === '/usr/bin/find')
+test('statBatches：每批按 UTF-8 字节累计（每个参数加 1）不超过上限', () => {
+  assert.deepEqual(statBatches(['/a/1', '/a/2', '/a/3'], 10), [['/a/1', '/a/2'], ['/a/3']])
+  assert.deepEqual(statBatches(['/稿件', '/b'], 8), [['/稿件'], ['/b']])
+  assert.deepEqual(statBatches(['/很长的路径名'], 4), [['/很长的路径名']])
+  assert.deepEqual(statBatches([]), [])
+  const many = Array.from({ length: 5000 }, (_, i) => `${ROOT}/示例项目/目录/文件${i}.md`)
+  const batches = statBatches(many)
+  assert.deepEqual(batches.flat(), many)
+  for (const b of batches)
+    assert.ok(b.reduce((n, p) => n + new TextEncoder().encode(p).length + 1, 0) <= 200_000)
+})
+
+test('statFiles：文件已被删除时不算问题，其他错误记为问题', async () => {
+  withStat()
+  const got = await statFiles([`${ROOT}/示例项目/main.ts`, `${ROOT}/示例项目/已删除.md`])
   assert.deepEqual(
-    finds.map((f) => f.args.slice(0, 2)),
-    [
-      ['-H', ROOT],
-      ['-H', `${ROOT}/链接项目`],
-    ],
+    got.stats.map((f) => [f.path, f.size]),
+    [[`${ROOT}/示例项目/main.ts`, 9]],
   )
-  assert.ok(finds[0].args.includes('-10080') || finds[0].args.includes('-10081'))
+  assert.deepEqual(got.problems, [])
+  assert.deepEqual(last().args.slice(0, 3), ['-f', '%m%t%z%t%N', '--'])
+  t.onSpawn = () => ({ stderr: 'stat: /x: Operation not permitted\n', code: 1 })
+  assert.deepEqual((await statFiles(['/x'])).problems, [
+    '取元数据失败：stat: /x: Operation not permitted',
+  ])
+  t.onSpawn = () => ({})
+})
+
+test('改动扫描：用 desktop.fs 遍历根目录与链接，不跟随下层链接，按修改时间过滤后分组；提交只读是仓库的项目', async () => {
+  const roots = await workspaceRoots()
+  const M = 1_764_800_100_000
+  t.file(`${ROOT}/示例项目/新.py`, 'x', M)
+    .file(`${ROOT}/根.md`, '根', M)
+    .file(`${CLOUD}/周报.md`, '周报', M)
+    .file(`${ROOT}/示例项目/node_modules/x.js`, '', M)
+    .file(`${ROOT}/示例项目/~$稿件.docx`, '', M)
+    .file('/Users/me/.ssh/new', 'x', M)
+  t.spawns.length = 0
+  withStat((c) =>
+    c.file === '/usr/bin/git' ? { stdout: '12-01 abc1234 写方法\n12-02 def5678 改图\n' } : {},
+  )
+  const scan = await scanChanges(1_764_750_000_000, roots)
+  assert.ok(t.spawns.every((c) => c.file !== '/usr/bin/find'))
   assert.deepEqual(
     scan.changes.projects.map((p) => [p.name, p.changed]),
     [
@@ -227,16 +297,29 @@ test('改动扫描：根目录与链接各运行一次 find，按项目分组；
     ],
   )
   assert.deepEqual(
+    scan.changes.projects[0].docs.map((d) => d.path),
+    ['docs/a.md'],
+  )
+  assert.deepEqual(
     scan.changes.rootFiles.map((f) => f.path),
-    ['README.md'],
+    ['根.md'],
   )
   assert.deepEqual(scan.changes.unchanged, ['计划', 'achieved/旧项目'])
-  assert.deepEqual(scan.errors, [`find: ${ROOT}/受保护: Permission denied`])
+  assert.deepEqual(scan.problems, [`读不到 示例项目/私有：EACCES: ${ROOT}/示例项目/私有`])
 
   const commits = await projectCommits(0, await listProjects(roots), roots)
   assert.deepEqual(commits, {
     示例项目: { ok: true, total: 2, lines: ['12-01 abc1234 写方法', '12-02 def5678 改图'] },
   })
+  for (const k of [
+    `${ROOT}/示例项目/新.py`,
+    `${ROOT}/根.md`,
+    `${CLOUD}/周报.md`,
+    `${ROOT}/示例项目/node_modules/x.js`,
+    `${ROOT}/示例项目/~$稿件.docx`,
+    '/Users/me/.ssh/new',
+  ])
+    t.files.delete(k)
   t.onSpawn = () => ({})
 })
 

@@ -23,7 +23,7 @@ const review = (id: string, verdict: string, extra: Partial<MentorReview> = {}):
   from: new Date(2026, 10, 20, 16).toISOString(),
   model: null,
   tier: 'complex',
-  sources: { planDir: null, reads: [] },
+  sources: { planDir: null, reads: [], problems: [] },
   result: {
     status: '偏离',
     verdict,
@@ -70,7 +70,7 @@ const evidence = (over: Partial<Evidence> = {}): Evidence => ({
       rootFiles: [],
       unchanged: ['工具项目', '空项目'],
     },
-    errors: [],
+    problems: [],
   },
   commits: {
     示例项目: { ok: true, total: 2, lines: ['12-01 abc1234 写方法', '12-02 def5678 改图'] },
@@ -135,6 +135,38 @@ test('上次评估：结果 JSON、之后的对话；更早的评估每条一行
   assert.ok(text.includes('[我 11月28日 09:00] 我在考试'))
   assert.equal((text.match(/^11月27日 偏离 更早/gm) ?? []).length, 8)
   assert.match(evidenceSections(evidence())[1], /没有上次评估/)
+})
+
+test('上次评估：更早的对话里用户说过的话，新的在前，不含最新一条评估与导师的发言，限 3,000 字', () => {
+  const turn = (role: 'user' | 'mentor', text: string, d: number, h: number) => ({
+    role,
+    text,
+    at: new Date(2026, 10, d, h).toISOString(),
+  })
+  const reviews = [
+    review('r0', '最新', { thread: [turn('user', '最新的回复', 28, 9)] }),
+    review('r1', '上一次', {
+      thread: [turn('user', '我下周要考试', 21, 9), turn('mentor', '导师的回答', 21, 10)],
+    }),
+    review('r2', '更早', { thread: [turn('user', '这个项目已经停了', 14, 20)] }),
+  ]
+  const text = evidenceSections(evidence({ reviews }))[1]
+  const at = text.indexOf('更早的对话里用户说过的话：')
+  assert.ok(at > text.indexOf('之后的对话：') && at < text.indexOf('更早的评估：'))
+  assert.ok(
+    text.includes(
+      '更早的对话里用户说过的话：\n[11月21日 09:00] 我下周要考试\n[11月14日 20:00] 这个项目已经停了\n更早的评估：',
+    ),
+  )
+  assert.ok(!text.slice(at).includes('最新的回复') && !text.includes('导师的回答'))
+  const long = [
+    reviews[0],
+    review('r1', '上一次', { thread: [turn('user', '字'.repeat(4000), 21, 9)] }),
+  ]
+  const clipped = evidenceSections(evidence({ reviews: long }))[1]
+  assert.ok(clipped.includes(`${'字'.repeat(3000 - '[11月21日 09:00] '.length)}\n${CUT}`))
+  const none = evidenceSections(evidence({ reviews: [reviews[0], review('r1', '上一次')] }))[1]
+  assert.ok(!none.includes('更早的对话里用户说过的话'))
 })
 
 test('工作区改动：项目的改动与提交，只有提交的项目也列出，没有改动的项目一行；计数', () => {

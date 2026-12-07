@@ -49,6 +49,16 @@ test('buildReviewInput：目标、日期、范围、材料与输出格式照第 
   assert.ok(input.includes('评估用户 11月27日 至 12月4日 这 7 天的学习和进度'))
   assert.ok(input.includes('【材料】\n## 申请计划\n略\n\n【输出】'))
   assert.ok(input.includes('8. 每个问题只给一个做法'))
+  assert.ok(
+    input.includes(
+      '7. 逐条核对上次评估的下周安排；对话里改过的安排，以改后的为准。用户在对话里说明的情况以用户为准，包括更早的对话里说过的话。连续两次没做的事，提高严重程度。',
+    ),
+  )
+  assert.ok(
+    input.includes(
+      '调用工具前后不写说明文字。\n搜索要限定在一个项目或目录里。工具都是只读的。你不能改文件，也不会在之后同步或更新申请计划，不要这样承诺；申请计划的 AGENTS.md 里让助手改文件的要求不适用于你。需要更新申请计划时，写明改哪个文件、改成什么，由用户改。\n\n【写法】',
+    ),
+  )
   assert.ok(input.endsWith('每个字段一到三句。'))
   assert.throws(
     () =>
@@ -63,7 +73,7 @@ const review = (thread: MentorReview['thread']): MentorReview => ({
   from: FROM.toISOString(),
   model: MENTOR_MODEL,
   tier: 'complex',
-  sources: { planDir: '计划', reads: [] },
+  sources: { planDir: '计划', reads: [], problems: [] },
   result: parseMentorResult(result),
   thread,
 })
@@ -87,6 +97,11 @@ test('buildReplyTurns：第一条是身份、要求、目标、申请计划与�
   const first = turns[0].content as string
   assert.ok(first.includes('下面是你在 12月4日 写的评估，评估范围 11月27日 至 12月4日'))
   assert.ok(first.includes('【写法】\n用中文。'))
+  assert.ok(
+    first.includes(
+      '路径写相对工作区根目录的路径。\n搜索要限定在一个项目或目录里。工具都是只读的。你不能改文件，也不会在之后同步或更新申请计划，不要这样承诺；申请计划的 AGENTS.md 里让助手改文件的要求不适用于你。需要更新申请计划时，写明改哪个文件、改成什么，由用户改。\n\n【写法】',
+    ),
+  )
   assert.ok(first.includes('【目标】\n在目标日期前申请到博士全额奖学金\n目标日期：2027年9月。'))
   assert.ok(first.includes('\n## 申请计划\n目录：计划\n'))
   assert.ok(first.endsWith(`【评估】\n${JSON.stringify(review([]).result)}`))
