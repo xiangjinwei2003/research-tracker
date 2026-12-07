@@ -30,7 +30,7 @@ import {
 import { uid } from '@/shared/lib/id'
 import { today } from '@/shared/lib/date'
 
-export const SCHEMA_VERSION = 12
+export const SCHEMA_VERSION = 13
 
 const COLOR_FN = /^(oklch|oklab|lab|lch|rgb|rgba|hsl|hsla|hwb|color)\(/i
 const COLOR_BAD = /url\s*\(|image\s*\(|image-set\s*\(|-moz-binding/i
@@ -212,6 +212,7 @@ export function normalizeSession(raw: unknown): FocusSession | null {
     completed: !!s.completed,
   }
   if (s.manual === true) session.manual = true
+  if (session.manual && s.untimed === true) session.untimed = true
   if (typeof s.label === 'string' && s.label.trim()) session.label = s.label.trim()
   if (typeof s.note === 'string' && s.note.trim()) session.note = s.note.trim()
   if (typeof s.projectId === 'string') session.projectId = s.projectId
@@ -243,6 +244,21 @@ export function normalizeActiveTimer(raw: unknown): ActiveTimer | null {
 export function normalizeSessions(raw: unknown): FocusSession[] {
   if (!Array.isArray(raw)) return []
   return raw.map(normalizeSession).filter((s): s is FocusSession => s !== null)
+}
+
+/**
+ * 版本小于 13 的补记里，过去日子的记录一律从当天 0 点开始写入，没有真实时刻；之后的补记由用户填写结束时间。
+ * 迁移时把从本地 0 点整开始的补记标为 untimed。恰好从 0 点开始的真实补记无法与之区分，也会被标上。
+ */
+function sessionsOf(raw: unknown, version: number): FocusSession[] {
+  const sessions = normalizeSessions(raw)
+  if (version >= 13) return sessions
+  return sessions.map((s) => {
+    if (!s.manual) return s
+    const d = new Date(s.startedAt)
+    const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+    return s.startedAt === midnight ? { ...s, untimed: true } : s
+  })
 }
 
 const NOTE_DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -487,7 +503,7 @@ export function normalizeState(raw: unknown): AppState {
   const version = typeof s.version === 'number' ? s.version : SCHEMA_VERSION
   return {
     projects: withDefaultColors(s.projects.map(normalizeProject)),
-    sessions: normalizeSessions(s.sessions),
+    sessions: sessionsOf(s.sessions, version),
     notes: normalizeNotes(s.notes),
     reviews: reviewsOf(s, version),
     version,
@@ -517,7 +533,7 @@ export function importJSON(text: string): AppState {
     projects: (version < 11 ? toRadixPresetColors : (p: Project[]) => p)(
       withDefaultColors(inner.projects.map(normalizeProject)),
     ),
-    sessions: normalizeSessions(inner.sessions),
+    sessions: sessionsOf(inner.sessions, version),
     notes: normalizeNotes(inner.notes),
     reviews: reviewsOf(inner as Record<string, unknown>, version),
     version,

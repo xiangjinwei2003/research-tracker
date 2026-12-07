@@ -58,7 +58,9 @@ export function DayDetail({ date, iso, todayIso, rows, onRemove, onAdd, classNam
               className="reveal-scope flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-xl px-2 py-1.5 text-sm hover:bg-hover"
             >
               <span className="w-24 shrink-0 mono text-sm text-muted-foreground">
-                {`${fmtHM(r.session.startedAt)} 至 ${fmtHM(r.session.endedAt)}`}
+                {r.session.untimed
+                  ? '未记录时刻'
+                  : `${fmtHM(r.session.startedAt)} 至 ${fmtHM(r.session.endedAt)}`}
               </span>
               <span className="w-24 shrink-0 whitespace-nowrap mono text-sm text-muted-foreground">
                 {fmtMinutes(r.minutes)}

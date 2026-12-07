@@ -139,13 +139,13 @@ export function projectShare(resolved: ResolvedSession[]): ProjectShare[] {
 }
 
 /**
- * 一天 24 小时里每个小时的专注分钟数。补记没有真实的开始时刻，不计入。
+ * 一天 24 小时里每个小时的专注分钟数，计时器记录与补记都按起止时刻计入；没有真实时刻的旧补记（untimed）不计入。
  * 跨越整点的记录按实际重叠拆到各个小时。
  */
 export function hourProfile(resolved: ResolvedSession[]): number[] {
   const hours = new Array<number>(24).fill(0)
   for (const r of resolved) {
-    if (r.session.manual) continue
+    if (r.session.untimed) continue
     let t = r.session.startedAt
     const end = r.session.endedAt
     while (t < end) {

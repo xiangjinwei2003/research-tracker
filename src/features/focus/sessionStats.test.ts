@@ -178,15 +178,20 @@ test('projectShare 按任务汇总，只有未关联任务时不列任务', () =
   assert.deepEqual(share[1].tasks, [])
 })
 
-test('hourProfile 跨整点拆分，补记不计入', () => {
+test('hourProfile 跨整点拆分，补记按起止时刻计入，没有时刻的旧补记不计入', () => {
   const start = new Date(2026, 10, 2, 9, 40).getTime()
   const a: FocusSession = { ...sess('a', start), endedAt: start + 40 * 60_000 }
-  const m: FocusSession = { ...sess('m', start), manual: true }
-  const hours = hourProfile([a, m].map((s) => resolveSession(s, new Map())))
+  const evening = new Date(2026, 10, 2, 21, 0).getTime()
+  const m: FocusSession = { ...sess('m', evening), endedAt: evening + 30 * 60_000, manual: true }
+  const midnight = new Date(2026, 10, 2).getTime()
+  const old: FocusSession = { ...sess('o', midnight), manual: true, untimed: true }
+  const hours = hourProfile([a, m, old].map((s) => resolveSession(s, new Map())))
   assert.equal(hours[9], 20)
   assert.equal(hours[10], 20)
+  assert.equal(hours[21], 30)
+  assert.equal(hours[0], 0)
   assert.equal(
     hours.reduce((x, y) => x + y, 0),
-    40,
+    70,
   )
 })

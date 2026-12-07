@@ -196,6 +196,38 @@ test('版本 10 的数据读入时，oklch 预设色换成 Radix 第 9 阶', asy
   assert.equal(b.color, '#123456')
 })
 
+test('Schema 13 迁移经过 store 恢复：从 0 点开始的旧补记标为 untimed', async () => {
+  unlockPersistWrites()
+  mem.clear()
+  const midnight = new Date(2026, 10, 5).getTime()
+  const evening = new Date(2026, 10, 5, 19, 0).getTime()
+  const rec = (id: string, startedAt: number) => ({
+    id,
+    plannedMin: 60,
+    startedAt,
+    endedAt: startedAt + 60 * 60_000,
+    completed: true,
+    manual: true,
+  })
+  mem.set(
+    PERSIST_NAME,
+    JSON.stringify({
+      state: {
+        projects: [],
+        sessions: [rec('timed', evening), rec('old', midnight)],
+        activeTimer: null,
+        version: 12,
+      },
+      version: 12,
+    }),
+  )
+  const { useStore } = (await import(`./index.ts?v12=${Date.now()}`)) as typeof import('./index')
+  await useStore.persist.rehydrate()
+  const byId = new Map(useStore.getState().sessions.map((s) => [s.id, s]))
+  assert.equal(byId.get('old')?.untimed, true)
+  assert.equal('untimed' in byId.get('timed')!, false)
+})
+
 test('corrupt JSON does not overwrite the original blob', async () => {
   unlockPersistWrites()
   mem.clear()

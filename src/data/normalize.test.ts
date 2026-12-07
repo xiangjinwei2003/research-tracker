@@ -184,7 +184,7 @@ test('exportJSON round trip keeps known fields and drops unknown ones', () => {
   }
   assert.equal(back.projects[0].extra, undefined)
   assert.equal(back.sessions.length, 0)
-  assert.equal(SCHEMA_VERSION, 12)
+  assert.equal(SCHEMA_VERSION, 13)
 })
 
 test('normalizeState heals a blob with null projects as empty', () => {
@@ -196,6 +196,41 @@ test('normalizeProject keeps known tags in canonical order and drops the rest', 
   const p = normalizeProject({ title: 'x', tags: ['casual', 'bogus', 'waiting', 'casual', 3] })
   assert.deepEqual(p.tags, ['waiting', 'casual'])
   assert.equal('tags' in normalizeProject({ title: 'y', tags: ['bogus'] }), false)
+})
+
+test('Schema 13：版本小于 13 的补记从本地 0 点开始时标为 untimed，其他记录不变', () => {
+  const midnight = new Date(2026, 10, 5).getTime()
+  const evening = new Date(2026, 10, 5, 19, 0).getTime()
+  const rec = (id: string, startedAt: number, manual: boolean) => ({
+    id,
+    plannedMin: 30,
+    startedAt,
+    endedAt: startedAt + 30 * 60_000,
+    completed: true,
+    ...(manual ? { manual: true } : {}),
+  })
+  const sessions = [
+    rec('old', midnight, true),
+    rec('timed', evening, true),
+    rec('timer', midnight, false),
+  ]
+  const untimed = (st: { sessions: { id: string; untimed?: true }[] }) =>
+    st.sessions.filter((s) => s.untimed).map((s) => s.id)
+  assert.deepEqual(untimed(normalizeState({ projects: [], sessions, version: 12 })), ['old'])
+  assert.deepEqual(untimed(importJSON(JSON.stringify({ projects: [], sessions, version: 12 }))), [
+    'old',
+  ])
+  // 版本 13 起不再推断，只读字段本身
+  assert.deepEqual(untimed(normalizeState({ projects: [], sessions, version: 13 })), [])
+  const kept = normalizeState({
+    projects: [],
+    sessions: [
+      { ...sessions[0], untimed: true },
+      { ...sessions[2], untimed: true },
+    ],
+    version: 13,
+  })
+  assert.deepEqual(untimed(kept), ['old'])
 })
 
 test('normalizeSession keeps manual only when it is exactly true', () => {

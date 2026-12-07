@@ -7,7 +7,7 @@ import { Widget } from './Widget'
 /** 时段分布下方保留标注的整点。 */
 const HOUR_TICKS = [0, 6, 12, 18]
 
-/** 时段分布：一天 24 小时里每个小时的专注分钟数，补记不计入。 */
+/** 时段分布：一天 24 小时里每个小时的专注分钟数，见 hourProfile。 */
 export function HourCard({ stats, className }: { stats: PeriodStats; className?: string }) {
   const max = Math.max(...stats.hours)
   return (
@@ -37,7 +37,7 @@ export function HourCard({ stats, className }: { stats: PeriodStats; className?:
         </div>
       ) : (
         <p className="mt-3 text-sm text-muted-foreground">
-          {stats.count > 0 ? '该时段只有补记，没有开始时刻' : '该时段没有专注记录'}
+          {stats.count > 0 ? '该时段的记录没有起止时刻' : '该时段没有专注记录'}
         </p>
       )}
     </Widget>

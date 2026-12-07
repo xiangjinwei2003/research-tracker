@@ -165,8 +165,10 @@ export interface FocusSession {
   endedAt: number
   /** 倒计时跑到 0 时为 true（否则为提前结束）。补记的记录为 true。 */
   completed: boolean
-  /** 事后手动补记，没有经过倒计时，开始与结束时刻只用于归到某一天。Absent = 计时器记录。 */
+  /** 事后手动补记，没有经过倒计时。开始与结束时刻由用户填写的结束时间和时长得出，与计时器记录一样计入时段分布。Absent = 计时器记录。 */
   manual?: true
+  /** 只有日期，没有真实的起止时刻：Schema 13 之前从当天 0 点开始写入的补记。只用于归到某一天，不计入时段分布。 */
+  untimed?: true
   /** 不属于任何项目的自定义事项（如「英语」），只出现在专注记录里。有 projectId 时不使用。 */
   label?: string
   /** 备注。 */
