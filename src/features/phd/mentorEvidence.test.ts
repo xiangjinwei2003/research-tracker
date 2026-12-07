@@ -6,6 +6,7 @@ import {
   SECTION_LIMITS,
   clipChars,
   evidenceCounts,
+  evidenceProblems,
   evidenceSections,
   formatEvidence,
   planSection,
@@ -55,6 +56,7 @@ const evidence = (over: Partial<Evidence> = {}): Evidence => ({
   tracker: { digest: weekDigest([], [], [], range), due: [], notes: { count: 0, sent: [] } },
   scan: {
     projects: ['示例项目', '工具项目', '空项目'],
+    repos: ['工具项目', '示例项目', '空项目'],
     changes: {
       projects: [
         {
@@ -171,7 +173,7 @@ test('上次评估：更早的对话里用户说过的话，新的在前，不�
 
 test('工作区改动：项目的改动与提交，只有提交的项目也列出，没有改动的项目一行；计数', () => {
   const text = evidenceSections(evidence())[3]
-  assert.ok(text.includes('项目 3 个，有改动的 2 个，改动文件 3 个，提交 37 次。'))
+  assert.ok(text.includes('项目 3 个，有改动的 2 个，改动文件 3 个；git 仓库 3 个，提交 37 次。'))
   assert.ok(
     text.includes(
       '### 示例项目：改动文件 3 个，提交 2 次\n文档：\n- docs/稿件.docx  12-2 09:05  20 KB\n其他文件：py 2\n提交：\n- 12-01 abc1234 写方法',
@@ -181,6 +183,55 @@ test('工作区改动：项目的改动与提交，只有提交的项目也列�
   assert.ok(text.includes('（另有 5 条提交）'))
   assert.ok(text.endsWith('没有改动的项目：空项目'))
   assert.deepEqual(evidenceCounts(evidence()), { changedFiles: 3, commits: 37, sessions: 1 })
+})
+
+test('工作区改动：嵌套仓库归到所在项目，写仓库路径；不属于项目的仓库单列；读取失败带路径', () => {
+  const e = evidence({
+    scan: {
+      ...evidence().scan,
+      repos: ['.', '其他目录/工具', '示例项目', '示例项目/app', '示例项目/web', '空项目/子仓库'],
+    },
+    commits: {
+      '.': { ok: true, total: 1, lines: ['12-03 aaa1111 根目录的提交'] },
+      '其他目录/工具': { ok: true, total: 0, lines: [] },
+      示例项目: { ok: true, total: 2, lines: ['12-01 abc1234 写方法', '12-02 def5678 改图'] },
+      '示例项目/app': { ok: true, total: 3, lines: ['12-03 bbb2222 加页面'] },
+      '示例项目/web': { ok: false, reason: 'git 出错：坏了' },
+      '空项目/子仓库': { ok: true, total: 4, lines: ['12-04 ccc3333 子仓库的提交'] },
+    },
+  })
+  const text = evidenceSections(e)[3]
+  assert.ok(text.includes('git 仓库 6 个，提交 10 次。'))
+  assert.ok(
+    text.includes(
+      [
+        '其他文件：py 2',
+        '提交：',
+        '- 12-01 abc1234 写方法',
+        '- 12-02 def5678 改图',
+        '提交（示例项目/app）：',
+        '- 12-03 bbb2222 加页面',
+        '（另有 2 条提交）',
+        '提交（示例项目/web）：读取失败，git 出错：坏了',
+      ].join('\n'),
+    ),
+  )
+  assert.ok(text.includes('### 示例项目：改动文件 3 个，提交 5 次'))
+  assert.ok(
+    text.includes('### 空项目：改动文件 0 个，提交 4 次\n提交（空项目/子仓库）：\n- 12-04 ccc3333'),
+  )
+  assert.ok(
+    text.includes('### 不属于任何项目的仓库：提交 1 次\n提交（.）：\n- 12-03 aaa1111 根目录的提交'),
+  )
+  assert.ok(!text.includes('其他目录/工具'))
+  assert.ok(text.endsWith('没有改动的项目：工具项目'))
+  assert.equal(evidenceCounts(e).commits, 10)
+  assert.deepEqual(evidenceProblems(e), ['示例项目/web 的提交读取失败：git 出错：坏了'])
+  const root = evidence({
+    scan: { ...evidence().scan, repos: ['.'] },
+    commits: { '.': { ok: false, reason: '没有权限' } },
+  })
+  assert.deepEqual(evidenceProblems(root), ['工作区根目录的提交读取失败：没有权限'])
 })
 
 test('会话：按项目分组，日期、标题、输入次数、id，第一条输入前 160 字并去掉换行', () => {

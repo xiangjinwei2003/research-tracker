@@ -594,6 +594,8 @@ const WALK_CONCURRENCY = 16
 export interface WalkResult {
   /** 文件的绝对路径（在 start 下，路径前缀与 start 相同），顺序不固定。 */
   files: string[]
+  /** git 仓库的根目录（含名为 .git 的目录、文件或链接的目录），绝对路径，顺序不固定。 */
+  repos: string[]
   /** 读不到的目录：「读不到 相对路径：原因」。 */
   problems: string[]
 }
@@ -601,6 +603,7 @@ export interface WalkResult {
 /**
  * 从 start 开始用 desktop.fs.readdir 逐层列出文件，同时进行的 readdir 不超过 16 个。
  * 按名字跳过 SKIP_DIRS、.DS_Store 与 `~$*`；不跟随 start 以下的符号链接（start 本身可以是链接）。
+ * 目录里有名为 .git 的项时把这个目录记为仓库根，.git 本身不进入。worktree 与子模块的 .git 是文件，也算。
  * 某个目录读不到时记一条问题并继续。relOf 把绝对路径写成问题里显示的相对路径。
  */
 export async function walkFiles(
@@ -610,6 +613,7 @@ export async function walkFiles(
 ): Promise<WalkResult> {
   const fs = requireDesktop().fs
   const files: string[] = []
+  const repos: string[] = []
   const problems: string[] = []
   const queue = [start]
   let head = 0
@@ -627,6 +631,10 @@ export async function walkFiles(
           .then(
             (entries) => {
               for (const e of entries) {
+                if (e.name === '.git') {
+                  repos.push(dir)
+                  continue
+                }
                 if (e.isSymbolicLink || isSkippedName(e.name, e.isDirectory)) continue
                 if (e.isDirectory) queue.push(`${dir}/${e.name}`)
                 else if (e.isFile) files.push(`${dir}/${e.name}`)
@@ -646,7 +654,7 @@ export async function walkFiles(
     }
     pump()
   })
-  return { files, problems }
+  return { files, repos, problems }
 }
 
 /** stat 一批参数的 UTF-8 字节上限（macOS 的 ARG_MAX 是 1 MB，含环境变量）。 */
@@ -705,13 +713,15 @@ export interface ChangeScan {
   changes: WorkspaceChanges
   /** 全部项目名。 */
   projects: string[]
+  /** 工作区里的 git 仓库：相对工作区根目录的路径，根目录本身为「.」；排序。 */
+  repos: string[]
   /** 扫描时读不到的目录、取元数据失败等问题，写进索引与评估的依据。 */
   problems: string[]
 }
 
 /**
  * sinceMs 以来工作区里改动的文件，按项目分组。起点是根目录与第一层的各个链接（遍历不跟随起点以下的链接）。
- * 用 walkFiles 列出文件，statFiles 取修改时间（见文件开头的权限说明）。
+ * 用 walkFiles 列出文件与仓库，statFiles 取修改时间（见文件开头的权限说明）。
  */
 export async function scanChanges(
   sinceMs: number,
@@ -730,11 +740,42 @@ export async function scanChanges(
     // stat 的修改时间精确到秒。
     .filter((f) => f.mtimeMs >= Math.floor(sinceMs / 1000) * 1000)
     .map((f) => ({ ...f, path: f.path.slice(roots.root.length + 1) }))
+  const candidates = walks.flatMap((w) => w.repos)
+  const repoProblems: string[] = []
+  const valid = await Promise.all(
+    candidates.map((dir) =>
+      isRepoRoot(dir).catch((err: unknown) => {
+        const reason = err instanceof Error ? err.message : String(err)
+        repoProblems.push(`读不到 ${relOf(dir)}/.git：${reason}`.slice(0, 200))
+        return false
+      }),
+    ),
+  )
+  const repos = candidates
+    .filter((_, i) => valid[i])
+    .map((abs) => (abs === roots.root ? '.' : abs.slice(roots.root.length + 1)))
+    .sort((a, b) => a.localeCompare(b, 'zh-CN'))
   return {
     changes: groupChanges(files, projects),
     projects,
-    problems: [...walks.flatMap((w) => w.problems), ...meta.problems],
+    repos,
+    problems: [...walks.flatMap((w) => w.problems), ...meta.problems, ...repoProblems],
   }
+}
+
+/**
+ * walkFiles 记下的目录能不能按仓库读提交。`.git` 是目录时能。`.git` 是文件时（worktree 与子模块），
+ * 要求其中「gitdir: 路径」指向的目录存在：子模块的 `.git` 文件可能指向已经不在的目录，
+ * git 在那里报「不是 git 仓库」，这样的目录不算仓库。`.git` 是指向不存在位置的链接时同样不算。
+ */
+export async function isRepoRoot(dir: string): Promise<boolean> {
+  const fs = requireDesktop().fs
+  const git = `${dir}/.git`
+  if (!(await fs.exists(git))) return false
+  if ((await fs.stat(git)).isDirectory) return true
+  const gitdir = /^gitdir:[ \t]*(.+?)[ \t]*$/m.exec(await fs.readFile(git, 'utf8'))?.[1]
+  if (!gitdir) return false
+  return fs.exists(gitdir.startsWith('/') ? gitdir : `${dir}/${gitdir}`)
 }
 
 export type CommitSummary =
@@ -742,19 +783,20 @@ export type CommitSummary =
 
 export const COMMITS_MAX = 30
 
-/** 各项目（是 git 仓库的）sinceMs 以来的提交：总数与最多 30 条「日期 短哈希 标题」。 */
-export async function projectCommits(
+/**
+ * 各仓库 sinceMs 以来的提交：总数与最多 30 条「日期 短哈希 标题」。
+ * repos 是 scanChanges 找到的仓库（相对工作区根目录的路径，根目录为「.」），结果以它为键。
+ */
+export async function repoCommits(
   sinceMs: number,
-  projects: string[],
+  repos: string[],
   roots: WorkspaceRoots,
   opts: ReadOpts = {},
 ): Promise<Record<string, CommitSummary>> {
-  const fs = requireDesktop().fs
   const out: Record<string, CommitSummary> = {}
   await Promise.all(
-    projects.map(async (name) => {
-      const dir = `${roots.root}/${name}`
-      if (!(await fs.exists(`${dir}/.git`))) return
+    repos.map(async (name) => {
+      const dir = name === '.' ? roots.root : `${roots.root}/${name}`
       const res = await run(
         GIT,
         [

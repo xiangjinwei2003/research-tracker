@@ -5,18 +5,20 @@ import { TestDesktop, type SpawnCall } from './testDesktop'
 import {
   gitLog,
   gitShow,
+  isRepoRoot,
   listDir,
   listProjects,
-  projectCommits,
   projectOfPath,
   readDocument,
   matchLines,
   readPlanFolder,
+  repoCommits,
   resolveWorkspacePath,
   scanChanges,
   searchText,
   statBatches,
   statFiles,
+  walkFiles,
   workspaceRoots,
 } from './workspace'
 
@@ -274,7 +276,44 @@ test('statFiles：文件已被删除时不算问题，其他错误记为问题',
   t.onSpawn = () => ({})
 })
 
-test('改动扫描：用 desktop.fs 遍历根目录与链接，不跟随下层链接，按修改时间过滤后分组；提交只读是仓库的项目', async () => {
+test('walkFiles：含 .git 目录、文件或链接的目录记为仓库根，.git 不进入，也不算文件', async () => {
+  const W = '/Users/me/遍历'
+  t.dir(`${W}/项目/.git/objects`)
+    .file(`${W}/项目/.git/HEAD`, 'ref')
+    .file(`${W}/项目/a.md`, 'a')
+    .file(`${W}/项目/app/.git`, 'gitdir: ../.git/worktrees/app')
+    .file(`${W}/项目/app/b.ts`, 'b')
+    .link(`${W}/项目/web/.git`, '/Users/me/别处/.git')
+    .dir(`${W}/项目/node_modules/包/.git`)
+  const got = await walkFiles(W, (p) => p.slice(W.length + 1))
+  assert.deepEqual(got.repos.sort(), [`${W}/项目`, `${W}/项目/app`, `${W}/项目/web`])
+  assert.deepEqual(got.files.sort(), [`${W}/项目/a.md`, `${W}/项目/app/b.ts`])
+  assert.deepEqual(got.problems, [])
+  for (const k of [...t.files.keys()]) if (k.startsWith(`${W}/`)) t.files.delete(k)
+  for (const k of [...t.dirs]) if (k.startsWith(`${W}/`) || k === W) t.dirs.delete(k)
+  t.links.delete(`${W}/项目/web/.git`)
+})
+
+test('isRepoRoot：.git 是目录时是仓库；是文件时 gitdir 指向的目录要存在；链接指向不存在的位置时不是', async () => {
+  const R = '/Users/me/仓库判断'
+  t.dir(`${R}/主/.git/worktrees/树`)
+    .file(`${R}/树/.git`, 'gitdir: ../主/.git/worktrees/树\n')
+    .file(`${R}/绝对/.git`, `gitdir: ${R}/主/.git/worktrees/树`)
+    .file(`${R}/失效/.git`, 'gitdir: ../主/.git/modules/没有\n')
+    .file(`${R}/无内容/.git`, '')
+    .link(`${R}/断链/.git`, `${R}/别处/.git`)
+  assert.equal(await isRepoRoot(`${R}/主`), true)
+  assert.equal(await isRepoRoot(`${R}/树`), true)
+  assert.equal(await isRepoRoot(`${R}/绝对`), true)
+  assert.equal(await isRepoRoot(`${R}/失效`), false)
+  assert.equal(await isRepoRoot(`${R}/无内容`), false)
+  assert.equal(await isRepoRoot(`${R}/断链`), false)
+  for (const k of [...t.files.keys()]) if (k.startsWith(`${R}/`)) t.files.delete(k)
+  for (const k of [...t.dirs]) if (k.startsWith(`${R}/`) || k === R) t.dirs.delete(k)
+  t.links.delete(`${R}/断链/.git`)
+})
+
+test('改动扫描：用 desktop.fs 遍历根目录与链接，不跟随下层链接，按修改时间过滤后分组；找到嵌套的仓库并按仓库读提交', async () => {
   const roots = await workspaceRoots()
   const M = 1_764_800_100_000
   t.file(`${ROOT}/示例项目/新.py`, 'x', M)
@@ -283,9 +322,20 @@ test('改动扫描：用 desktop.fs 遍历根目录与链接，不跟随下层�
     .file(`${ROOT}/示例项目/node_modules/x.js`, '', M)
     .file(`${ROOT}/示例项目/~$稿件.docx`, '', M)
     .file('/Users/me/.ssh/new', 'x', M)
+    .file(`${ROOT}/示例项目/app/.git`, 'gitdir: ../.git/worktrees/app')
+    .dir(`${ROOT}/示例项目/.git/worktrees/app`)
+    // 子模块的 .git 文件指向已经不在的目录：不算仓库，也不算问题。
+    .file(`${ROOT}/示例项目/vendor/lib/.git`, 'gitdir: ../../.git/modules/lib\n')
+    .dir(`${CLOUD}/代码/.git`)
   t.spawns.length = 0
   withStat((c) =>
-    c.file === '/usr/bin/git' ? { stdout: '12-01 abc1234 写方法\n12-02 def5678 改图\n' } : {},
+    c.file === '/usr/bin/git'
+      ? c.args[1] === `${ROOT}/示例项目`
+        ? { stdout: '12-01 abc1234 写方法\n12-02 def5678 改图\n' }
+        : c.args[1] === `${ROOT}/示例项目/app`
+          ? { stdout: '12-03 0123abc 加页面\n' }
+          : { stderr: 'fatal: Operation not permitted\n', code: 128 }
+      : {},
   )
   const scan = await scanChanges(1_764_750_000_000, roots)
   assert.ok(t.spawns.every((c) => c.file !== '/usr/bin/find'))
@@ -306,11 +356,32 @@ test('改动扫描：用 desktop.fs 遍历根目录与链接，不跟随下层�
   )
   assert.deepEqual(scan.changes.unchanged, ['计划', 'achieved/旧项目'])
   assert.deepEqual(scan.problems, [`读不到 示例项目/私有：EACCES: ${ROOT}/示例项目/私有`])
+  assert.deepEqual(scan.repos, ['链接项目/代码', '示例项目', '示例项目/app'])
 
-  const commits = await projectCommits(0, await listProjects(roots), roots)
+  const commits = await repoCommits(0, scan.repos, roots)
   assert.deepEqual(commits, {
     示例项目: { ok: true, total: 2, lines: ['12-01 abc1234 写方法', '12-02 def5678 改图'] },
+    '示例项目/app': { ok: true, total: 1, lines: ['12-03 0123abc 加页面'] },
+    '链接项目/代码': {
+      ok: false,
+      reason: 'git 没有读取这个目录的权限（Claude 桌面应用启动的程序读不到受保护的目录）',
+    },
   })
+  assert.deepEqual(
+    t.spawns
+      .filter((c) => c.file === '/usr/bin/git')
+      .map((c) => c.args[1])
+      .sort(),
+    [`${ROOT}/示例项目`, `${ROOT}/示例项目/app`, `${ROOT}/链接项目/代码`],
+  )
+  t.spawns.length = 0
+  assert.deepEqual(await repoCommits(0, ['.'], roots), {
+    '.': {
+      ok: false,
+      reason: 'git 没有读取这个目录的权限（Claude 桌面应用启动的程序读不到受保护的目录）',
+    },
+  })
+  assert.equal(t.spawns[0].args[1], ROOT)
   for (const k of [
     `${ROOT}/示例项目/新.py`,
     `${ROOT}/根.md`,
@@ -318,8 +389,14 @@ test('改动扫描：用 desktop.fs 遍历根目录与链接，不跟随下层�
     `${ROOT}/示例项目/node_modules/x.js`,
     `${ROOT}/示例项目/~$稿件.docx`,
     '/Users/me/.ssh/new',
+    `${ROOT}/示例项目/app/.git`,
+    `${ROOT}/示例项目/vendor/lib/.git`,
   ])
     t.files.delete(k)
+  for (const d of ['vendor/lib', 'vendor', '.git/worktrees/app', '.git/worktrees'])
+    t.dirs.delete(`${ROOT}/示例项目/${d}`)
+  t.dirs.delete(`${CLOUD}/代码/.git`)
+  t.dirs.delete(`${CLOUD}/代码`)
   t.onSpawn = () => ({})
 })
 

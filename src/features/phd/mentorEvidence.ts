@@ -6,9 +6,8 @@ import {
   type MentorReview,
 } from '@/data/types'
 import {
-  listProjects,
-  projectCommits,
   readPlanFolder,
+  repoCommits,
   scanChanges,
   sizeText,
   workspaceRoots,
@@ -40,6 +39,7 @@ export interface Evidence {
   reviews: MentorReview[]
   tracker: { digest: WeekDigest; due: string[]; notes: { count: number; sent: string[] } }
   scan: ChangeScan
+  /** 各仓库的提交，以仓库相对工作区根目录的路径为键（见 scan.repos）。 */
   commits: Record<string, CommitSummary>
   sessions: SessionSummary[]
 }
@@ -59,12 +59,15 @@ export async function gatherEvidence(i: {
   const range = { start: from, end: now, prevStart: new Date(from.getTime() - span) }
   const sinceMs = from.getTime()
   const roots = await workspaceRoots()
-  const projects = await listProjects(roots)
   const opts = { signal: i.signal }
-  const [plan, scan, commits, sessions] = await Promise.all([
+  // 仓库由扫描找到，提交要等扫描结束后再读。
+  const scanAndCommits = async () => {
+    const scan = await scanChanges(sinceMs, roots, opts)
+    return { scan, commits: await repoCommits(sinceMs, scan.repos, roots, opts) }
+  }
+  const [plan, { scan, commits }, sessions] = await Promise.all([
     readPlanFolder(i.planDir, roots),
-    scanChanges(sinceMs, roots, opts),
-    projectCommits(sinceMs, projects, roots, opts),
+    scanAndCommits(),
     weekSessions(sinceMs, roots, opts),
   ])
   return {
@@ -99,8 +102,8 @@ export function evidenceCounts(e: Evidence): {
 
 /** 汇总时的问题，存进评估让用户看到：扫描的问题与提交读取失败，最多 20 条，每条最多 200 字。 */
 export function evidenceProblems(e: Evidence): string[] {
-  const commitFailures = Object.entries(e.commits).flatMap(([name, c]) =>
-    c.ok ? [] : [`${name} 的提交读取失败：${c.reason}`],
+  const commitFailures = Object.entries(e.commits).flatMap(([repo, c]) =>
+    c.ok ? [] : [`${repo === '.' ? '工作区根目录' : `${repo} `}的提交读取失败：${c.reason}`],
   )
   return [...e.scan.problems, ...commitFailures]
     .slice(0, REVIEW_PROBLEMS_MAX)
@@ -225,22 +228,58 @@ function trackerSection(e: Evidence): string {
 const fileLine = (f: { path: string; mtimeMs: number; size: number }) =>
   `- ${f.path}  ${format(f.mtimeMs, 'M-d HH:mm')}  ${sizeText(f.size)}`
 
-function workspaceSection(e: Evidence): string {
-  const { changes, projects, problems } = e.scan
-  const byName = new Map(changes.projects.map((p) => [p.name, p]))
-  const commitOf = (name: string) => e.commits[name]
-  const touched = projects.filter((name) => {
-    const c = commitOf(name)
-    return byName.has(name) || (c?.ok && c.total > 0) || (c && !c.ok)
+/** 仓库所属的项目：仓库路径等于项目名或以「项目名/」开头；不属于任何项目时为 null。 */
+export function repoProject(repo: string, projects: string[]): string | null {
+  return projects.find((p) => repo === p || repo.startsWith(`${p}/`)) ?? null
+}
+
+/** 一组仓库的提交：项目根目录的仓库写「提交：」，其他仓库写「提交（仓库路径）：」。 */
+function commitLines(repos: string[], e: Evidence, project: string | null): string[] {
+  return repos.flatMap((repo) => {
+    const c = e.commits[repo]
+    if (!c) return []
+    const label = repo === project ? '提交' : `提交（${repo}）`
+    if (!c.ok) return [`${label}：读取失败，${c.reason}`]
+    if (!c.lines.length) return []
+    return [
+      `${label}：`,
+      ...c.lines.map((l) => `- ${l}`),
+      ...(c.total > c.lines.length ? [`（另有 ${c.total - c.lines.length} 条提交）`] : []),
+    ]
   })
+}
+
+/** 有提交或读取失败的仓库。 */
+const reportable = (e: Evidence, repo: string) => {
+  const c = e.commits[repo]
+  return !!c && (!c.ok || c.total > 0)
+}
+
+function workspaceSection(e: Evidence): string {
+  const { changes, projects, repos, problems } = e.scan
+  const byName = new Map(changes.projects.map((p) => [p.name, p]))
+  const reposOf = new Map<string, string[]>()
+  const orphanRepos: string[] = []
+  for (const repo of repos) {
+    const owner = repoProject(repo, projects)
+    if (owner) reposOf.set(owner, [...(reposOf.get(owner) ?? []), repo])
+    else orphanRepos.push(repo)
+  }
+  const commitTotal = (list: string[]) =>
+    list.reduce((n, r) => {
+      const c = e.commits[r]
+      return n + (c?.ok ? c.total : 0)
+    }, 0)
+  const touched = projects.filter(
+    (name) => byName.has(name) || (reposOf.get(name) ?? []).some((r) => reportable(e, r)),
+  )
   // 改动多的在前；只有提交的排在后面
   touched.sort((a, b) => (byName.get(b)?.changed ?? 0) - (byName.get(a)?.changed ?? 0))
   const counts = evidenceCounts(e)
   const blocks = touched.map((name) => {
     const p = byName.get(name)
-    const c = commitOf(name)
-    const commitCount = c?.ok ? c.total : 0
-    const lines = [`### ${name}：改动文件 ${p?.changed ?? 0} 个，提交 ${commitCount} 次`]
+    const own = reposOf.get(name) ?? []
+    const lines = [`### ${name}：改动文件 ${p?.changed ?? 0} 个，提交 ${commitTotal(own)} 次`]
     if (p?.docs.length) {
       lines.push('文档：', ...p.docs.map(fileLine))
       if (p.docsTotal > p.docs.length)
@@ -248,17 +287,22 @@ function workspaceSection(e: Evidence): string {
     }
     if (p?.others.length)
       lines.push(`其他文件：${p.others.map((o) => `${o.ext} ${o.count}`).join('，')}`)
-    if (c && !c.ok) lines.push(`提交：读取失败，${c.reason}`)
-    else if (c?.ok && c.lines.length) {
-      lines.push('提交：', ...c.lines.map((l) => `- ${l}`))
-      if (c.total > c.lines.length) lines.push(`（另有 ${c.total - c.lines.length} 条提交）`)
-    }
+    lines.push(...commitLines(own, e, name))
     return lines.join('\n')
   })
+  const orphans = orphanRepos.filter((r) => reportable(e, r))
   const idle = projects.filter((name) => !touched.includes(name))
   const body = [
-    `范围：${mdhm(e.from)} 至 ${mdhm(e.now)}。项目 ${projects.length} 个，有改动的 ${touched.length} 个，改动文件 ${counts.changedFiles} 个，提交 ${counts.commits} 次。`,
+    `范围：${mdhm(e.from)} 至 ${mdhm(e.now)}。项目 ${projects.length} 个，有改动的 ${touched.length} 个，改动文件 ${counts.changedFiles} 个；git 仓库 ${repos.length} 个，提交 ${counts.commits} 次。`,
     ...blocks,
+    ...(orphans.length
+      ? [
+          [
+            `### 不属于任何项目的仓库：提交 ${commitTotal(orphans)} 次`,
+            ...commitLines(orphans, e, null),
+          ].join('\n'),
+        ]
+      : []),
     ...(changes.rootFiles.length
       ? [['### 根目录的文件', ...changes.rootFiles.map(fileLine)].join('\n')]
       : []),

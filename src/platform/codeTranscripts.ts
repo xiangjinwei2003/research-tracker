@@ -4,20 +4,30 @@ import { expandHome } from './folders'
 import { runCommand } from './run'
 import { projectOfPath, type WorkspaceRoots } from './workspace'
 import {
-  TRANSCRIPT_PATTERNS,
+  DATA_EMPTY,
+  DATA_FIELD_RE,
+  TRANSCRIPT_LINE_RE,
   isSessionId,
   parseTranscriptLines,
+  sessionRecord,
   type Transcript,
 } from './codeTranscriptParse'
 
 /**
  * 读取 Claude Code 的会话记录（只读）。只看 `~/.claude/projects` 下第二层的 `*.jsonl`，
- * 第三层是子代理的记录。先用 grep 取出用户输入行与标题行，再在页面里解析。
+ * 第三层是子代理的记录。先用 sed 取出用户输入行与标题行并清空图片数据，再在页面里解析。
+ * `~/.claude/projects` 不在受隐私权限保护的目录里，子进程能读。
  */
 export const TRANSCRIPTS_ROOT = '~/.claude/projects'
 
-/** 每个会话文件 grep 输出的上限。 */
-const GREP_MAX_BYTES = 3 * 1024 * 1024
+/** 每个会话文件 sed 输出的上限。 */
+const SED_MAX_BYTES = 3 * 1024 * 1024
+
+/**
+ * sed 脚本：只输出要取的行（`-n` 与 `p`），输出前把图片的 base64 数据换成空字符串。
+ * 一张截图的那一行有几百 KB，清空后不到 1 KB，仍是合法的 JSON。
+ */
+export const TRANSCRIPT_SED_SCRIPT = `/${TRANSCRIPT_LINE_RE}/{s/${DATA_FIELD_RE}/${DATA_EMPTY}/g;p;}`
 
 function requireDesktop(): ClaudeDesktop {
   const desktop = getDesktop()
@@ -29,16 +39,21 @@ interface ReadOpts {
   signal?: AbortSignal
 }
 
-async function grepTranscript(path: string, opts: ReadOpts): Promise<Transcript> {
+/**
+ * 用 sed 取出一个会话文件里的用户输入行与标题行。BSD sed 的 `--` 要放在脚本之后、文件之前，
+ * 所以脚本用 `-e` 给出。sed 没有匹配时退出码也是 0，退出码不为 0 一律报错。
+ * 输出达到上限时 runCommand 结束 sed，解析已读到的部分。
+ */
+async function readTranscript(path: string, opts: ReadOpts): Promise<Transcript> {
   const res = await runCommand(
-    '/usr/bin/grep',
-    ['-h', '-F', ...TRANSCRIPT_PATTERNS.flatMap((p) => ['-e', p]), '--', path],
-    { timeoutMs: 60_000, maxBytes: GREP_MAX_BYTES, signal: opts.signal },
+    '/usr/bin/sed',
+    ['-n', '-E', '-e', TRANSCRIPT_SED_SCRIPT, '--', path],
+    { timeoutMs: 60_000, maxBytes: SED_MAX_BYTES, signal: opts.signal },
   )
-  // 退出码 1：没有匹配的行。
-  if (res.code === 1) return { title: null, inputs: [] }
   if (res.code !== 0 && !res.truncated)
-    throw new Error(`读取会话记录失败：${res.stderr.trim().slice(0, 200)}`)
+    throw new Error(
+      `读取会话记录失败：${res.stderr.trim().slice(0, 200) || `sed 退出码 ${res.code}`}`,
+    )
   return parseTranscriptLines(res.stdout)
 }
 
@@ -56,7 +71,7 @@ export interface SessionSummary {
 
 /**
  * sinceMs 以来有用户输入、工作目录在工作区里的会话。工作目录取这段时间里第一条输入的 cwd。
- * 早的在前。
+ * 只算本会话的输入与标题，复制自其他会话的行不算（见 codeTranscriptParse.ts）。早的在前。
  */
 export async function weekSessions(
   sinceMs: number,
@@ -77,7 +92,7 @@ export async function weekSessions(
     paths.map(async (path): Promise<SessionSummary | null> => {
       const id = path.slice(path.lastIndexOf('/') + 1, -'.jsonl'.length)
       if (!isSessionId(id)) return null
-      const t = await grepTranscript(path, opts)
+      const t = sessionRecord(await readTranscript(path, opts), id)
       const inRange = t.inputs.filter((i) => i.at >= sinceMs)
       if (!inRange.length) return null
       const project = projectOfPath(inRange[0].cwd, roots)
@@ -98,7 +113,10 @@ export async function weekSessions(
 /** 每条输入在 session_prompts 里的字数上限。 */
 export const PROMPT_CHARS = 800
 
-/** 一个会话的标题、工作目录与用户输入的全部内容（每条最多 PROMPT_CHARS 字）。 */
+/**
+ * 一个会话的标题、工作目录与用户输入的全部内容（每条最多 PROMPT_CHARS 字）。
+ * 只列本会话的输入；有复制自其他会话的输入时，写明条数与原会话 id 的前 8 位。
+ */
 export async function sessionPrompts(id: string, opts: ReadOpts = {}): Promise<string> {
   if (!isSessionId(id)) throw new Error('会话 id 应为 UUID 格式')
   const fs = requireDesktop().fs
@@ -112,11 +130,17 @@ export async function sessionPrompts(id: string, opts: ReadOpts = {}): Promise<s
     }
   }
   if (!path) throw new Error('没有找到这个会话')
-  const t = await grepTranscript(path, opts)
+  const t = sessionRecord(await readTranscript(path, opts), id)
   const cwd = t.inputs.find((i) => i.cwd)?.cwd ?? '未知'
+  const copied = t.copied.reduce((n, c) => n + c.count, 0)
   return [
     `会话：${t.title ?? '无标题'}`,
     `工作目录：${cwd}`,
+    ...(copied
+      ? [
+          `另有 ${copied} 条输入复制自会话 ${t.copied.map((c) => c.sessionId.slice(0, 8)).join('、')}，没有列出。`,
+        ]
+      : []),
     `用户输入 ${t.inputs.length} 次：`,
     ...t.inputs.map(
       (i) =>
