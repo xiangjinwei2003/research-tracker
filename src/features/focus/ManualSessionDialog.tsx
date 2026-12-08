@@ -20,20 +20,18 @@ import {
 
 const FREE = 'free'
 const NEW = 'new'
+/** 任务选择里的「不关联任务」。 */
+const NO_TODO = 'none'
 const HOURS = Array.from({ length: 13 }, (_, i) => i)
 const MINUTES = Array.from({ length: 12 }, (_, i) => i * 5)
 
 /**
- * 事项选择编码成 Select 的值：free 自由专注，new 新事项，l:名称 用过的自定义事项，
- * p:项目，t:项目:任务。
+ * 事项选择编码成 Select 的值：free 自由专注，new 新事项，l:名称 用过的自定义事项，p:项目。
+ * 项目下的任务在单独的任务选择里选，使两个列表都不需要滚动查找。
  */
-function decode(value: string): { projectId?: string; todoId?: string; label?: string } {
+function decode(value: string): { projectId?: string; label?: string } {
   if (value.startsWith('l:')) return { label: value.slice(2) }
   if (value.startsWith('p:')) return { projectId: value.slice(2) }
-  if (value.startsWith('t:')) {
-    const [projectId, todoId] = value.slice(2).split(':')
-    return { projectId, todoId }
-  }
   return {}
 }
 
@@ -66,6 +64,7 @@ function Form({ initialDate, onClose }: { initialDate: string; onClose: () => vo
   // 默认以打开弹窗的时刻为这次专注的结束时间。
   const [end, setEnd] = useState(() => format(new Date(), 'HH:mm'))
   const [target, setTarget] = useState(FREE)
+  const [todoId, setTodoId] = useState(NO_TODO)
   const [newLabel, setNewLabel] = useState('')
   const [note, setNote] = useState('')
   // 用来判断结束时间是否晚于现在；弹窗开着时每 15 秒刷新一次，提交时取当前时刻。
@@ -83,6 +82,12 @@ function Form({ initialDate, onClose }: { initialDate: string; onClose: () => vo
   const labels = recentLabels(sessions)
   const formId = useId()
   const active = useActiveProjects()
+  const picked = target.startsWith('p:') ? active.find((p) => p.id === target.slice(2)) : undefined
+  const todos = picked ? picked.todos.filter((t) => !t.done && t.title.trim()) : []
+  const pickTarget = (value: string) => {
+    setTarget(value)
+    setTodoId(NO_TODO)
+  }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -92,7 +97,10 @@ function Form({ initialDate, onClose }: { initialDate: string; onClose: () => vo
       setNow(at)
       return
     }
-    const binding = target === NEW ? { label: newLabel } : decode(target)
+    const binding =
+      target === NEW
+        ? { label: newLabel }
+        : { ...decode(target), todoId: picked && todoId !== NO_TODO ? todoId : undefined }
     addManualSession({ ...latest, ...binding, note })
     onClose()
     toast({ message: `已补记 ${fmtDuration(minutes)}专注` })
@@ -158,7 +166,7 @@ function Form({ initialDate, onClose }: { initialDate: string; onClose: () => vo
               <SelectTrigger className="w-full mono" aria-label="小时">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent position="popper" className="max-h-72">
+              <SelectContent>
                 {HOURS.map((h) => (
                   <SelectItem key={h} value={String(h)} className="mono">
                     {String(h)}
@@ -173,7 +181,7 @@ function Form({ initialDate, onClose }: { initialDate: string; onClose: () => vo
               <SelectTrigger className="w-full mono" aria-label="分钟">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent position="popper" className="max-h-72">
+              <SelectContent>
                 {MINUTES.map((m) => (
                   <SelectItem key={m} value={String(m)} className="mono">
                     {String(m).padStart(2, '0')}
@@ -186,11 +194,11 @@ function Form({ initialDate, onClose }: { initialDate: string; onClose: () => vo
 
         <div>
           <Label>事项</Label>
-          <Select value={target} onValueChange={setTarget}>
+          <Select value={target} onValueChange={pickTarget}>
             <SelectTrigger className="w-full" aria-label="事项">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent position="popper" className="max-h-80">
+            <SelectContent>
               <SelectItem value={FREE}>自由专注</SelectItem>
               {labels.map((l) => (
                 <SelectItem key={l} value={`l:${l}`}>
@@ -199,23 +207,16 @@ function Form({ initialDate, onClose }: { initialDate: string; onClose: () => vo
               ))}
               <SelectItem value={NEW}>新事项</SelectItem>
               {active.length > 0 ? <SelectSeparator /> : null}
-              {active.map((p) => [
-                <SelectItem key={p.id} value={`p:${p.id}`} className="font-medium">
+              {active.map((p) => (
+                <SelectItem key={p.id} value={`p:${p.id}`}>
                   <span
                     aria-hidden
                     className="size-1.5 rounded-full"
                     style={{ background: p.color }}
                   />
                   {p.title || '未命名项目'}
-                </SelectItem>,
-                ...p.todos
-                  .filter((t) => !t.done && t.title.trim())
-                  .map((t) => (
-                    <SelectItem key={t.id} value={`t:${p.id}:${t.id}`} className="pl-[22px]">
-                      {t.title}
-                    </SelectItem>
-                  )),
-              ])}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
           {target === NEW ? (
@@ -229,6 +230,25 @@ function Form({ initialDate, onClose }: { initialDate: string; onClose: () => vo
             />
           ) : null}
         </div>
+
+        {todos.length > 0 ? (
+          <div>
+            <Label>任务</Label>
+            <Select value={todoId} onValueChange={setTodoId}>
+              <SelectTrigger className="w-full" aria-label="任务">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_TODO}>不关联任务</SelectItem>
+                {todos.map((t) => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
 
         <div>
           <Label htmlFor="manual-note">备注</Label>
