@@ -36,7 +36,15 @@ const project = {
 }
 const envelope = (version: number, notes: unknown[] = []) =>
   JSON.stringify({
-    state: { projects: [project], sessions: [], notes, reviews: [], activeTimer: null, version },
+    state: {
+      projects: [project],
+      inbox: [],
+      sessions: [],
+      notes,
+      reviews: [],
+      activeTimer: null,
+      version,
+    },
     version,
   })
 

@@ -72,6 +72,7 @@ export function onStorageWrite(newValue: string | null): void {
 function persistedPart(s: Store): Persisted {
   return {
     projects: s.projects,
+    inbox: s.inbox,
     sessions: s.sessions,
     notes: s.notes,
     reviews: s.reviews,
@@ -98,6 +99,7 @@ function hydratePersisted(persisted: unknown, fromVersion: number) {
     persisted && typeof persisted === 'object' ? (persisted as Record<string, unknown>) : null
   return {
     projects: migrateProjectColors(state.projects, fromVersion),
+    inbox: state.inbox,
     sessions: state.sessions,
     notes: state.notes,
     reviews: state.reviews,

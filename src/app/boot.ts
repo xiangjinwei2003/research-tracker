@@ -176,6 +176,7 @@ export async function createData(
   await backend.create({
     state: {
       projects: state?.projects ?? [],
+      inbox: state?.inbox ?? [],
       sessions: state?.sessions ?? [],
       notes: state?.notes ?? [],
       reviews: state?.reviews ?? [],

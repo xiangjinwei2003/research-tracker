@@ -22,8 +22,8 @@ function exportData(): void {
   const unreadable = getPersistHealth() === 'unreadable'
   const raw = unreadable ? readRawPersistItem() : null
   const dumpRaw = unreadable && raw != null
-  const { projects, sessions, notes, reviews, version } = useStore.getState()
-  const body = dumpRaw ? raw : exportJSON({ projects, sessions, notes, reviews, version })
+  const { projects, inbox, sessions, notes, reviews, version } = useStore.getState()
+  const body = dumpRaw ? raw : exportJSON({ projects, inbox, sessions, notes, reviews, version })
   const base = `${dumpRaw ? 'research-tracker-unreadable' : 'research-tracker'}-${new Date().toISOString().slice(0, 10)}`
   const desktop = getDesktop()
   if (desktop) {
@@ -85,7 +85,11 @@ export function DataMenu({ trigger }: { trigger: ReactNode }) {
   const askClear = () => {
     const state = useStore.getState()
     const empty =
-      !state.projects.length && !state.sessions.length && !state.notes.length && !state.activeTimer
+      !state.projects.length &&
+      !state.inbox.length &&
+      !state.sessions.length &&
+      !state.notes.length &&
+      !state.activeTimer
     if (getPersistHealth() !== 'unreadable' && empty) {
       toast({ message: '当前没有任何数据' })
       return

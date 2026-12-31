@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import type { BoardGroup } from './taskBoard'
+import { NO_PROJECT, type BoardGroup } from './taskBoard'
 import type { Project } from '@/data/types'
 import { DateField } from '@/shared/components/DateField'
 import { Label, Textarea } from '@/shared/ui/input'
@@ -26,8 +26,9 @@ export function TaskFields({
   onNotesChange,
 }: {
   projects: Project[]
-  projectId: string
-  onProjectChange: (id: string) => void
+  /** null 为未加入项目。 */
+  projectId: string | null
+  onProjectChange: (id: string | null) => void
   group: BoardGroup
   onGroupChange: (g: BoardGroup) => void
   endDate: string
@@ -45,11 +46,15 @@ export function TaskFields({
     <>
       <div>
         <Label htmlFor="task-project">项目</Label>
-        <Select value={projectId} onValueChange={onProjectChange}>
+        <Select
+          value={projectId ?? NO_PROJECT}
+          onValueChange={(v) => onProjectChange(v === NO_PROJECT ? null : v)}
+        >
           <SelectTrigger id="task-project" className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
+            <SelectItem value={NO_PROJECT}>未加入项目</SelectItem>
             {projects.map((p) => (
               <SelectItem key={p.id} value={p.id}>
                 <span

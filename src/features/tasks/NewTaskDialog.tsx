@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { useStore } from '@/data/store'
 import { useActiveProjects } from '@/data/useActiveProjects'
-import { groupPatch, type BoardGroup } from './taskBoard'
+import { groupPatch, NO_PROJECT, type BoardGroup } from './taskBoard'
 import { toast } from '@/shared/lib/toast'
 import { isSubmitEnter } from '@/shared/lib/keyboard'
 import { Dialog } from '@/shared/ui/dialog'
@@ -11,7 +11,8 @@ import { TaskFields } from './TaskFields'
 
 /** 新建任务的默认值：所属项目与分组。 */
 export interface NewTaskTarget {
-  projectId?: string
+  /** null 为不加入项目，不传时用上次选的项目。 */
+  projectId?: string | null
   group: BoardGroup
 }
 
@@ -19,7 +20,7 @@ interface NewTaskProps {
   target: NewTaskTarget | null
   onClose: () => void
   /** 新建成功后回调，首页据此判断新任务是否被当前筛选隐藏。 */
-  onCreated?: (projectId: string, todoId: string) => void
+  onCreated?: (todoId: string) => void
 }
 
 /**
@@ -50,9 +51,9 @@ function readLastProject(): string | null {
   }
 }
 
-function writeLastProject(id: string) {
+function writeLastProject(id: string | null) {
   try {
-    localStorage.setItem(LAST_PROJECT_KEY, id)
+    localStorage.setItem(LAST_PROJECT_KEY, id ?? NO_PROJECT)
   } catch {
     /* 隐私模式下不记住，默认回到第一个项目 */
   }
@@ -66,18 +67,21 @@ function CreateTask({
   onCreated,
 }: {
   open: boolean
-  projectId?: string
+  projectId?: string | null
   group: BoardGroup
   onClose: () => void
-  onCreated?: (projectId: string, todoId: string) => void
+  onCreated?: (todoId: string) => void
 }) {
   const projects = useActiveProjects()
   const addTodo = useStore((s) => s.addTodo)
   // 优先用首页筛选的项目，其次是上次新建任务时选的项目。
-  const [projectId, setProjectId] = useState(() => {
-    for (const id of [preferredProjectId, readLastProject()])
+  const [projectId, setProjectId] = useState<string | null>(() => {
+    if (preferredProjectId === null) return null
+    for (const id of [preferredProjectId, readLastProject()]) {
+      if (id === NO_PROJECT) return null
       if (id && projects.some((p) => p.id === id)) return id
-    return projects[0]?.id ?? ''
+    }
+    return projects[0]?.id ?? null
   })
   const [title, setTitle] = useState('')
   const [group, setGroup] = useState<BoardGroup>(initialGroup)
@@ -93,7 +97,7 @@ function CreateTask({
   const submit = (e?: FormEvent) => {
     e?.preventDefault()
     const clean = title.trim()
-    if (!clean || !projectId) return
+    if (!clean) return
     writeLastProject(projectId)
     const todoId = addTodo(projectId, {
       title: clean,
@@ -102,7 +106,7 @@ function CreateTask({
       ...(notes.trim() ? { notes: notes.trim() } : {}),
     })
     onClose()
-    onCreated?.(projectId, todoId)
+    onCreated?.(todoId)
     toast({ message: `已创建任务「${clean}」` })
   }
 
@@ -118,12 +122,7 @@ function CreateTask({
             <Button type="button" variant="ghost" onClick={onClose}>
               取消
             </Button>
-            <Button
-              type="submit"
-              form={formId}
-              variant="primary"
-              disabled={!title.trim() || !projectId}
-            >
+            <Button type="submit" form={formId} variant="primary" disabled={!title.trim()}>
               创建
             </Button>
           </>

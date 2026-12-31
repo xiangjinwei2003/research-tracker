@@ -144,8 +144,10 @@ test('dueDigest：两周内到期与已逾期按日期排列，归档项目不�
       ],
     }),
   ]
-  assert.deepEqual(dueDigest(projects, NOW), [
+  const inbox = [{ id: 'i', title: '交房租', endDate: '2026-12-01', done: false, stage: '' }]
+  assert.deepEqual(dueDigest({ projects, inbox }, NOW), [
     '示例项目：逾期的，截止 2026-11-20（已逾期）',
+    '交房租，截止 2026-12-01',
     '示例项目：下周的，截止 2026-12-02',
   ])
 })

@@ -74,8 +74,10 @@ export function eventUid(projectId: string, todoId: string): string {
   return `${projectId}.${todoId}@research-tracker`
 }
 
-export function eventSummary(project: string, title: string): string {
-  return `[${project || '未命名项目'}] ${title || '未命名'}`
+/** 未加入项目的任务（projectId 为 ''）只写任务名。 */
+export function eventSummary(t: { projectId: string; project: string; title: string }): string {
+  const title = t.title || '未命名'
+  return t.projectId ? `[${t.project || '未命名项目'}] ${title}` : title
 }
 
 export function buildIcs(snapshot: CalendarSnapshot, updatedAt: Date): string {
@@ -100,7 +102,7 @@ export function buildIcs(snapshot: CalendarSnapshot, updatedAt: Date): string {
       `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${start}`,
       `DTEND;VALUE=DATE:${nextDay(start)}`,
-      `SUMMARY:${escapeText(eventSummary(t.project, t.title))}`,
+      `SUMMARY:${escapeText(eventSummary(t))}`,
       'TRANSP:TRANSPARENT',
       'END:VEVENT',
     )

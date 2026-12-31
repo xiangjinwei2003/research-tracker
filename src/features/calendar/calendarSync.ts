@@ -213,7 +213,7 @@ export async function syncNow(force = false): Promise<void> {
   }
   inFlight = true
   try {
-    const body = JSON.stringify(buildSnapshot(useStore.getState().projects))
+    const body = JSON.stringify(buildSnapshot(useStore.getState()))
     const hash = await sha256Hex(body)
     if (!force && hash === s.uploadedHash) {
       useCalendarSync.setState({ phase: 'ok', error: null })
@@ -303,7 +303,7 @@ export function startCalendarSync(): void {
   if (started) return
   started = true
   useStore.subscribe((state, prev) => {
-    if (state.projects !== prev.projects) schedule()
+    if (state.projects !== prev.projects || state.inbox !== prev.inbox) schedule()
   })
   backend()
     .load()

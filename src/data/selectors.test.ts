@@ -34,10 +34,12 @@ const project = (id: string, todos: Todo[]): Project => ({
 
 test('findTodo：按任务 id 找到任务和所在项目，找不到时为 null', () => {
   const projects = [project('a', [todo('t1', '')]), project('b', [todo('t2', '')])]
-  const found = findTodo(projects, 't2')
-  assert.equal(found?.project.id, 'b')
+  const state = { projects, inbox: [todo('t3', '')] }
+  const found = findTodo(state, 't2')
+  assert.equal(found?.project?.id, 'b')
   assert.equal(found?.todo.id, 't2')
-  assert.equal(findTodo(projects, 'missing'), null)
+  assert.deepEqual(findTodo(state, 't3'), { project: null, todo: state.inbox[0] })
+  assert.equal(findTodo(state, 'missing'), null)
 })
 
 test('upcomingTodos：逾期的在前，其余按截止日期，没有日期的排最后，不含已完成，最多 n 项', () => {

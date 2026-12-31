@@ -11,6 +11,7 @@ export const createHistorySlice: SliceCreator<HistorySlice> = (set, get) => ({
   replaceState: (next) => {
     const prev = {
       projects: get().projects,
+      inbox: get().inbox,
       sessions: get().sessions,
       notes: get().notes,
       reviews: get().reviews,
@@ -21,6 +22,7 @@ export const createHistorySlice: SliceCreator<HistorySlice> = (set, get) => ({
     // 进行中的倒计时在导入后保留，它不属于 AppState。
     set((s) => ({
       projects: next.projects,
+      inbox: next.inbox,
       sessions: next.sessions,
       notes: next.notes,
       reviews: next.reviews,
@@ -33,6 +35,7 @@ export const createHistorySlice: SliceCreator<HistorySlice> = (set, get) => ({
   clearAll: () => {
     const prev = {
       projects: get().projects,
+      inbox: get().inbox,
       sessions: get().sessions,
       notes: get().notes,
       reviews: get().reviews,
@@ -45,6 +48,7 @@ export const createHistorySlice: SliceCreator<HistorySlice> = (set, get) => ({
     unlockPersistWrites()
     set((s) => ({
       projects: [],
+      inbox: [],
       sessions: [],
       notes: [],
       reviews: [],
@@ -79,6 +83,11 @@ export const createHistorySlice: SliceCreator<HistorySlice> = (set, get) => ({
           }
         }
         case 'todo-removed': {
+          if (entry.projectId === null) {
+            const inbox = [...s.inbox]
+            inbox.splice(Math.min(entry.index, inbox.length), 0, entry.todo)
+            return { inbox, undoStack: rest }
+          }
           return {
             projects: s.projects.map((p) => {
               if (p.id !== entry.projectId) return p
@@ -107,6 +116,7 @@ export const createHistorySlice: SliceCreator<HistorySlice> = (set, get) => ({
         case 'replace-state': {
           return {
             projects: entry.prev.projects,
+            inbox: entry.prev.inbox,
             sessions: entry.prev.sessions,
             notes: entry.prev.notes,
             reviews: entry.prev.reviews,
@@ -117,6 +127,7 @@ export const createHistorySlice: SliceCreator<HistorySlice> = (set, get) => ({
         case 'clear-all': {
           return {
             projects: entry.prev.projects,
+            inbox: entry.prev.inbox,
             sessions: entry.prev.sessions,
             notes: entry.prev.notes,
             reviews: entry.prev.reviews,

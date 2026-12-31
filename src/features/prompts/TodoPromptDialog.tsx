@@ -18,12 +18,12 @@ interface Props {
 /** 生成时用的材料：任务名、截止日、项目名，以及任务备注和关联到这个任务的笔记。任务已不存在时为 null。 */
 function todoContext(todoId: string): PromptContext | null {
   const st = useStore.getState()
-  const found = findTodo(st.projects, todoId)
+  const found = findTodo(st, todoId)
   if (!found) return null
   const { project: p, todo: t } = found
   return {
     words: todoWords(t, st.notes),
-    projectTitle: p.title || undefined,
+    projectTitle: p?.title || undefined,
     todoTitle: t.title || '未命名任务',
     todoDue: t.endDate || undefined,
   }
@@ -34,7 +34,7 @@ function todoContext(todoId: string): PromptContext | null {
  */
 export function TodoPromptDialog({ todoId, onClose }: Props) {
   // 选择器返回 store 里已有的任务对象，不新建对象，否则每次读取都判定为变化。
-  const todo = useStore((s) => findTodo(s.projects, todoId)?.todo)
+  const todo = useStore((s) => findTodo(s, todoId)?.todo)
   const ai = usePromptWriter({ startRunning: true })
   const [prompt, setPrompt] = useState('')
   const area = useRef<HTMLTextAreaElement>(null)

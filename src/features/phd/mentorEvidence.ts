@@ -44,7 +44,7 @@ export interface Evidence {
   sessions: SessionSummary[]
 }
 
-export type TrackerData = Pick<AppState, 'projects' | 'sessions' | 'notes' | 'reviews'>
+export type TrackerData = Pick<AppState, 'projects' | 'inbox' | 'sessions' | 'notes' | 'reviews'>
 
 /** 汇总 from 到 now 的材料。planDir 是设置里的申请计划目录（没有时自动查找）。 */
 export async function gatherEvidence(i: {
@@ -77,7 +77,7 @@ export async function gatherEvidence(i: {
     reviews: store.reviews,
     tracker: {
       digest: weekDigest(store.projects, store.sessions, store.notes, range),
-      due: dueDigest(store.projects, now),
+      due: dueDigest(store, now),
       notes: notesDigest(store.notes, from, now),
     },
     scan,

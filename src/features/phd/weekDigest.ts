@@ -4,7 +4,8 @@ import { projectShare, resolveSession } from '@/features/focus/sessionStats'
 import { notesOfDay } from '@/data/notes'
 import { outlineText } from '@/features/prompts/promptDraft'
 import { folderName } from '@/platform/claudeLink'
-import type { FocusSession, NoteEntry, Project } from '@/data/types'
+import { visibleTodos } from '@/data/selectors'
+import type { AppState, FocusSession, NoteEntry, Project } from '@/data/types'
 
 /**
  * 博士申请页的 Research Tracker 汇总：一段时间里各项目的专注、完成、笔记与截止，
@@ -182,20 +183,21 @@ export function weekDigest(
   }
 }
 
-/** 两周内到期（含已逾期）的未完成任务，按日期排列。归档项目不计。 */
-export function dueDigest(projects: Project[], now: Date): string[] {
+/** 两周内到期（含已逾期）的未完成任务，按日期排列。归档项目不计，未加入项目的只写任务名。 */
+export function dueDigest(
+  { projects, inbox }: Pick<AppState, 'projects' | 'inbox'>,
+  now: Date,
+): string[] {
   const today = format(now, 'yyyy-MM-dd')
   const horizon = format(addDays(now, 14), 'yyyy-MM-dd')
   const due: { date: string; line: string }[] = []
-  for (const p of projects) {
-    if (p.archived) continue
-    for (const t of p.todos) {
-      if (t.done || !t.endDate || t.endDate > horizon) continue
-      due.push({
-        date: t.endDate,
-        line: `${p.title || '未命名项目'}：${t.title || '未命名任务'}，截止 ${t.endDate}${t.endDate < today ? '（已逾期）' : ''}`,
-      })
-    }
+  for (const { project, todo: t } of visibleTodos({ projects, inbox })) {
+    if (t.done || !t.endDate || t.endDate > horizon) continue
+    const owner = project ? `${project.title || '未命名项目'}：` : ''
+    due.push({
+      date: t.endDate,
+      line: `${owner}${t.title || '未命名任务'}，截止 ${t.endDate}${t.endDate < today ? '（已逾期）' : ''}`,
+    })
   }
   return due.sort((a, b) => a.date.localeCompare(b.date)).map((d) => d.line)
 }

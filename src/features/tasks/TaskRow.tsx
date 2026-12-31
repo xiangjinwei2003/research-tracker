@@ -28,7 +28,8 @@ import { PromptMenuItem } from '@/features/prompts/PromptMenuItem'
 import { cn } from '@/shared/lib/cn'
 
 interface Props {
-  project: Project
+  /** 未加入项目的任务为 null。 */
+  project: Project | null
   todo: Todo
   today: string
   dragging: boolean
@@ -61,9 +62,11 @@ export function TaskRow({ project, todo, today, dragging, onDragStart, onDragEnd
 
   const manageItems = ({ Item, Separator, Label }: MenuParts) => (
     <>
-      <Item onSelect={() => openProject(project.id)}>
-        <ExternalLink /> 打开项目
-      </Item>
+      {project ? (
+        <Item onSelect={() => openProject(project.id)}>
+          <ExternalLink /> 打开项目
+        </Item>
+      ) : null}
       <Item onSelect={() => (dateRequested.current = true)}>
         <CalendarDays /> {todo.endDate ? '修改截止日期' : '设置截止日期'}
       </Item>
@@ -88,7 +91,7 @@ export function TaskRow({ project, todo, today, dragging, onDragStart, onDragEnd
         <ContextMenuTrigger asChild>
           <li
             draggable
-            data-project-id={project.id}
+            data-project-id={project?.id}
             data-todo-id={todo.id}
             onDragStart={onDragStart}
             onDragEnd={onDragEnd}
@@ -120,14 +123,16 @@ export function TaskRow({ project, todo, today, dragging, onDragStart, onDragEnd
                 {title}
               </span>
               <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-sm leading-5 text-muted-foreground @3xl/pane:mt-0 @3xl/pane:max-w-[55%] @3xl/pane:flex-nowrap @3xl/pane:justify-end">
-                <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
-                  <span
-                    aria-hidden
-                    className="size-2 shrink-0 rounded-full"
-                    style={{ background: project.color }}
-                  />
-                  <span className="truncate">{project.title || '未命名项目'}</span>
-                </span>
+                {project ? (
+                  <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+                    <span
+                      aria-hidden
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ background: project.color }}
+                    />
+                    <span className="truncate">{project.title || '未命名项目'}</span>
+                  </span>
+                ) : null}
                 {due ? (
                   <span
                     className={cn(

@@ -52,7 +52,7 @@ function add(title: string) {
 }
 
 beforeEach(() => {
-  useStore.setState({ projects: [], sessions: [], activeTimer: null, undoStack: [] })
+  useStore.setState({ projects: [], inbox: [], sessions: [], activeTimer: null, undoStack: [] })
 })
 
 test('addProject prepends and removeProject undo restores the same index', () => {
@@ -141,6 +141,7 @@ test('replaceState keeps a running timer', () => {
     sessions: [],
     notes: [],
     reviews: [],
+    inbox: [],
     version: useStore.getState().version,
   })
   assert.ok(useStore.getState().activeTimer)
@@ -153,6 +154,7 @@ test('undo of replaceState does not restore a previous timer', () => {
     sessions: [],
     notes: [],
     reviews: [],
+    inbox: [],
     version: useStore.getState().version,
   })
   useStore.getState().startTimer({ plannedMin: 20 })
@@ -291,4 +293,37 @@ test('addManualSession snapshots the todo, marks manual, and keeps newest-first 
     label: '英语',
   })
   assert.equal('label' in bound, false)
+})
+
+test('未加入项目的任务：新建、修改、移入项目、移出项目、删除与撤销', () => {
+  const st = () => useStore.getState()
+  const p = add('P')
+  const id = st().addTodo(null, { title: '买牛奶' })
+  assert.deepEqual(
+    st().inbox.map((t) => [t.id, t.stage, t.pending]),
+    [[id, '', true]],
+  )
+  st().updateTodo(id, { priority: 'high' })
+  assert.equal(st().inbox[0].pending, undefined)
+
+  st().startTimer({ plannedMin: 30, todoId: id })
+  assert.equal(st().activeTimer?.todoTitle, '买牛奶')
+
+  st().moveTodo(id, p)
+  assert.equal(st().inbox.length, 0)
+  assert.deepEqual(
+    st().projects[0].todos.map((t) => [t.id, t.stage]),
+    [[id, 'literature']],
+  )
+  st().moveTodo(id, null)
+  assert.equal(st().projects[0].todos.length, 0)
+  assert.equal(st().inbox[0].stage, '')
+
+  const token = st().removeTodo(id)
+  assert.equal(st().inbox.length, 0)
+  st().undo(token)
+  assert.equal(st().inbox[0].title, '买牛奶')
+
+  st().toggleTodoDone(id)
+  assert.ok(st().inbox[0].doneAt)
 })

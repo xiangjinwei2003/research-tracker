@@ -32,8 +32,10 @@ function project(over: Partial<Project> = {}): Project {
   }
 }
 
+const snapshotOf = (projects: Project[]) => buildSnapshot({ projects, inbox: [] })
+
 test('buildSnapshot keeps only whitelisted fields', () => {
-  const s = buildSnapshot([project()])
+  const s = snapshotOf([project()])
   assert.deepEqual(s, {
     v: 1,
     todos: [
@@ -53,7 +55,7 @@ test('buildSnapshot keeps only whitelisted fields', () => {
 })
 
 test('buildSnapshot leaves out archived projects', () => {
-  const s = buildSnapshot([project({ archived: true }), project({ id: 'p2' })])
+  const s = snapshotOf([project({ archived: true }), project({ id: 'p2' })])
   assert.deepEqual(
     s.todos.map((t) => t.projectId),
     ['p2'],
@@ -61,7 +63,7 @@ test('buildSnapshot leaves out archived projects', () => {
 })
 
 test('parseSnapshot accepts what buildSnapshot produces', () => {
-  const s = buildSnapshot([project()])
+  const s = snapshotOf([project()])
   const r = parseSnapshot(JSON.parse(JSON.stringify(s)))
   assert.ok(r.ok)
   assert.deepEqual(r.snapshot, s)
@@ -69,7 +71,7 @@ test('parseSnapshot accepts what buildSnapshot produces', () => {
 
 test('buildSnapshot leaves out done todos and todos without a due date', () => {
   const base = project()
-  const s = buildSnapshot([
+  const s = snapshotOf([
     project({
       todos: [
         { ...base.todos[0], id: 'a', done: true },
@@ -85,12 +87,21 @@ test('buildSnapshot leaves out done todos and todos without a due date', () => {
 })
 
 test('edits outside the calendar fields leave the snapshot unchanged', () => {
-  const a = buildSnapshot([project()])
-  const b = buildSnapshot([
+  const a = snapshotOf([project()])
+  const b = snapshotOf([
     project({
       notes: '改了',
       todos: [{ ...project().todos[0], notes: '也改了', priority: 'low' }],
     }),
   ])
   assert.equal(JSON.stringify(a), JSON.stringify(b))
+})
+
+test('未加入项目的任务也进日历，项目字段为空', () => {
+  const s = buildSnapshot({ projects: [], inbox: [{ ...project().todos[0], stage: '' }] })
+  assert.deepEqual(
+    s.todos.map((t) => [t.projectId, t.project, t.title]),
+    [['', '', '改 discussion']],
+  )
+  assert.ok(parseSnapshot(s).ok)
 })

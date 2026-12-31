@@ -1,5 +1,6 @@
 import { ExternalLink, Trash2 } from 'lucide-react'
 import { useStore } from '@/data/store'
+import { findTodo } from '@/data/selectors'
 import { useActiveProjects } from '@/data/useActiveProjects'
 import { useUi } from '@/data/ui'
 import { boardGroup, groupPatch } from './taskBoard'
@@ -19,11 +20,11 @@ export function EditTaskDialog({ todoId, onClose }: { todoId: string; onClose: (
   const projects = useActiveProjects()
   const updateTodo = useStore((s) => s.updateTodo)
   const moveTodo = useStore((s) => s.moveTodo)
-  // 改项目会让任务换到另一个项目下，所以按 todoId 在全部项目里找它的当前位置。
-  // 选择器返回 store 里已有的项目引用，不新建对象，否则每次读取都判定为变化而无限重渲染。
-  const project = useStore((s) => s.projects.find((p) => p.todos.some((t) => t.id === todoId)))
-  const todo = project?.todos.find((t) => t.id === todoId)
-  if (!project || !todo) return null
+  // 改项目会让任务换到另一处，所以按 todoId 找它的当前位置。
+  // 选择器返回 store 里已有的引用，不新建对象，否则每次读取都判定为变化而无限重渲染。
+  const project = useStore((s) => findTodo(s, todoId)?.project)
+  const todo = useStore((s) => findTodo(s, todoId)?.todo)
+  if (!todo) return null
   const patch = (p: Partial<Todo>) => updateTodo(todo.id, p)
 
   return (
@@ -44,7 +45,7 @@ export function EditTaskDialog({ todoId, onClose }: { todoId: string; onClose: (
             <Trash2 /> 删除
           </Button>
         ),
-        end: (
+        end: project ? (
           <Button
             variant="ghost"
             onClick={() => {
@@ -54,7 +55,7 @@ export function EditTaskDialog({ todoId, onClose }: { todoId: string; onClose: (
           >
             <ExternalLink /> 打开项目
           </Button>
-        ),
+        ) : null,
       }}
     >
       <div className="space-y-4">
@@ -67,7 +68,7 @@ export function EditTaskDialog({ todoId, onClose }: { todoId: string; onClose: (
         />
         <TaskFields
           projects={projects}
-          projectId={project.id}
+          projectId={project?.id ?? null}
           onProjectChange={(to) => moveTodo(todo.id, to)}
           group={boardGroup(todo)}
           onGroupChange={(g) => patch(groupPatch(g))}

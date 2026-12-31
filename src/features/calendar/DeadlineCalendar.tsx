@@ -12,7 +12,7 @@ import {
 import { zhCN } from 'date-fns/locale'
 import { CalendarDays, CalendarPlus, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useStore } from '@/data/store'
-import { useActiveProjects } from '@/data/useActiveProjects'
+import { visibleTodos } from '@/data/selectors'
 import { useUi } from '@/data/ui'
 import { toast } from '@/shared/lib/toast'
 import { fmtMD, parse, today } from '@/shared/lib/date'
@@ -30,14 +30,15 @@ const WEEKDAY_CN = ['日', '一', '二', '三', '四', '五', '六'] as const
 /** 以周日为起点的一周，仅用于本日历视图；回顾页的周统计仍按周一起算。 */
 const weekStartSun = (d: Date) => startOfWeek(d, { weekStartsOn: 0 })
 
-type EventItem = { project: Project; todoId: string; title: string; done: boolean }
+type EventItem = { project: Project | null; todoId: string; title: string; done: boolean }
 
 /** 拖动中的状态：包含放下时写回新日期所需的信息。 */
-type DragPayload = { projectId: string; todoId: string; title: string; fromKey: string }
+type DragPayload = { todoId: string; title: string; fromKey: string }
 
 /** 仿 苹果日历的月视图，铺满视口：一行星期标题，下面是均分到底部的周行。每个日期格列出当天到期的内容（任务，圆点颜色为项目颜色）。过去的日期变暗，今天的数字显示实心圆。月份标签打开 react-day-picker 弹层，可跳转到任意月份。 */
 export function DeadlineCalendar() {
-  const projects = useActiveProjects()
+  const projects = useStore((s) => s.projects)
+  const inbox = useStore((s) => s.inbox)
   const updateTodo = useStore((s) => s.updateTodo)
   const [anchor, setAnchor] = useState<Date>(() => new Date())
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -68,18 +69,11 @@ export function DeadlineCalendar() {
       if (arr) arr.push(e)
       else map.set(key, [e])
     }
-    for (const p of projects) {
-      for (const t of p.todos) {
-        push(t.endDate, {
-          project: p,
-          todoId: t.id,
-          title: t.title || '未命名任务',
-          done: t.done,
-        })
-      }
+    for (const { project, todo: t } of visibleTodos({ projects, inbox })) {
+      push(t.endDate, { project, todoId: t.id, title: t.title || '未命名任务', done: t.done })
     }
     return map
-  }, [projects])
+  }, [projects, inbox])
 
   // 在跳转用的迷你日历中带标记圆点的日期。
   const todoDates = useMemo(() => {
@@ -303,7 +297,6 @@ export function DeadlineCalendar() {
                         onClick={() => openTodo(e.todoId)}
                         onDragStart={() => {
                           dragRef.current = {
-                            projectId: e.project.id,
                             todoId: e.todoId,
                             title: e.title,
                             fromKey: key,
@@ -371,7 +364,7 @@ function EventChip({
     <button
       type="button"
       onClick={onClick}
-      title={`${e.title}（${e.project.title || '未命名项目'}）`}
+      title={e.project ? `${e.title}（${e.project.title || '未命名项目'}）` : e.title}
       {...dragProps}
       className={cn(
         'flex w-full items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-left text-sm leading-4 transition-colors hover:bg-hover focus-ring',
@@ -381,7 +374,7 @@ function EventChip({
       <span
         aria-hidden
         className="size-1.5 shrink-0 rounded-full"
-        style={{ background: e.project.color }}
+        style={{ background: e.project?.color ?? 'var(--muted-foreground)' }}
       />
       <span
         className={cn(

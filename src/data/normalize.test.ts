@@ -184,7 +184,7 @@ test('exportJSON round trip keeps known fields and drops unknown ones', () => {
   }
   assert.equal(back.projects[0].extra, undefined)
   assert.equal(back.sessions.length, 0)
-  assert.equal(SCHEMA_VERSION, 13)
+  assert.equal(SCHEMA_VERSION, 14)
 })
 
 test('normalizeState heals a blob with null projects as empty', () => {
@@ -402,4 +402,16 @@ test('normalizeReviews：结果缺 verdict 的整条丢弃，状态只认取值�
   ])[0]
   assert.equal(weird.model, null)
   assert.equal(weird.result.status, null)
+})
+
+test('Schema 14：旧数据没有 inbox 时为空，导出与再导入保留未加入项目的任务', () => {
+  assert.deepEqual(normalizeState({ projects: [], version: 13 }).inbox, [])
+  const inbox = [
+    { id: 'i1', title: '买牛奶', endDate: '2027-01-02', done: false, stage: '', pending: true },
+  ]
+  const state = importJSON(
+    JSON.stringify({ projects: [], inbox: [{ ...inbox[0], extra: 1 }], version: 14 }),
+  )
+  assert.deepEqual(state.inbox, inbox)
+  assert.deepEqual(importJSON(exportJSON(state)).inbox, inbox)
 })

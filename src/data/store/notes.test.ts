@@ -234,6 +234,7 @@ test('清空与导入都带上笔记，撤销后笔记回来', () => {
     sessions: [],
     notes: [],
     reviews: [],
+    inbox: [],
     version: SCHEMA_VERSION,
   })
   assert.deepEqual(useStore.getState().notes, [])

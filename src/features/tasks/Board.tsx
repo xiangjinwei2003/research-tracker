@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { format } from 'date-fns'
 import { zhCN } from 'date-fns/locale'
-import { CircleCheck, Plus, Search } from 'lucide-react'
+import { CircleCheck, Mic, Plus, Search } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useActiveProjects } from '@/data/useActiveProjects'
 import { parse, today } from '@/shared/lib/date'
@@ -9,6 +9,7 @@ import {
   BOARD_GROUPS,
   boardGroup,
   buildBoard,
+  NO_PROJECT,
   type BoardFilters,
   type BoardGroup,
   type DueFilter,
@@ -19,6 +20,10 @@ import { IconButton } from '@/shared/components/IconButton'
 import { Hint } from '@/shared/components/Hint'
 import { TaskRow } from './TaskRow'
 import { NewTaskDialog, type NewTaskTarget } from './NewTaskDialog'
+import { useSample } from '@/platform/sample'
+import { getDesktop } from '@/platform/desktop'
+import { useVoiceCapture } from '@/features/capture/useVoiceCapture'
+import { VoiceCaptureDialog } from '@/features/capture/VoiceCaptureDialog'
 import { Dashboard } from '@/features/projects/Dashboard'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/ui/button'
@@ -32,6 +37,7 @@ import { groupMeta, dueLabelText } from './boardMeta'
 
 export function Board() {
   const projects = useStore((s) => s.projects)
+  const inbox = useStore((s) => s.inbox)
   const [query, setQuery] = useState('')
   const [projectId, setProjectId] = useState('all')
   const [due, setDue] = useState<DueFilter>('any')
@@ -49,17 +55,23 @@ export function Board() {
   } = useBoardDrag()
   const activeProjects = useActiveProjects()
   const effectiveProjectId =
-    projectId === 'all' || activeProjects.some((p) => p.id === projectId) ? projectId : 'all'
+    projectId === 'all' ||
+    projectId === NO_PROJECT ||
+    activeProjects.some((p) => p.id === projectId)
+      ? projectId
+      : 'all'
   const now = today()
   const filters: BoardFilters = useMemo(
     () => ({ today: now, query, projectId: effectiveProjectId, due }),
     [now, query, effectiveProjectId, due],
   )
-  const result = useMemo(() => buildBoard(projects, filters), [projects, filters])
+  const result = useMemo(() => buildBoard({ projects, inbox }, filters), [projects, inbox, filters])
   // 标题下的摘要按全部未完成任务统计，不受筛选影响。
   const totals = useMemo(
-    () => buildBoard(projects, { today: now, query: '', projectId: 'all', due: 'any' }).stats,
-    [projects, now],
+    () =>
+      buildBoard({ projects, inbox }, { today: now, query: '', projectId: 'all', due: 'any' })
+        .stats,
+    [projects, inbox, now],
   )
   const filtered = !!query.trim() || effectiveProjectId !== 'all' || due !== 'any'
   const filterCount = (effectiveProjectId !== 'all' ? 1 : 0) + (due !== 'any' ? 1 : 0)
@@ -67,7 +79,10 @@ export function Board() {
     group,
     items: result.items.filter((x) => boardGroup(x.todo) === group),
   }))
-  const projectName = activeProjects.find((p) => p.id === effectiveProjectId)?.title || '未命名项目'
+  const projectName =
+    effectiveProjectId === NO_PROJECT
+      ? '未加入项目'
+      : activeProjects.find((p) => p.id === effectiveProjectId)?.title || '未命名项目'
 
   const clearFilters = () => {
     setQuery('')
@@ -79,30 +94,37 @@ export function Board() {
     clearFilters()
     setDue(next)
   }
+  /** 新建任务默认加入当前筛选的项目，没有筛选时由弹窗决定。 */
+  const newTaskProject =
+    effectiveProjectId === 'all'
+      ? undefined
+      : effectiveProjectId === NO_PROJECT
+        ? null
+        : effectiveProjectId
   const openTaskDialog = (group: BoardGroup = 'pending') =>
-    setNewTask({
-      group,
-      projectId: effectiveProjectId === 'all' ? undefined : effectiveProjectId,
-    })
+    setNewTask({ group, projectId: newTaskProject })
   /** 新任务被当前筛选隐藏时清除筛选，保证建完就能看到；看得到就不动筛选。 */
-  const revealCreated = (createdProjectId: string, todoId: string) => {
-    const visible = buildBoard(useStore.getState().projects, filters).items.some(
-      (x) => x.project.id === createdProjectId && x.todo.id === todoId,
-    )
+  const revealCreated = (todoIds: string[]) => {
+    const shown = new Set(buildBoard(useStore.getState(), filters).items.map((x) => x.todo.id))
+    const visible = todoIds.every((id) => shown.has(id))
     if (visible) return
     clearFilters()
   }
-  // N 新建任务，/ 聚焦搜索。
+  // 识别语音要运行本机程序，整理要调用 Claude，两样都有时才显示。
+  const canCapture = useSample() !== null && getDesktop() !== null
+  const capture = useVoiceCapture(revealCreated)
+  const openCapture = useEffectEvent(capture.open)
+  // N 新建任务，V 语音添加，/ 聚焦搜索。
   const searchRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!isBareShortcut(e, overlayIsOpen(document))) return
       if (e.key === 'n' || e.key === 'N') {
         e.preventDefault()
-        setNewTask({
-          group: 'pending',
-          projectId: effectiveProjectId === 'all' ? undefined : effectiveProjectId,
-        })
+        setNewTask({ group: 'pending', projectId: newTaskProject })
+      } else if (canCapture && (e.key === 'v' || e.key === 'V')) {
+        e.preventDefault()
+        openCapture()
       } else if (e.key === '/') {
         e.preventDefault()
         searchRef.current?.focus()
@@ -110,7 +132,7 @@ export function Board() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [effectiveProjectId])
+  }, [newTaskProject, canCapture])
   const todayDate = parse(now) ?? new Date()
   const dateLine = (
     <>
@@ -151,52 +173,61 @@ export function Board() {
           title="任务"
           subtitle={dateLine}
           actions={
-            activeProjects.length ? (
-              <>
-                <label className="relative flex h-8 min-w-0 items-center">
-                  <Search
-                    size={15}
-                    className="pointer-events-none absolute left-2.5 text-muted-foreground"
-                    aria-hidden
-                  />
-                  <Input
-                    ref={searchRef}
-                    variant="quiet"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="搜索"
-                    aria-label="搜索任务或项目"
-                    aria-keyshortcuts="/"
-                    className="w-40 pl-8 pr-2 max-sm:w-24"
-                  />
-                </label>
-                <BoardFilterMenu
-                  due={due}
-                  onDueChange={setDue}
-                  projectId={effectiveProjectId}
-                  onProjectChange={setProjectId}
-                  projects={activeProjects}
-                  count={filterCount}
+            <>
+              <label className="relative flex h-8 min-w-0 items-center">
+                <Search
+                  size={15}
+                  className="pointer-events-none absolute left-2.5 text-muted-foreground"
+                  aria-hidden
                 />
-                <Hint label="新建任务" shortcut="N">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => openTaskDialog()}
-                    className="ml-1 max-sm:w-8 max-sm:px-0"
-                    aria-label="新建任务"
-                    aria-keyshortcuts="N"
-                  >
-                    <Plus />
-                    <span className="max-sm:hidden">新建任务</span>
-                  </Button>
-                </Hint>
-              </>
-            ) : undefined
+                <Input
+                  ref={searchRef}
+                  variant="quiet"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="搜索"
+                  aria-label="搜索任务或项目"
+                  aria-keyshortcuts="/"
+                  className="w-40 pl-8 pr-2 max-sm:w-24"
+                />
+              </label>
+              <BoardFilterMenu
+                due={due}
+                onDueChange={setDue}
+                projectId={effectiveProjectId}
+                onProjectChange={setProjectId}
+                projects={activeProjects}
+                count={filterCount}
+              />
+              {canCapture ? (
+                <IconButton
+                  label="语音添加任务"
+                  shortcut="V"
+                  aria-keyshortcuts="V"
+                  className="size-8"
+                  onClick={capture.open}
+                >
+                  <Mic size={16} />
+                </IconButton>
+              ) : null}
+              <Hint label="新建任务" shortcut="N">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => openTaskDialog()}
+                  className="ml-1 max-sm:w-8 max-sm:px-0"
+                  aria-label="新建任务"
+                  aria-keyshortcuts="N"
+                >
+                  <Plus />
+                  <span className="max-sm:hidden">新建任务</span>
+                </Button>
+              </Hint>
+            </>
           }
         />
 
-        {activeProjects.length ? (
+        {activeProjects.length || inbox.length ? (
           <>
             {filtered ? (
               <div className="mt-4 flex flex-wrap items-center gap-1.5 text-sm">
@@ -261,7 +292,7 @@ export function Board() {
                       {items.length ? (
                         <ul className="mt-0.5">
                           {items.map((item) => {
-                            const key = `${item.project.id}:${item.todo.id}`
+                            const key = item.todo.id
                             return (
                               <TaskRow
                                 key={key}
@@ -274,7 +305,7 @@ export function Board() {
                                   setDraggingKey(key)
                                   setDragActive(true)
                                   const payload = JSON.stringify({
-                                    projectId: item.project.id,
+                                    projectId: item.project?.id ?? NO_PROJECT,
                                     todoId: item.todo.id,
                                   })
                                   e.dataTransfer.effectAllowed = 'move'
@@ -310,7 +341,12 @@ export function Board() {
       <div className="mx-auto mt-12 w-full max-w-[66rem] px-4 sm:px-6">
         <Dashboard showArchived={false} draggableTodos collapsible={activeProjects.length > 0} />
       </div>
-      <NewTaskDialog target={newTask} onClose={() => setNewTask(null)} onCreated={revealCreated} />
+      <VoiceCaptureDialog capture={capture} />
+      <NewTaskDialog
+        target={newTask}
+        onClose={() => setNewTask(null)}
+        onCreated={(id) => revealCreated([id])}
+      />
     </main>
   )
 }

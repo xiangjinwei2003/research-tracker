@@ -88,7 +88,7 @@ export interface Todo {
   /** 截止日期，ISO 格式 YYYY-MM-DD。 */
   endDate: string
   done: boolean
-  /** 阶段 ID，引用项目 `stages` 中的某个阶段。 */
+  /** 阶段 ID，引用项目 `stages` 中的某个阶段。未加入项目的任务为 ''。 */
   stage: Stage
   /** Importance / priority (drives the 本周 view ordering); absent = 'normal'. */
   priority?: Priority
@@ -299,6 +299,8 @@ export const REVIEW_PROBLEM_CHARS = 200
 
 export interface AppState {
   projects: Project[]
+  /** 未加入项目的任务，Schema 14 起。 */
+  inbox: Todo[]
   /** 已记录的专注，最新的在前。 */
   sessions: FocusSession[]
   /** 每日笔记，Schema 8 起。 */

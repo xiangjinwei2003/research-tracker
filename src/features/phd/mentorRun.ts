@@ -70,7 +70,13 @@ export async function runReview(i: {
   const evidence = await gatherEvidence({
     now,
     from,
-    store: { projects: st.projects, sessions: st.sessions, notes: st.notes, reviews: st.reviews },
+    store: {
+      projects: st.projects,
+      inbox: st.inbox,
+      sessions: st.sessions,
+      notes: st.notes,
+      reviews: st.reviews,
+    },
     planDir,
     signal,
   })

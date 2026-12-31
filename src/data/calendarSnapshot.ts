@@ -1,4 +1,4 @@
-import type { Project } from './types'
+import type { AppState, Project, Todo } from './types'
 
 /**
  * 浏览器为 苹果日历订阅上传的内容。只包含白名单字段，备注、优先级等其他数据不会离开本机。
@@ -7,6 +7,7 @@ import type { Project } from './types'
  */
 export interface CalendarTodo {
   id: string
+  /** 未加入项目的任务为 ''，下面的 project 也为 ''。 */
   projectId: string
   /** 项目标题。 */
   project: string
@@ -21,24 +22,28 @@ export interface CalendarSnapshot {
   todos: CalendarTodo[]
 }
 
-/** 只保留日历会显示的内容：未完成且有截止日期的任务，所属项目未归档（与应用内日历视图一致）。存储的数据更少，并且不影响日历的编辑会使快照保持不变，客户端因此可以跳过上传。 */
-export function buildSnapshot(projects: Project[]): CalendarSnapshot {
-  const todos: CalendarTodo[] = []
-  for (const p of projects) {
-    if (p.archived) continue
-    for (const t of p.todos) {
+/** 只保留日历会显示的内容：未完成且有截止日期的任务，所属项目未归档或未加入项目（与应用内日历视图一致）。存储的数据更少，并且不影响日历的编辑会使快照保持不变，客户端因此可以跳过上传。 */
+export function buildSnapshot({
+  projects,
+  inbox,
+}: Pick<AppState, 'projects' | 'inbox'>): CalendarSnapshot {
+  const out: CalendarTodo[] = []
+  const push = (todos: Todo[], project: Project | null) => {
+    for (const t of todos) {
       if (t.done || !t.endDate) continue
-      todos.push({
+      out.push({
         id: t.id,
-        projectId: p.id,
-        project: p.title,
+        projectId: project?.id ?? '',
+        project: project?.title ?? '',
         title: t.title,
         due: t.endDate,
         done: t.done,
       })
     }
   }
-  return { v: 1, todos }
+  for (const p of projects) if (!p.archived) push(p.todos, p)
+  push(inbox, null)
+  return { v: 1, todos: out }
 }
 
 /** 服务端对上传内容的校验。把白名单字段复制到新对象中，任何不符合预期的结构都会被拒绝并给出原因。 */

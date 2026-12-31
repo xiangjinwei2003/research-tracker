@@ -12,7 +12,7 @@ export const LEGACY_PERSIST_NAME = 'research-tracker-v1'
 
 export type Persisted = Pick<
   AppState,
-  'projects' | 'sessions' | 'notes' | 'reviews' | 'version'
+  'projects' | 'inbox' | 'sessions' | 'notes' | 'reviews' | 'version'
 > & {
   activeTimer: ActiveTimer | null
 }
@@ -98,6 +98,7 @@ export function asEnvelope(parsed: unknown): StorageValue<Persisted> | null {
     return {
       state: {
         projects: obj.projects,
+        inbox: Array.isArray(obj.inbox) ? obj.inbox : [],
         sessions: Array.isArray(obj.sessions) ? obj.sessions : [],
         notes: Array.isArray(obj.notes) ? obj.notes : [],
         reviews: Array.isArray(obj.reviews) ? obj.reviews : [],

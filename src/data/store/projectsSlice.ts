@@ -6,6 +6,7 @@ import { findTodo } from '@/data/selectors'
 
 export const createProjectsSlice: SliceCreator<ProjectsSlice> = (set, get) => ({
   projects: [],
+  inbox: [],
 
   addProject: (p) => {
     const id = uid()
@@ -96,59 +97,58 @@ export const createProjectsSlice: SliceCreator<ProjectsSlice> = (set, get) => ({
 
   addTodo: (projectId, t) => {
     const id = uid()
-    set((s) => ({
-      projects: s.projects.map((p) =>
-        p.id !== projectId
-          ? p
-          : {
-              ...p,
-              todos: [
-                ...p.todos,
-                {
-                  id,
-                  title: '',
-                  // 没选日期就是没有日期，不默认记成今天到期。
-                  endDate: '',
-                  done: false,
-                  stage: p.stage,
-                  priority: 'normal',
-                  // 调用方没指定优先级的新任务先进待分配组。
-                  ...(t?.priority ? {} : { pending: true }),
-                  ...t,
-                },
-              ],
-              updatedAt: stamp(),
-            },
-      ),
-    }))
+    const create = (stage: string): Todo => ({
+      id,
+      title: '',
+      // 没选日期就是没有日期，不默认记成今天到期。
+      endDate: '',
+      done: false,
+      stage,
+      priority: 'normal',
+      // 调用方没指定优先级的新任务先进待分配组。
+      ...(t?.priority ? {} : { pending: true }),
+      ...t,
+    })
+    set((s) =>
+      projectId === null
+        ? { inbox: [...s.inbox, create('')] }
+        : {
+            projects: s.projects.map((p) =>
+              p.id !== projectId
+                ? p
+                : { ...p, todos: [...p.todos, create(p.stage)], updatedAt: stamp() },
+            ),
+          },
+    )
     return id
   },
 
   updateTodo: (todoId, patch) => {
-    set((s) => ({
-      projects: mapTodo(s.projects, todoId, (t) => {
+    set((s) =>
+      mapTodo(s, todoId, (t) => {
         const next = withDoneAt(t, { ...t, ...patch })
         // 指定优先级即离开待分配组。
         if (patch.priority && patch.pending === undefined) delete next.pending
         return next
       }),
-    }))
+    )
   },
 
   removeTodo: (todoId) => {
-    const found = findTodo(get().projects, todoId)
+    const found = findTodo(get(), todoId)
     if (!found) return ''
     const { project, todo } = found
     const entry = makeUndo(
-      { kind: 'todo-removed', projectId: project.id, todo, index: project.todos.indexOf(todo) },
+      {
+        kind: 'todo-removed',
+        projectId: project?.id ?? null,
+        todo,
+        index: (project?.todos ?? get().inbox).indexOf(todo),
+      },
       `已删除任务「${todo.title || '未命名'}」`,
     )
     set((s) => ({
-      projects: s.projects.map((p) =>
-        p.id !== project.id
-          ? p
-          : { ...p, todos: p.todos.filter((t) => t.id !== todoId), updatedAt: stamp() },
-      ),
+      ...withoutTodo(s, todoId),
       undoStack: pushUndo(s, entry),
     }))
     return entry.token
@@ -156,21 +156,23 @@ export const createProjectsSlice: SliceCreator<ProjectsSlice> = (set, get) => ({
 
   moveTodo: (todoId, toProjectId) => {
     set((s) => {
-      const found = findTodo(s.projects, todoId)
+      const found = findTodo(s, todoId)
+      if (!found || (found.project?.id ?? null) === toProjectId) return {}
+      const { todo } = found
+      if (toProjectId === null) {
+        const rest = withoutTodo(s, todoId)
+        return { ...rest, inbox: [...rest.inbox, { ...todo, stage: '' }] }
+      }
       const to = s.projects.find((p) => p.id === toProjectId)
-      if (!found || !to || found.project === to) return {}
-      const { project: from, todo } = found
+      if (!to) return {}
       const moved: Todo = to.stages.some((st) => st.id === todo.stage)
         ? todo
         : { ...todo, stage: to.stage }
-      const now = stamp()
+      const rest = withoutTodo(s, todoId)
       return {
-        projects: s.projects.map((p) =>
-          p === from
-            ? { ...p, todos: p.todos.filter((t) => t.id !== todoId), updatedAt: now }
-            : p === to
-              ? { ...p, todos: [...p.todos, moved], updatedAt: now }
-              : p,
+        ...rest,
+        projects: rest.projects.map((p) =>
+          p.id === to.id ? { ...p, todos: [...p.todos, moved], updatedAt: stamp() } : p,
         ),
       }
     })
@@ -185,9 +187,7 @@ export const createProjectsSlice: SliceCreator<ProjectsSlice> = (set, get) => ({
   },
 
   toggleTodoDone: (todoId) => {
-    set((s) => ({
-      projects: mapTodo(s.projects, todoId, (t) => withDoneAt(t, { ...t, done: !t.done })),
-    }))
+    set((s) => mapTodo(s, todoId, (t) => withDoneAt(t, { ...t, done: !t.done })))
   },
 })
 
@@ -201,11 +201,28 @@ function withDoneAt(before: Todo, after: Todo): Todo {
   return after
 }
 
-/** 改动一个任务：只重建它所在的项目，并更新该项目的 updatedAt。 */
-function mapTodo(projects: Project[], todoId: string, change: (todo: Todo) => Todo): Project[] {
-  return projects.map((p) =>
-    p.todos.some((t) => t.id === todoId)
-      ? { ...p, todos: p.todos.map((t) => (t.id === todoId ? change(t) : t)), updatedAt: stamp() }
-      : p,
-  )
+type TodoHome = Pick<ProjectsSlice, 'projects' | 'inbox'>
+
+/** 改动一个任务：在项目里的只重建它所在的项目并更新该项目的 updatedAt，未加入项目的只重建 inbox。 */
+function mapTodo(s: TodoHome, todoId: string, change: (todo: Todo) => Todo): Partial<TodoHome> {
+  const apply = (todos: Todo[]) => todos.map((t) => (t.id === todoId ? change(t) : t))
+  if (s.inbox.some((t) => t.id === todoId)) return { inbox: apply(s.inbox) }
+  return { projects: s.projects.map((p) => (has(p, todoId) ? withTodos(p, apply(p.todos)) : p)) }
+}
+
+/** 从所在的项目或 inbox 里去掉一个任务。 */
+function withoutTodo(s: TodoHome, todoId: string): TodoHome {
+  const drop = (todos: Todo[]) => todos.filter((t) => t.id !== todoId)
+  return {
+    projects: s.projects.map((p) => (has(p, todoId) ? withTodos(p, drop(p.todos)) : p)),
+    inbox: drop(s.inbox),
+  }
+}
+
+function has(p: Project, todoId: string): boolean {
+  return p.todos.some((t) => t.id === todoId)
+}
+
+function withTodos(p: Project, todos: Todo[]): Project {
+  return { ...p, todos, updatedAt: stamp() }
 }

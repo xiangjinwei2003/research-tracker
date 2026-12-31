@@ -15,7 +15,7 @@ import type {
 export type UndoKind =
   | { kind: 'project-removed'; project: Project; index: number }
   | { kind: 'project-archived'; id: string; prevArchived: boolean }
-  | { kind: 'todo-removed'; projectId: string; todo: Todo; index: number }
+  | { kind: 'todo-removed'; projectId: string | null; todo: Todo; index: number }
   | { kind: 'session-removed'; session: FocusSession; index: number }
   | { kind: 'note-removed'; note: NoteEntry; index: number }
   | { kind: 'replace-state'; prev: AppState }
@@ -27,6 +27,8 @@ export type UndoEntry = UndoKind & { token: string; label: string }
 /** 项目与任务 */
 export interface ProjectsSlice {
   projects: Project[]
+  /** 未加入项目的任务。 */
+  inbox: Todo[]
   addProject: (p: Omit<Project, 'id' | 'createdAt' | 'updatedAt' | 'archived'>) => string
   updateProject: (id: string, patch: Partial<Omit<Project, 'id' | 'createdAt'>>) => void
   /** 返回撤销 token；没有删除任何内容时返回 ''。 */
@@ -39,12 +41,13 @@ export interface ProjectsSlice {
    */
   reorderProjects: (ids: string[]) => void
   toggleProjectTag: (id: string, tag: ProjectTag) => void
-  addTodo: (projectId: string, t?: Partial<Todo>) => string
+  /** projectId 为 null 时加到未加入项目的任务里。 */
+  addTodo: (projectId: string | null, t?: Partial<Todo>) => string
   updateTodo: (todoId: string, patch: Partial<Todo>) => void
   /** 返回撤销 token；没有删除任何内容时返回 ''。 */
   removeTodo: (todoId: string) => string
   /** 把任务移到另一个项目，排在末尾；阶段在目标项目里不存在时改用目标项目的当前阶段。 */
-  moveTodo: (todoId: string, toProjectId: string) => void
+  moveTodo: (todoId: string, toProjectId: string | null) => void
   reorderTodos: (projectId: string, ids: string[]) => void
   toggleTodoDone: (todoId: string) => void
 }

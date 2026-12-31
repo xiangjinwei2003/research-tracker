@@ -47,7 +47,15 @@ beforeEach(() => {
 })
 
 const envelope: StorageValue<Persisted> = {
-  state: { projects: [], sessions: [], notes: [], reviews: [], activeTimer: null, version: 7 },
+  state: {
+    projects: [],
+    inbox: [],
+    sessions: [],
+    notes: [],
+    reviews: [],
+    activeTimer: null,
+    version: 7,
+  },
   version: 7,
 }
 

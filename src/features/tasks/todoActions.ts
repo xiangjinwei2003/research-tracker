@@ -8,8 +8,9 @@ import { primeChime, reminderEnabled, requestNotifyPermission } from '@/platform
  * 首页任务行、项目列表、项目详情都走这里，行为一致。
  */
 export function completeTodo(todoId: string) {
-  const { projects, updateTodo } = useStore.getState()
-  const title = findTodo(projects, todoId)?.todo.title
+  const state = useStore.getState()
+  const { updateTodo } = state
+  const title = findTodo(state, todoId)?.todo.title
   updateTodo(todoId, { done: true })
   toast({
     message: `已完成「${title || '未命名任务'}」`,
@@ -18,8 +19,9 @@ export function completeTodo(todoId: string) {
 }
 
 export function deleteTodo(todoId: string) {
-  const { projects, removeTodo, undo } = useStore.getState()
-  const title = findTodo(projects, todoId)?.todo.title
+  const state = useStore.getState()
+  const { removeTodo, undo } = state
+  const title = findTodo(state, todoId)?.todo.title
   const token = removeTodo(todoId)
   if (!token) return
   toast({
@@ -34,7 +36,7 @@ export function startTodoFocus(todoId: string, plannedMin: number) {
     primeChime()
     void requestNotifyPermission()
   }
-  const { projects, startTimer } = useStore.getState()
-  startTimer({ plannedMin, projectId: findTodo(projects, todoId)?.project.id, todoId })
+  const state = useStore.getState()
+  state.startTimer({ plannedMin, projectId: findTodo(state, todoId)?.project?.id, todoId })
   toast({ message: `开始专注 ${plannedMin} 分钟` })
 }

@@ -1,5 +1,5 @@
 import { Check, ListFilter } from 'lucide-react'
-import type { DueFilter } from './taskBoard'
+import { NO_PROJECT, type DueFilter } from './taskBoard'
 import { cn } from '@/shared/lib/cn'
 import {
   DropdownMenu,
@@ -15,7 +15,7 @@ import type { Project } from '@/data/types'
 interface Props {
   due: DueFilter
   onDueChange: (due: DueFilter) => void
-  /** 当前筛选的项目，'all' 为全部项目。 */
+  /** 当前筛选的项目，'all' 为全部项目，NO_PROJECT 为未加入项目。 */
   projectId: string
   onProjectChange: (projectId: string) => void
   /** 可选的项目（未归档）。 */
@@ -59,6 +59,10 @@ export function BoardFilterMenu({
         <DropdownMenuItem onSelect={() => onProjectChange('all')}>
           <Check className={projectId === 'all' ? '' : 'opacity-0'} />
           全部项目
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => onProjectChange(NO_PROJECT)}>
+          <Check className={projectId === NO_PROJECT ? '' : 'opacity-0'} />
+          未加入项目
         </DropdownMenuItem>
         {projects.map((p) => (
           <DropdownMenuItem key={p.id} onSelect={() => onProjectChange(p.id)}>

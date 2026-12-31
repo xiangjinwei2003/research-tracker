@@ -29,7 +29,7 @@ import {
 import { uid } from '@/shared/lib/id'
 import { today } from '@/shared/lib/date'
 
-export const SCHEMA_VERSION = 13
+export const SCHEMA_VERSION = 14
 
 const COLOR_FN = /^(oklch|oklab|lab|lch|rgb|rgba|hsl|hsla|hwb|color)\(/i
 const COLOR_BAD = /url\s*\(|image\s*\(|image-set\s*\(|-moz-binding/i
@@ -472,14 +472,27 @@ function reviewsOf(s: Record<string, unknown>, version: number): MentorReview[] 
   return version < 12 ? migrateAnalyses(s.analyses) : normalizeReviews(s.reviews)
 }
 
+/** 未加入项目的任务没有阶段。Schema 14 之前的数据没有这个字段，为空数组。 */
+function inboxOf(raw: unknown): Todo[] {
+  return objects(raw).map((t) => normalizeTodo(t, new Set(), ''))
+}
+
 export function normalizeState(raw: unknown): AppState {
   const s = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : undefined
   if (!s || !Array.isArray(s.projects)) {
-    return { projects: [], sessions: [], notes: [], reviews: [], version: SCHEMA_VERSION }
+    return {
+      projects: [],
+      inbox: [],
+      sessions: [],
+      notes: [],
+      reviews: [],
+      version: SCHEMA_VERSION,
+    }
   }
   const version = typeof s.version === 'number' ? s.version : SCHEMA_VERSION
   return {
     projects: withDefaultColors(s.projects.map(normalizeProject)),
+    inbox: inboxOf(s.inbox),
     sessions: sessionsOf(s.sessions, version),
     notes: normalizeNotes(s.notes),
     reviews: reviewsOf(s, version),
@@ -510,6 +523,7 @@ export function importJSON(text: string): AppState {
     projects: (version < 11 ? toRadixPresetColors : (p: Project[]) => p)(
       withDefaultColors(inner.projects.map(normalizeProject)),
     ),
+    inbox: inboxOf(inner.inbox),
     sessions: sessionsOf(inner.sessions, version),
     notes: normalizeNotes(inner.notes),
     reviews: reviewsOf(inner as Record<string, unknown>, version),

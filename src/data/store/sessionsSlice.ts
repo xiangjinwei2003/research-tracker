@@ -1,5 +1,6 @@
 import { type FocusSession } from '@/data/types'
 import { uid } from '@/shared/lib/id'
+import { findTodo } from '@/data/selectors'
 import { makeUndo, pushUndo } from './helpers'
 import type { SessionsSlice, SliceCreator } from './types'
 
@@ -11,7 +12,7 @@ export const createSessionsSlice: SliceCreator<SessionsSlice> = (set, get) => ({
     // 记录当前正在运行的倒计时；不足 1 分钟则丢弃。
     get().completeTimer({ early: true })
     const project = projectId ? get().projects.find((p) => p.id === projectId) : undefined
-    const todo = todoId ? project?.todos.find((t) => t.id === todoId) : undefined
+    const todo = todoId ? findTodo(get(), todoId)?.todo : undefined
     set({
       activeTimer: {
         startedAt: Date.now(),
