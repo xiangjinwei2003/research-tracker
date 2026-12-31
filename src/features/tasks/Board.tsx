@@ -226,7 +226,9 @@ export function Board() {
             ) : null}
 
             {result.items.length || dragActive ? (
-              <div className="mt-6 space-y-6">
+              // 任务行的列：勾选框、项目、标题与备注、操作、日期；窄窗口没有日期列。
+              // 列宽在这里统一决定，分组、列表与任务行都用 subgrid 继承。
+              <div className="mt-6 grid grid-cols-[auto_fit-content(4rem)_minmax(0,1fr)_auto] gap-x-2.5 gap-y-6 @2xl/pane:grid-cols-[auto_fit-content(9rem)_minmax(0,1fr)_auto_auto] @2xl/pane:gap-x-3.5">
                 {sections.map(({ group, items }) => {
                   if (!items.length && !dragActive) return null
                   const meta = groupMeta(group)
@@ -243,7 +245,7 @@ export function Board() {
                       }}
                       onDrop={(e) => handleDrop(group, e)}
                       className={cn(
-                        'rounded-xl transition-[background-color,box-shadow]',
+                        'col-span-full grid grid-cols-subgrid rounded-xl transition-[background-color,box-shadow] *:col-span-full',
                         overCol === group && 'drop-target',
                       )}
                       aria-label={`${meta.label}（${items.length} 项）`}
@@ -265,7 +267,7 @@ export function Board() {
                         }
                       />
                       {items.length ? (
-                        <ul className="mt-0.5">
+                        <ul className="mt-0.5 grid grid-cols-subgrid">
                           {items.map((item) => {
                             const key = item.todo.id
                             return (

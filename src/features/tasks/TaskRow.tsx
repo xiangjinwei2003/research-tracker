@@ -1,5 +1,5 @@
 import { useRef, useState, type DragEvent } from 'react'
-import { CalendarDays, ExternalLink, Ellipsis, Flag, StickyNote, Timer } from 'lucide-react'
+import { CalendarDays, ExternalLink, Ellipsis, Timer } from 'lucide-react'
 import { useStore } from '@/data/store'
 import { useUi } from '@/data/ui'
 import { PRIORITY_META, PRIORITY_ORDER, todoPriority, type Project, type Todo } from '@/data/types'
@@ -37,6 +37,12 @@ interface Props {
   onDragEnd: () => void
 }
 
+/**
+ * 首页任务列表的一行：勾选框、项目、标题与备注、操作、截止日期。
+ * 各列的宽度由 Board 的网格统一决定，每一层用 subgrid 继承，所有分组的项目与标题因此对齐；
+ * 窄窗口没有日期列，日期换到标题下面。
+ * 打开详情的按钮横跨项目到日期各列，操作按钮叠在它上面，所以都写明第一行。
+ */
 export function TaskRow({ project, todo, today, dragging, onDragStart, onDragEnd }: Props) {
   const updateTodo = useStore((s) => s.updateTodo)
   const openProject = useUi((s) => s.openProject)
@@ -96,7 +102,7 @@ export function TaskRow({ project, todo, today, dragging, onDragStart, onDragEnd
             onDragStart={onDragStart}
             onDragEnd={onDragEnd}
             className={cn(
-              'reveal-scope relative flex items-start gap-3 rounded-lg px-2 py-1.5 transition-[background-color,opacity] hover:bg-hover data-[state=open]:bg-hover has-[[data-state=open]]:bg-hover',
+              'reveal-scope relative col-span-full grid grid-cols-subgrid items-start rounded-lg px-2 py-1.5 transition-[background-color,opacity] hover:bg-hover data-[state=open]:bg-hover has-[[data-state=open]]:bg-hover',
               dragging && 'opacity-40',
               checking && 'opacity-60',
             )}
@@ -111,52 +117,49 @@ export function TaskRow({ project, todo, today, dragging, onDragStart, onDragEnd
               ref={titleRef}
               type="button"
               onClick={() => openTodo(todo.id)}
-              className="flex min-w-0 flex-1 cursor-default flex-col rounded-sm text-left focus-ring @3xl/pane:flex-row @3xl/pane:items-baseline @3xl/pane:gap-4"
+              className="col-start-2 col-end-4 row-start-1 grid cursor-default grid-cols-subgrid items-baseline rounded-sm text-left focus-ring @2xl/pane:col-end-6"
             >
-              <span
-                className={cn(
-                  'block min-w-0 break-words text-base leading-6 text-foreground transition-colors @3xl/pane:flex-1',
-                  checking && 'text-muted-foreground line-through decoration-muted-foreground',
-                  !todo.title && 'italic text-muted-foreground',
-                )}
-              >
-                {title}
-              </span>
-              <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-sm leading-5 text-muted-foreground @3xl/pane:mt-0 @3xl/pane:max-w-[55%] @3xl/pane:flex-nowrap @3xl/pane:justify-end">
-                {project ? (
-                  <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
-                    <span
-                      aria-hidden
-                      className="size-2 shrink-0 rounded-full"
-                      style={{ background: project.color }}
-                    />
-                    <span className="truncate">{project.title || '未命名项目'}</span>
-                  </span>
-                ) : null}
-                {due ? (
-                  <span
-                    className={cn(
-                      'inline-flex shrink-0 items-center gap-1 tabular-nums',
-                      due.tone === 'overdue' && 'text-destructive',
-                      due.tone === 'today' && 'text-today',
-                    )}
-                  >
-                    {due.tone === 'overdue' ? <Flag size={11} strokeWidth={2.4} /> : null}
-                    {due.text}
-                  </span>
-                ) : null}
+              {project ? (
+                <span
+                  className="row-span-2 line-clamp-2 text-sm leading-[18px] wrap-anywhere text-muted-foreground @2xl/pane:row-span-1 @2xl/pane:line-clamp-1 @2xl/pane:break-all"
+                  title={project.title}
+                >
+                  {project.title || '未命名项目'}
+                </span>
+              ) : null}
+              <span className="col-start-2 flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+                <span
+                  className={cn(
+                    'min-w-0 break-words text-base leading-6 text-foreground transition-colors',
+                    checking && 'text-muted-foreground line-through decoration-muted-foreground',
+                    !todo.title && 'italic text-muted-foreground',
+                  )}
+                >
+                  {title}
+                </span>
+                {/* 宽窗口里标题后面放得下就接在同一行，否则换到下一行；过长时截断。 */}
                 {notes ? (
                   <span
-                    className="inline-flex min-w-0 max-w-[24rem] items-center gap-1 text-muted-foreground"
+                    className="max-w-[24rem] grow basis-full truncate text-sm leading-5 text-muted-foreground @2xl/pane:min-w-24 @2xl/pane:basis-0"
                     title={notes}
                   >
-                    <StickyNote size={11} className="shrink-0" />
-                    <span className="truncate">{notes}</span>
+                    {notes}
                   </span>
                 ) : null}
               </span>
+              {due ? (
+                <span
+                  className={cn(
+                    'col-start-2 text-sm leading-5 whitespace-nowrap tabular-nums text-muted-foreground @2xl/pane:col-start-4 @2xl/pane:text-right',
+                    due.tone === 'overdue' && 'text-destructive',
+                    due.tone === 'today' && 'text-today',
+                  )}
+                >
+                  {due.text}
+                </span>
+              ) : null}
             </button>
-            <div className="reveal -my-0.5 flex shrink-0 items-center gap-0.5">
+            <div className="reveal relative col-start-4 row-start-1 -my-0.5 flex items-center gap-0.5">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <IconButton label="开始专注" aria-label={`专注「${title}」`}>

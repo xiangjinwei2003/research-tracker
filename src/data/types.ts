@@ -132,7 +132,7 @@ export interface Project {
   /** 标签，按 PROJECT_TAG_ORDER 排序且不重复。Absent = 无标签。 */
   tags?: ProjectTag[]
   /**
-   * 项目身份色（单个 CSS 颜色字符串，如 oklch），任务行和项目列表里的圆点用它区分项目。
+   * 项目身份色（单个 CSS 颜色字符串，如 oklch），项目列表、日历、专注统计等处用它标出项目。首页任务行只写项目名。
    * 归一化后一定非空（未设置时从 PROJECT_COLOR_PRESETS 自动分配）。
    */
   color: string

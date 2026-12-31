@@ -5,7 +5,7 @@ import { Hint } from '@/shared/components/Hint'
 import { cn } from '@/shared/lib/cn'
 
 /**
- * 项目身份色的色块与预设色板。选中的颜色显示为任务行和项目列表里的圆点。
+ * 项目身份色的色块与预设色板。选中的颜色用在项目列表、日历与专注统计里。
  */
 export function ProjectColorPicker({
   value,
