@@ -74,7 +74,6 @@ export default function Review() {
       title={t('nav.review')}
       dockCompact
       dock={dock}
-      className="grid gap-8"
       actions={
         <Segmented
           label={t('review.scope')}
@@ -91,37 +90,37 @@ export default function Review() {
         />
       }
     >
-      <div>
-        <div className="flex flex-wrap items-end justify-between gap-x-4 pt-2 pb-4">
-          <Total stats={stats} />
-          <div className="-mr-2 ml-auto flex items-center">
-            <IconButton
-              label={t('review.previous')}
-              onClick={() => setAnchor(turnPeriod(scope, period, -1))}
-            >
-              <ChevronLeft aria-hidden />
-            </IconButton>
-            <Button variant="plain" onClick={() => setAnchor(today)}>
-              {periodText(scope, period)}
-            </Button>
-            <IconButton
-              label={t('review.next')}
-              disabled={period.current}
-              onClick={() => setAnchor(turnPeriod(scope, period, 1))}
-            >
-              <ChevronRight aria-hidden />
-            </IconButton>
+      <div className="review">
+        <div>
+          <div className="flex flex-wrap items-end justify-between gap-x-4 pt-3 pb-4">
+            <Total stats={stats} />
+            <div className="-mr-2 ml-auto flex items-center">
+              <IconButton
+                label={t('review.previous')}
+                onClick={() => setAnchor(turnPeriod(scope, period, -1))}
+              >
+                <ChevronLeft aria-hidden />
+              </IconButton>
+              <Button variant="plain" onClick={() => setAnchor(today)}>
+                {periodText(scope, period)}
+              </Button>
+              <IconButton
+                label={t('review.next')}
+                disabled={period.current}
+                onClick={() => setAnchor(turnPeriod(scope, period, 1))}
+              >
+                <ChevronRight aria-hidden />
+              </IconButton>
+            </div>
           </div>
+          <FocusBars
+            days={stats.days}
+            scope={scope}
+            today={today}
+            selected={selected}
+            onSelect={setPicked}
+          />
         </div>
-        <FocusBars
-          days={stats.days}
-          scope={scope}
-          today={today}
-          selected={selected}
-          onSelect={setPicked}
-        />
-      </div>
-      <div className="review-grid">
         <DayDetail iso={selected} today={today} rows={rows} />
         <Breakdown stats={stats} />
         <Hours hours={stats.hours} />

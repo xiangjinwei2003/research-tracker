@@ -18,7 +18,11 @@ function heat(minutes: number): string | undefined {
 /** 连续专注的天数与近半年的热力图，按全部记录计算，不随周月切换。 */
 export function Streak({ sessions, today }: { sessions: FocusSession[]; today: string }) {
   const streak = useMemo(() => streakDays(sessions, today), [sessions, today])
-  const weeks = useMemo(() => heatmapWeeks(sessions, HEAT_WEEKS, today), [sessions, today])
+  // 最近的一周在前，样式从右向左排。
+  const weeks = useMemo(
+    () => heatmapWeeks(sessions, HEAT_WEEKS, today).reverse(),
+    [sessions, today],
+  )
   return (
     <Section
       id="review.streak"

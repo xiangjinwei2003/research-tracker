@@ -2,6 +2,12 @@
 
 ## 改动记录
 
+2027年1月1日，回答「现在进行 UI 的升级，重构吧……重点优化数据的传输方式、用户体验（ux），界面设计（ui）」（`docs/tasks/2026-12-31_界面系统重构.md`）。
+功能节：「任务」窄窗口一句改为「窄窗口里项目名换到标题下面，备注在详情里」；「日历」补上窄窗口的形态；「笔记」补上「更多」菜单；「转为提示词」的入口与打开会话的方式改为现在的写法；「桌面集成」与「苹果日历订阅」的入口名称改为「设置」与「订阅日历」。其它节删除「首页四个数字来自现有本地数据……」一条（首页已没有这四个数字），补上窗口宽度与语言。
+开头英文简介末句「UI is in Chinese.」改为「UI in Chinese and English.」
+桌面版节第 5 条「桌面应用设置」改为「设置」。
+技术栈节依赖清单与目录树按新结构重写。
+
 2026年12月31日，回答「你看这里任务一多，有一点分不清哪是哪个项目了……我建议不要用颜色区分，因为我不记颜色」与「换成第 1 套」。
 功能节「任务」「支持搜索、项目、逾期……」之前新增一句「每行左侧固定一列写项目名，备注用小字跟在标题后面，截止日期在最右；窄窗口里备注和日期换到标题下面。」
 
@@ -71,27 +77,28 @@
 
 两种用法里，网络请求都只来自可选的「订阅到苹果日历」（默认关闭）和桌面版的 AI 调用，详见「数据与隐私」。
 
-> A local-first task list for academics juggling several papers at once: todos grouped by project, due dates, focus sessions and daily notes that can be turned into Claude Code prompts. The web build keeps data in localStorage. The desktop build runs as a claude.ai Artifact installed as a desktop app, stores data in a local file and uses the viewer's own Claude plan for AI features. An optional, off by default Apple Calendar subscription uploads titles and due dates of open todos to a small Vercel Function backed by Upstash Redis. UI is in Chinese.
+> A local-first task list for academics juggling several papers at once: todos grouped by project, due dates, focus sessions and daily notes that can be turned into Claude Code prompts. The web build keeps data in localStorage. The desktop build runs as a claude.ai Artifact installed as a desktop app, stores data in a local file and uses the viewer's own Claude plan for AI features. An optional, off by default Apple Calendar subscription uploads titles and due dates of open todos to a small Vercel Function backed by Upstash Redis. UI in Chinese and English.
 
 ---
 
 ## 功能
 
-- **任务**：首页是单列任务列表，显示全部未完成任务，按高、普通、低优先级和待分配分组，标题下写逾期与今天到期的数量，点击即筛选。每行左侧固定一列写项目名，备注用小字跟在标题后面，截止日期在最右；窄窗口里备注和日期换到标题下面。支持搜索、项目、逾期和未排期筛选、新建、完成撤销、专注与拖拽调级。列表下方是可折叠的项目列表。新建任务时在标题里按回车，先弹出截止日期的月历：方向键选日期，回车选定，再按回车创建；按 Esc 跳过日期。项目列表和项目详情里的快速添加，回车建好任务后同样弹出月历。
-- **日历** —— 整屏月视图（Apple Calendar 式），把所有 todo 的截止日期铺开；支持拖动事项直接改截止日期。
+- **任务**：首页是单列任务列表，显示全部未完成任务，按高、普通、低优先级和待分配分组，标题下写逾期与今天到期的数量，点击即筛选。每行左侧固定一列写项目名，备注用小字跟在标题后面，截止日期在最右；窄窗口里项目名换到标题下面，备注在详情里。支持搜索、项目、逾期和未排期筛选、新建、完成撤销、专注与拖拽调级。列表下方是可折叠的项目列表。新建任务时在标题里按回车，先弹出截止日期的月历：方向键选日期，回车选定，再按回车创建；按 Esc 跳过日期。项目列表和项目详情里的快速添加，回车建好任务后同样弹出月历。
+- **日历** —— 整屏月视图（Apple Calendar 式），把所有 todo 的截止日期铺开；支持拖动事项直接改截止日期。窄窗口里是小月历加选中那天的任务。
 - **回顾** —— 专注计时（番茄钟）记录与统计，按项目/事项汇总投入时间。
 - **归档**：收起已完成或搁置的项目，不占任务列表。
-- **笔记**：每天一页，今天在最上面，往下是更早有内容的日期。Enter 新建一条，Shift+Enter 换行，Tab 缩进，空行退格删除。每条可以关联项目或任务。宽窗口可以把今天的笔记固定在右侧，按 M 记一条。
-- **转为提示词**：笔记行上的发送按钮或 ⌘↩，把这条笔记连同子条目整理成提示词，通过 `claude://code/new` 在 Claude 桌面应用里新建一个 Claude Code 会话，提示词预填在输入框里，工作目录取关联项目的「本机目录」。桌面版在 Claude 里按下发送后，回到本应用时笔记下会显示这个会话的标题与最后活动时间，点「打开」回到这个会话。
-- **生成提示词（桌面版）**：在任务上右键（或任务行的「…」菜单）选「生成提示词」，内置的 Claude 根据任务名、项目、任务备注和关联到这个任务的笔记写一段简短的提示词：交代完整的任务，讲清楚为什么做，写明交付标准，怎么做留给 Claude；材料里找不到目的或交付标准时不编，让 Claude 动手前先问你；只有任务名时把任务写成一个根本性的提问。复制后自己打开 Claude 开始。笔记提示词编辑框里的「AI 整理」用同一套写法，把笔记整理清楚，可以恢复原文；笔记的提示词还可以写成项目里的 `docs/tasks/日期_标题.md`，新会话只收到文件路径。
+- **笔记**：每天一页，今天在最上面，往下是更早有内容的日期。Enter 新建一条，Shift+Enter 换行，Tab 缩进，空行退格删除。每条可以关联项目或任务。宽窗口可以把今天的笔记固定在右侧，按 M 记一条。其他操作在每条右侧的「更多」菜单里。
+- **转为提示词**：在笔记的「更多」菜单里选，或按 ⌘↩，把这条笔记连同子条目整理成提示词，通过 `claude://code/new` 在 Claude 桌面应用里新建一个 Claude Code 会话，提示词预填在输入框里，工作目录取关联项目的「本机目录」。桌面版在 Claude 里按下发送后，回到本应用时笔记下会显示发送时间与这个会话的标题，点一下回到这个会话。
+- **生成提示词（桌面版）**：在任务上右键（或任务行的「…」菜单）选「生成提示词」，内置的 Claude 根据任务名、项目、任务备注和关联到这个任务的笔记写一段简短的提示词：交代完整的任务，讲清楚为什么做，写明交付标准，怎么做留给 Claude；材料里找不到目的或交付标准时不编，让 Claude 动手前先问你；只有任务名时把任务写成一个根本性的提问。复制后自己打开 Claude 开始。笔记转为提示词时的「整理」用同一套写法，把笔记整理清楚，可以恢复原文；笔记的提示词还可以写成项目里的 `docs/tasks/日期_标题.md`，新会话只收到文件路径。
 - **博士申请（桌面版）**：侧栏单独一个分区。上面是本周各项目的专注、上周专注、完成的任务数和笔记条数，不调用 AI。「生成本周点评」读取你选定的申请计划目录里的 `当前状态.md`、`AGENTS.md`、最新一份 `reviews/` 周报，运行该目录的 `scripts/scan.sh 7`，读取各项目「本机目录」本周的 `git log`，结合本周与上周的专注、完成的任务、本周的笔记和两周内的截止，用 Claude 的 default 档给出总判断、各项目的更新与点评、对照安排、问题与建议、需要回答的问题。点评保存在数据里，之前的可以回看。
-- **桌面集成（桌面版）**：「数据管理 › 桌面应用设置」里开启全局快捷键 ⌃⌥N 记一条笔记、菜单栏显示专注倒计时、置顶笔记小窗；专注结束时发系统通知。
-- **苹果日历订阅**：日历页标题右侧「订阅到苹果日历」。开启后生成一个 `webcal://` 地址，苹果日历订阅它即可看到有到期日、未完成的待办（全天事件，标题为「[项目名] 标题」）。单向只读，日历里改不回来。苹果日历定时拉取：Mac 可设每 5 分钟，iPhone 由系统决定，改动会在几分钟内出现，不是即时的。
+- **桌面集成（桌面版）**：「设置」里开启全局快捷键 ⌃⌥N 记一条笔记、菜单栏显示专注倒计时、置顶笔记小窗；专注结束时发系统通知。
+- **苹果日历订阅**：日历页标题右侧「订阅日历」。开启后生成一个 `webcal://` 地址，苹果日历订阅它即可看到有到期日、未完成的待办（全天事件，标题为「[项目名] 标题」）。单向只读，日历里改不回来。苹果日历定时拉取：Mac 可设每 5 分钟，iPhone 由系统决定，改动会在几分钟内出现，不是即时的。
 
 其它：
 
 - Todo 优先级、拖拽排序。
-- 首页四个数字来自现有本地数据。专注的按日分布在专注回顾。
+- 手机、平板与桌面宽度各有对应的布局；触屏上对话框与菜单从底部弹出。
+- 中文与英文界面，在「设置」里切换。
 - 只有深色界面。
 - 全局 `Cmd/Ctrl + Z` 撤销，删除操作都可从通知里点「撤销」。
 - 单键快捷键：数字键切换分区（网页版 1 到 5，桌面版多一个博士申请，1 到 6），N 新建任务，/ 搜索，M 记一条笔记；在笔记里 ⌘↩ 转为提示词。
@@ -156,7 +163,7 @@ npm run build:artifact
 2. 在 Claude 桌面应用里打开这个 Artifact，选 Install as app。应用的窗口、图标和名称（Research Tracker）独立于 Claude。
 3. 第一次打开时允许读写本机文件（full-access）。这项权限只能授予本人组织里、没有外部人员写过的 Artifact；每发布一个新版本，下一次用到时会重新询问。
 4. 首次运行页会列出下载文件夹里网页版导出的 `research-tracker-日期.json`，点它导入；也可以选别的文件，或从空白开始。
-5. 全局快捷键、菜单栏、置顶小窗、系统通知各自需要一项权限，都在用到时由点击请求，被拒绝时在「桌面应用设置」里点「权限设置」重新打开。
+5. 全局快捷键、菜单栏、置顶小窗、系统通知各自需要一项权限，都在用到时由点击请求，被拒绝时在「设置」里点「权限设置」重新打开。
 
 桌面应用需要联网并登录 Claude 才能打开，离线时用网页版。
 
@@ -175,7 +182,7 @@ npm run build:artifact
 
 ## 技术栈
 
-Vite 8 · React 19 · TypeScript · Tailwind CSS 4 · shadcn/ui (Radix) · zustand (persist) · date-fns · sonner
+Vite 8，React 19，TypeScript，Tailwind CSS 4，UI SDK（`@ui-sdk/react`），zustand，date-fns，i18next
 
 ```
 scripts/
@@ -184,11 +191,13 @@ scripts/
 src/
   main.tsx                入口
   app/                    组合根：外壳与导航、启动流程、桌面版启动页
-  features/               各功能的界面与逻辑：tasks、projects、notes、calendar、focus、phd、prompts、settings
+  features/               各功能的界面与逻辑：home、tasks、projects、notes、calendar、focus、phd、prompts、capture、settings、undo
   platform/               运行环境适配：Artifact 能力、desktop、sample、设置、托盘、Claude 会话
     types/                claude.ai Artifact 运行时 0.2.99 的类型定义（原样复制）
-  data/                   领域模型：类型、Schema 与迁移、store、持久化、日历订阅格式
-  shared/                 与业务无关：ui（shadcn 原件）、components（通用组件）、lib（工具函数）
+  data/                   领域模型：类型、Schema 与迁移、store、持久化、界面状态、日历订阅格式
+  ui/                     组件库的唯一出口、设计变量与组件样式
+  i18n/                   中英字典与按语言的格式
+  lib/                    与业务无关的函数
   server/                 苹果日历订阅接口的 handler 与 Upstash 存储
 api/
   calendar/[id].ts        Vercel Function 入口

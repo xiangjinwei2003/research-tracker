@@ -148,7 +148,7 @@ for (const file of files) {
     errors.push(`src/${rel(file)}:${line} 字号只用 text-sm、text-base、text-title（${m[0]}）`)
   }
 }
-// 颜色只用 index.css 注册的 Radix 色阶类名：不加透明度（/50 这类写法得到的颜色不在色阶上），不写死十六进制。
+// 颜色只用 ui/tokens.css 注册的 Radix 色阶类名：不加透明度（/50 这类写法得到的颜色不在色阶上），不写死十六进制。
 const COLOR_RE =
   /(?<![\w-])(?:bg|text|border(?:-[trblxy])?|ring|fill|stroke|outline|decoration|placeholder|from|to|via)-(?:[a-z][a-z0-9-]*\/[0-9]+|\[#[0-9a-fA-F]{3,8}\])(?![\w-])/g
 for (const file of files) {
