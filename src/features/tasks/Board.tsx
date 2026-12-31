@@ -17,7 +17,7 @@ import {
 import { isBareShortcut, overlayIsOpen } from '@/shared/lib/keyboard'
 import { cn } from '@/shared/lib/cn'
 import { IconButton } from '@/shared/components/IconButton'
-import { Hint } from '@/shared/components/Hint'
+import { GlassButton } from '@/shared/components/GlassButton'
 import { TaskRow } from './TaskRow'
 import { NewTaskDialog, type NewTaskTarget } from './NewTaskDialog'
 import { useSample } from '@/platform/sample'
@@ -26,7 +26,6 @@ import { useVoiceCapture } from '@/features/capture/useVoiceCapture'
 import { VoiceCaptureDialog } from '@/features/capture/VoiceCaptureDialog'
 import { Dashboard } from '@/features/projects/Dashboard'
 import { PageHeader } from '@/shared/components/PageHeader'
-import { Button } from '@/shared/ui/button'
 import { SectionHeader } from '@/shared/components/SectionHeader'
 import { Input } from '@/shared/ui/input'
 import { BoardFilterMenu } from './BoardFilterMenu'
@@ -160,7 +159,7 @@ export function Board() {
 
   return (
     <main
-      className="pb-24"
+      className="pb-6"
       onDragEnter={(e) => {
         if (e.dataTransfer.types.includes('application/x-rt-todo')) setDragActive(true)
       }}
@@ -199,30 +198,6 @@ export function Board() {
                 projects={activeProjects}
                 count={filterCount}
               />
-              {canCapture ? (
-                <IconButton
-                  label="语音添加任务"
-                  shortcut="V"
-                  aria-keyshortcuts="V"
-                  className="size-8"
-                  onClick={capture.open}
-                >
-                  <Mic size={16} />
-                </IconButton>
-              ) : null}
-              <Hint label="新建任务" shortcut="N">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => openTaskDialog()}
-                  className="ml-1 max-sm:w-8 max-sm:px-0"
-                  aria-label="新建任务"
-                  aria-keyshortcuts="N"
-                >
-                  <Plus />
-                  <span className="max-sm:hidden">新建任务</span>
-                </Button>
-              </Hint>
             </>
           }
         />
@@ -340,6 +315,28 @@ export function Board() {
       </div>
       <div className="mx-auto mt-12 w-full max-w-[66rem] px-4 sm:px-6">
         <Dashboard showArchived={false} draggableTodos collapsible={activeProjects.length > 0} />
+      </div>
+      {/* 一直停在主区底部正中；滚动到底时排在内容之后，不遮住最后一行。 */}
+      <div className="pointer-events-none sticky bottom-6 z-20 mt-auto flex justify-center gap-4 pt-12 *:pointer-events-auto">
+        {canCapture ? (
+          <GlassButton
+            label="语音添加任务"
+            shortcut="V"
+            aria-keyshortcuts="V"
+            accent
+            onClick={capture.open}
+          >
+            <Mic />
+          </GlassButton>
+        ) : null}
+        <GlassButton
+          label="新建任务"
+          shortcut="N"
+          aria-keyshortcuts="N"
+          onClick={() => openTaskDialog()}
+        >
+          <Plus />
+        </GlassButton>
       </div>
       <VoiceCaptureDialog capture={capture} />
       <NewTaskDialog

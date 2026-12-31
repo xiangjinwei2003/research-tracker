@@ -52,7 +52,13 @@ export default function App() {
   return (
     <TooltipProvider delayDuration={200}>
       <div className="min-h-full bg-background text-foreground">
-        <Toaster position="bottom-right" />
+        {/* 首页底部有两个大按钮，提示让到它们上方。 */}
+        <Toaster
+          position="bottom-right"
+          {...(tab === 'dashboard'
+            ? { offset: { bottom: 104 }, mobileOffset: { bottom: 104 } }
+            : {})}
+        />
         <Header aside={notesPinned && tab !== 'notes' ? <NotesPane /> : null}>
           <Page tab={tab} />
         </Header>
