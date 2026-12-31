@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "Research Tracker",
-    "description": "Tasks, dates and focus time for research projects"
+    "description": "Tasks, dates and focus time for research projects",
+    "crashed": "Something went wrong"
   },
   "date": {
     "today": "Today",

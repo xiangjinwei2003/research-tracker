@@ -36,7 +36,7 @@ export function SentLine({ sent }: { sent: NoteSent[] }) {
   return (
     <button
       type="button"
-      className="note-meta hover:text-foreground"
+      className="note-meta touch-target hover:text-foreground"
       onClick={() =>
         openSchemeUrl(continueSessionUrl(session.sessionId)).catch((err: unknown) =>
           toast(t('prompt.openFailed', { reason: reasonOf(err) })),

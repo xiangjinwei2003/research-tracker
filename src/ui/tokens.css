@@ -24,6 +24,7 @@
   --radius-xl: 14px;
   --radius-2xl: 20px;
   --radius-3xl: 24px;
+  --radius-pill: 999px;
 
   /* 窗口宽度，与 lib/viewport.ts 一致 */
   --breakpoint-md: 768px;
@@ -88,6 +89,9 @@
 }
 
 :root {
+  /* 底部导航与主操作在页面之上，弹层由组件库排在更上面 */
+  --layer-nav: 30;
+
   color-scheme: dark;
   /* 表面：侧栏 slate 1，画布 slate 2，弹层 slate 3，控件 slate 4 与 5 */
   --sidebar: #111113;

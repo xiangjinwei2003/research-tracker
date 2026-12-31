@@ -143,7 +143,7 @@ function Meta({ today, board }: { today: string; board: Board }) {
         <button
           type="button"
           onClick={() => resetFilter({ due: 'overdue' })}
-          className="rounded-xs text-destructive hover:underline"
+          className="touch-target rounded-xs text-destructive hover:underline"
         >
           {t('task.overdue', { count: board.overdue })}
         </button>
@@ -152,7 +152,7 @@ function Meta({ today, board }: { today: string; board: Board }) {
         <button
           type="button"
           onClick={() => resetFilter({ due: 'today' })}
-          className="rounded-xs text-today hover:underline"
+          className="touch-target rounded-xs text-today hover:underline"
         >
           {t('task.dueToday', { count: board.dueToday })}
         </button>

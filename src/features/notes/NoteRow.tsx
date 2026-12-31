@@ -64,7 +64,7 @@ function LinkLine({ projectId, todoId }: { projectId: string; todoId?: string })
   return (
     <button
       type="button"
-      className="note-meta hover:text-foreground"
+      className="note-meta touch-target hover:text-foreground"
       onClick={() => (todo ? openTodo(todo.id) : openProject(project.id))}
     >
       <Dot color={project.color} />

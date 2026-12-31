@@ -3,7 +3,7 @@
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     color: var(--muted-foreground);
-    font-size: 13px;
+    font-size: var(--text-sm);
     line-height: 28px;
     text-align: center;
   }
@@ -13,7 +13,7 @@
     text-align: end;
 
     & > span {
-      padding-inline-end: 10px;
+      padding-inline-end: 8px;
     }
   }
 
@@ -58,10 +58,10 @@
 
   .cal-date {
     min-width: 24px;
-    padding-inline: 6px;
-    border-radius: 999px;
+    padding-inline: 4px;
+    border-radius: var(--radius-pill);
     corner-shape: round;
-    font-size: 13px;
+    font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
     line-height: 24px;
     text-align: center;
@@ -78,12 +78,12 @@
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     width: 100%;
     height: 24px;
-    padding-inline: 6px;
+    padding-inline: 4px;
     border-radius: var(--radius-sm);
-    font-size: 13px;
+    font-size: var(--text-sm);
     line-height: 20px;
     text-align: start;
     cursor: default;
@@ -109,10 +109,10 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
+      gap: 4px;
       height: 48px;
       border-radius: var(--radius-lg);
-      font-size: 15px;
+      font-size: var(--text-base);
       font-variant-numeric: tabular-nums;
       line-height: 20px;
 

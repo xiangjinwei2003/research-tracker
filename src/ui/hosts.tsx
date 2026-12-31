@@ -1,18 +1,17 @@
+import { useEffect } from 'react'
 import { GlassFilter } from './button'
-import { DatePickerHost } from './date-picker'
 import { HintHost } from './hint'
-import { MenuHost } from './menu'
-import { ConfirmHost } from './modal'
-import { ToastHost } from './toast'
+import { useOverlayHosts } from './overlays'
 
-/** 全局各一份的弹层：菜单、月历、确认、通知、提示。在根部放一次。 */
+/** 全局各一份的元素：弹层、悬停提示、玻璃滤镜。在根部放一次。 */
 export function UiHosts() {
+  const { Hosts, onMount } = useOverlayHosts()
+  useEffect(() => {
+    if (Hosts) onMount()
+  }, [Hosts, onMount])
   return (
     <>
-      <MenuHost />
-      <DatePickerHost />
-      <ConfirmHost />
-      <ToastHost />
+      {Hosts ? <Hosts /> : null}
       <HintHost />
       <GlassFilter />
     </>

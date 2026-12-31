@@ -29,7 +29,7 @@
       padding-block: 4px;
       border-radius: var(--radius-lg);
       color: var(--muted-foreground);
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-variant-numeric: tabular-nums;
       line-height: 20px;
       white-space: nowrap;
@@ -93,13 +93,13 @@
   .hours {
     display: flex;
     align-items: flex-end;
-    gap: 3px;
+    gap: 4px;
     height: 96px;
 
     & > span {
       flex: 1;
       min-height: 2px;
-      border-radius: 3px;
+      border-radius: var(--radius-xs);
       background: var(--selected);
     }
 
@@ -125,7 +125,7 @@
     & small {
       height: 20px;
       color: var(--muted-foreground);
-      font-size: 13px;
+      font-size: var(--text-sm);
       line-height: 20px;
       white-space: nowrap;
     }
@@ -133,7 +133,7 @@
     & i {
       width: 12px;
       height: 12px;
-      border-radius: 3px;
+      border-radius: var(--radius-xs);
       background: var(--heat, var(--selected));
     }
   }

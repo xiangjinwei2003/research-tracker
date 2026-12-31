@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType } from 'react'
 import type { Tab } from '@/data/ui'
 import { Home } from '@/features/home/Home'
+import { CrashGuard } from './CrashGuard'
 import { PAGE } from './loaders'
 
 const PAGES: Record<Tab, ComponentType> = {
@@ -16,8 +17,10 @@ const PAGES: Record<Tab, ComponentType> = {
 export function Pages({ tab }: { tab: Tab }) {
   const Current = PAGES[tab]
   return (
-    <Suspense fallback={<main className="page" />}>
-      <Current />
-    </Suspense>
+    <CrashGuard key={tab}>
+      <Suspense fallback={<main className="page" />}>
+        <Current />
+      </Suspense>
+    </CrashGuard>
   )
 }

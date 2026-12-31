@@ -45,7 +45,7 @@ export function FocusBars({ days, scope, today, selected, onSelect }: Props) {
             aria-pressed={d.iso === selected}
             aria-current={d.iso === today ? 'date' : undefined}
             aria-label={`${dayTitle(d.iso)} ${total || t('review.nothing')}`}
-            title={`${dayTitle(d.iso)}\n${total || t('review.nothing')}`}
+            data-hint={`${dayTitle(d.iso)}\n${total || t('review.nothing')}`}
             onClick={() => onSelect(d.iso)}
           >
             {scope === 'week' ? <span className="bar-label">{total}</span> : null}

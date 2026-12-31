@@ -1,3 +1,5 @@
+import { overlays } from '@/ui'
+
 /** 按需加载的分区与对话框。首页随首屏加载，不在这里。 */
 export const PAGE = {
   notes: () => import('@/features/notes/Notes'),
@@ -25,7 +27,12 @@ export const NOTES_PANE = () => import('@/features/notes/NotesPane')
 
 /** 首屏完成、浏览器空闲时依次取回，之后切换不再等网络。返回停止函数。 */
 export function prefetchWhenIdle(): () => void {
-  const queue = [NOTES_PANE, ...Object.values(DIALOG), ...Object.values(PAGE)]
+  const queue: (() => Promise<unknown>)[] = [
+    overlays,
+    NOTES_PANE,
+    ...Object.values(DIALOG),
+    ...Object.values(PAGE),
+  ]
   let stopped = false
   const idle = (fn: () => void) => {
     // Safari 没有 requestIdleCallback。

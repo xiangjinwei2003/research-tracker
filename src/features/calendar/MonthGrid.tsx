@@ -141,7 +141,7 @@ function Chip({ item: { project, todo }, today }: { item: PlacedTodo; today: str
       draggable
       data-todo-id={todo.id}
       className="cal-chip"
-      title={[todoTitle(todo), project?.title].filter(Boolean).join('\n')}
+      data-hint={[todoTitle(todo), project?.title].filter(Boolean).join('\n')}
       onClick={() => openTodo(todo.id)}
       onContextMenu={(e) => openContextMenu(e, todoMenu(todo.id, { anchor: e.currentTarget }))}
     >

@@ -129,7 +129,10 @@ for (const file of files) {
     if (!/^[A-Z][A-Za-z0-9]*\.tsx$/.test(name)) errors.push(`src/${r} 组件文件名用 PascalCase`)
     // 按组件名就能找到文件：组件文件要导出与文件同名的组件。
     const comp = name.slice(0, -'.tsx'.length)
-    const exportsComp = new RegExp(`^export (?:default )?(?:function|const) ${comp}(?![\\w$])`, 'm')
+    const exportsComp = new RegExp(
+      `^export (?:default )?(?:function|const|class) ${comp}(?![\\w$])`,
+      'm',
+    )
     if (!exportsComp.test(fs.readFileSync(file, 'utf8')))
       errors.push(`src/${r} 组件文件要导出与文件同名的组件 ${comp}`)
   } else if (!/^[a-z][A-Za-z0-9]*(\.[a-z]+)?(\.test)?\.ts$/.test(name)) {

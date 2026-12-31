@@ -2,7 +2,6 @@ import {
   addDays,
   differenceInCalendarDays,
   differenceInCalendarWeeks,
-  format,
   isValid,
   parseISO,
   startOfWeek,
@@ -13,8 +12,16 @@ import {
  * 组件里要「今天」用 data/clock.ts 的 useToday，跨过午夜时会更新。
  */
 
+const two = (n: number) => String(n).padStart(2, '0')
+
 export function isoDay(d: Date): string {
-  return format(d, 'yyyy-MM-dd')
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
+}
+
+/** YYYY-MM-DD HH:mm */
+export function isoMinute(ms: number): string {
+  const d = new Date(ms)
+  return `${isoDay(d)} ${two(d.getHours())}:${two(d.getMinutes())}`
 }
 
 export function today(): string {

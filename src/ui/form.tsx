@@ -6,17 +6,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react'
-import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control'
-import {
-  Select as SelectRoot,
-  SelectContent,
-  SelectItem,
-  SelectItemIndicator,
-  SelectTrigger,
-  SelectValue,
-} from '@ui-sdk/react/select'
-import { Switch as SwitchRoot, SwitchThumb } from '@ui-sdk/react/switch'
-import { Check, ChevronsUpDown } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
 export function Input({ bare, className, ...props }: ComponentProps<'input'> & { bare?: boolean }) {
@@ -83,105 +73,6 @@ export function SettingRow({ label, children }: { label: ReactNode; children: Re
       <span className="min-w-0">{label}</span>
       {children}
     </div>
-  )
-}
-
-export interface SelectOption<T extends string = string> {
-  value: T
-  label: string
-  /** 名称前的标记，例如颜色圆点。 */
-  mark?: ReactNode
-}
-
-interface SelectProps<T extends string> {
-  label: string
-  value: T
-  options: SelectOption<T>[]
-  onChange: (value: T) => void
-  className?: string
-}
-
-export function Select<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-  className,
-}: SelectProps<T>) {
-  const current = options.find((o) => o.value === value)
-  return (
-    <SelectRoot
-      items={options}
-      value={value}
-      onValueChange={(next) => next !== null && onChange(next as T)}
-      presentation="auto"
-    >
-      <SelectTrigger aria-label={label} className={cn('field select', className)}>
-        <SelectValue>
-          {current?.mark}
-          <span className="truncate">{current?.label}</span>
-        </SelectValue>
-        <ChevronsUpDown aria-hidden />
-      </SelectTrigger>
-      <SelectContent className="menu" sideOffset={4}>
-        {options.map((o) => (
-          <SelectItem key={o.value} value={o.value} className="menu-item">
-            {o.mark}
-            <span className="min-w-0 truncate">{o.label}</span>
-            <SelectItemIndicator className="ml-auto">
-              <Check aria-hidden className="size-4 text-muted-foreground" />
-            </SelectItemIndicator>
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </SelectRoot>
-  )
-}
-
-export function Switch({
-  label,
-  checked,
-  onChange,
-  disabled,
-}: {
-  label: string
-  checked: boolean
-  onChange: (checked: boolean) => void
-  disabled?: boolean
-}) {
-  return (
-    <SwitchRoot
-      className="switch"
-      aria-label={label}
-      checked={checked}
-      onCheckedChange={onChange}
-      disabled={disabled}
-    >
-      <SwitchThumb />
-    </SwitchRoot>
-  )
-}
-
-export function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-  className,
-}: SelectProps<T>) {
-  return (
-    <SegmentedControl
-      className={cn('segmented', className)}
-      aria-label={label}
-      value={value}
-      onValueChange={(next) => next !== null && onChange(next as T)}
-    >
-      {options.map((o) => (
-        <SegmentedControlItem key={o.value} value={o.value}>
-          {o.label}
-        </SegmentedControlItem>
-      ))}
-    </SegmentedControl>
   )
 }
 

@@ -43,9 +43,9 @@
       display: block;
       flex-shrink: 0;
       width: 36px;
-      height: 5px;
-      margin: 6px auto;
-      border-radius: 999px;
+      height: 4px;
+      margin: 8px auto;
+      border-radius: var(--radius-pill);
       corner-shape: round;
       background: var(--color-slate-7);
       content: '';
@@ -74,20 +74,20 @@
   }
 
   .menu-heading {
-    padding: 4px 10px;
+    padding: 4px 8px;
     color: var(--muted-foreground);
-    font-size: 13px;
+    font-size: var(--text-sm);
     line-height: 20px;
   }
 
   .menu-item {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     min-height: var(--control);
-    padding: 4px 10px;
+    padding: 4px 8px;
     border-radius: var(--radius-lg);
-    font-size: 13px;
+    font-size: var(--text-sm);
     line-height: 20px;
     cursor: default;
     user-select: none;
@@ -116,7 +116,7 @@
 
   @media (pointer: coarse) {
     .menu-item {
-      font-size: 15px;
+      font-size: var(--text-base);
     }
   }
 
@@ -131,7 +131,7 @@
     margin-inline-start: auto;
     padding-inline-start: 16px;
     color: var(--muted-foreground);
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
 
   /* 弹层 */
@@ -202,7 +202,7 @@
       flex: 1;
       min-width: 0;
       overflow: hidden;
-      font-size: 15px;
+      font-size: var(--text-base);
       font-weight: 600;
       line-height: 24px;
       text-overflow: ellipsis;
@@ -269,7 +269,7 @@
     min-height: 44px;
     padding: 8px 8px 8px 16px;
     border-radius: var(--radius-xl);
-    font-size: 13px;
+    font-size: var(--text-sm);
     line-height: 20px;
     translate: var(--toast-swipe-x, 0) calc(var(--y) + var(--toast-swipe-y, 0px));
     scale: calc(1 - var(--toast-index) * 0.04);
@@ -314,15 +314,17 @@
     position: fixed;
     inset: auto;
     margin: 0;
-    max-width: 240px;
+    max-width: min(360px, calc(100vw - 16px));
     padding: 4px 8px;
     border: var(--line) solid var(--border);
     border-radius: var(--radius-md);
     background: var(--popover);
     box-shadow: var(--popover-shadow);
     color: var(--foreground);
-    font-size: 13px;
+    font-size: var(--text-sm);
     line-height: 20px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
     pointer-events: none;
 
     & > kbd {
@@ -346,7 +348,7 @@
     & th {
       height: 28px;
       color: var(--muted-foreground);
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 400;
     }
 
@@ -358,7 +360,7 @@
       width: var(--cell);
       height: var(--cell);
       border-radius: var(--radius-lg);
-      font-size: 13px;
+      font-size: var(--text-sm);
       text-align: center;
       cursor: default;
       font-variant-numeric: tabular-nums;

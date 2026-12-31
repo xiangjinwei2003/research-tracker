@@ -1,4 +1,4 @@
-import { format } from 'date-fns'
+import { isoMinute } from '@/lib/date'
 import { uid } from '@/lib/id'
 import { getDesktop } from './desktop'
 import { PROJECTS_ROOT, expandHome } from './folders'
@@ -134,8 +134,6 @@ export function sizeText(bytes: number): string {
   return `${(bytes / KB / KB).toFixed(1)} MB`
 }
 
-const timeText = (ms: number) => format(ms, 'yyyy-MM-dd HH:mm')
-
 export const LIST_MAX = 300
 
 /** 列目录：子目录在前，文件带大小和修改时间，最多 LIST_MAX 项。 */
@@ -162,7 +160,7 @@ export async function listDir(input: string, roots: WorkspaceRoots): Promise<str
     ...dirs.map((d) => `${d.name}/`),
     ...files.map((f) =>
       f.stat
-        ? `${f.name}  ${sizeText(f.stat.size)}  ${timeText(f.stat.mtimeMs)}`
+        ? `${f.name}  ${sizeText(f.stat.size)}  ${isoMinute(f.stat.mtimeMs)}`
         : `${f.name}  （无法读取）`,
     ),
   ]

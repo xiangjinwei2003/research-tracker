@@ -86,13 +86,13 @@
     position: fixed;
     bottom: calc(16px + env(safe-area-inset-bottom));
     left: 16px;
-    z-index: 30;
+    z-index: var(--layer-nav);
     display: flex;
     justify-content: space-around;
     width: min(calc(100% - 108px), 400px);
     height: 64px;
     padding: 4px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     corner-shape: round;
 
     & > button {
@@ -101,7 +101,7 @@
       align-items: center;
       justify-content: center;
       min-width: 44px;
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       corner-shape: round;
 
       & > svg {
@@ -152,7 +152,7 @@
     padding-block: 16px 8px;
 
     & h1 {
-      font-size: 28px;
+      font-size: var(--text-title);
       font-weight: 700;
       letter-spacing: -0.01em;
       line-height: 36px;
@@ -175,20 +175,24 @@
     gap: 0 12px;
     min-height: 20px;
     color: var(--muted-foreground);
-    font-size: 13px;
+    font-size: var(--text-sm);
     line-height: 20px;
   }
 
-  .page-actions {
+  .actions {
     display: flex;
     align-items: center;
     gap: 4px;
     margin-inline-start: auto;
+  }
 
-    /* 没有底色的按钮，图标与内容右缘对齐 */
-    &:has(> :is(.btn-icon, .btn-plain):last-child) {
-      margin-inline-end: -8px;
-    }
+  /* 没有底色的按钮排在最右时，图标或文字与内容右缘对齐 */
+  .actions > .btn-plain:last-child {
+    margin-inline-end: -12px;
+  }
+
+  .actions > .btn-icon:last-child {
+    margin-inline-end: calc((16px - var(--control)) / 2);
   }
 
   @media (min-width: 768px) {
@@ -206,7 +210,7 @@
     position: fixed;
     right: calc(16px);
     bottom: calc(16px + env(safe-area-inset-bottom));
-    z-index: 30;
+    z-index: var(--layer-nav);
     display: flex;
     gap: 12px;
   }
@@ -240,7 +244,7 @@
     justify-content: center;
     width: 64px;
     height: 64px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     corner-shape: round;
     transition: scale 150ms;
 
@@ -261,7 +265,7 @@
     gap: 8px;
     min-height: 36px;
     border-bottom: var(--line) solid var(--border);
-    font-size: 15px;
+    font-size: var(--text-base);
     line-height: 24px;
 
     & :is(h2, h3) {
@@ -271,6 +275,8 @@
   }
 
   .section-toggle {
+    @apply touch-target;
+
     display: flex;
     align-items: center;
     gap: 8px;

@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { startCalendarSync } from '@/features/calendar/calendarSync'
 import { migrateLegacyMemo } from '@/features/notes/legacyMemo'
 import { useLocale } from '@/i18n'
@@ -6,6 +6,7 @@ import { getDesktop } from '@/platform/desktop'
 import { watchFocus } from '@/platform/focusSession'
 import { currentSettings } from '@/platform/settings'
 import { UiHosts } from '@/ui'
+import { CrashGuard } from './CrashGuard'
 import { startDesktop } from './desktop'
 import { Dialogs } from './Dialogs'
 import { watchPersistHealth } from './persistHealth'
@@ -36,10 +37,10 @@ export default function App() {
   // 置顶小窗只显示今天的笔记，计时、快捷键照常生效。
   const mini = getDesktop() !== null && currentSettings().windowMode === 'compact'
   return (
-    <Fragment key={locale}>
+    <CrashGuard key={locale}>
       <Suspense>{mini ? <CompactNotes /> : <Shell />}</Suspense>
       <Dialogs />
       <UiHosts />
-    </Fragment>
+    </CrashGuard>
   )
 }

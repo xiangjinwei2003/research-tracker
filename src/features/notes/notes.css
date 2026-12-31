@@ -4,7 +4,7 @@
     position: relative;
     display: flex;
     align-items: flex-start;
-    gap: 10px;
+    gap: 12px;
     padding-inline-start: calc(var(--level, 0) * 24px);
 
     &::before {
@@ -12,7 +12,7 @@
       width: 5px;
       height: 5px;
       margin-top: 9.5px;
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       corner-shape: round;
       background: var(--color-slate-9);
       content: '';
@@ -24,14 +24,16 @@
   }
 
   .note-meta {
+    --touch: 32px;
+
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     max-width: 100%;
     min-width: 0;
     border-radius: var(--radius-xs);
     color: var(--muted-foreground);
-    font-size: 13px;
+    font-size: var(--text-sm);
     line-height: 20px;
 
     & > svg {
@@ -69,7 +71,7 @@
     }
 
     & .field {
-      font-size: 13px;
+      font-size: var(--text-sm);
       line-height: 20px;
     }
 

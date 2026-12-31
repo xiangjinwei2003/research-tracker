@@ -38,7 +38,7 @@ export function Streak({ sessions, today }: { sessions: FocusSession[]; today: s
                   background: minutes ? heat(minutes) : undefined,
                   visibility: minutes === null ? 'hidden' : undefined,
                 }}
-                title={
+                data-hint={
                   minutes === null
                     ? undefined
                     : `${dayTitle(iso)}\n${minutes ? duration(minutes) : t('review.nothing')}`

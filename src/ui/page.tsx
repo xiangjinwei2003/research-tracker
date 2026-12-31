@@ -45,7 +45,7 @@ export function Page({
             <h1>{title}</h1>
             {meta ? <div className="page-meta">{meta}</div> : null}
           </div>
-          <div className="page-actions">
+          <div className="actions">
             {accessory}
             {actions}
           </div>
@@ -166,7 +166,7 @@ function SectionFrame({
         {count != null ? (
           <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{count}</span>
         ) : null}
-        <div className="ml-auto flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
+        <div className="actions min-w-0 text-sm text-muted-foreground">
           {open ? null : summary}
           {actions}
         </div>

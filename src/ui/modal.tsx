@@ -1,14 +1,5 @@
 import { useState, type ReactNode } from 'react'
 import {
-  AlertDialog,
-  AlertDialogBackdrop,
-  AlertDialogClose,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogTitle,
-  createConfirm,
-} from '@ui-sdk/react/alert-dialog'
-import {
   Dialog,
   DialogBackdrop,
   DialogClose,
@@ -91,51 +82,4 @@ function initialFocus(): HTMLElement | null {
     ? null
     : current.querySelector<HTMLElement>('[data-autofocus]')
   return marked ?? current
-}
-
-interface ConfirmQuestion {
-  title: string
-  /** 只写标题没有说明的后果，没有就不写。 */
-  description?: string
-  confirmLabel: string
-  /** 不可撤销的操作用红色按钮。 */
-  danger?: boolean
-}
-
-const ask = createConfirm<ConfirmQuestion>()
-
-/** 询问一次，确认为 true，取消或关闭为 false。只用于不能撤销的操作。 */
-export function confirm(question: ConfirmQuestion): Promise<boolean> {
-  return ask(question)
-}
-
-export function ConfirmHost() {
-  return (
-    <AlertDialog controller={ask.controller}>
-      <AlertDialogBackdrop className="backdrop" />
-      <AlertDialogContent<ConfirmQuestion> className="dialog dialog-confirm">
-        {({ payload }) =>
-          payload ? (
-            <>
-              <AlertDialogTitle>{payload.title}</AlertDialogTitle>
-              {payload.description ? (
-                <AlertDialogDescription className="mt-1 text-sm text-muted-foreground">
-                  {payload.description}
-                </AlertDialogDescription>
-              ) : null}
-              <div className="mt-5 flex gap-2 *:flex-1">
-                <AlertDialogClose className="btn">{t('ui.cancel')}</AlertDialogClose>
-                <AlertDialogClose
-                  value="confirm"
-                  className={cn('btn', payload.danger ? 'btn-destroy' : 'btn-primary')}
-                >
-                  {payload.confirmLabel}
-                </AlertDialogClose>
-              </div>
-            </>
-          ) : null
-        }
-      </AlertDialogContent>
-    </AlertDialog>
-  )
 }

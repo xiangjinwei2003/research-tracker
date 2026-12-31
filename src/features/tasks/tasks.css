@@ -28,6 +28,7 @@
 
   .task-row {
     position: relative;
+    min-height: var(--control);
     align-items: start;
     padding: 8px;
     border-radius: var(--radius-lg);
@@ -66,13 +67,18 @@
     z-index: 1;
   }
 
+  /* 文字在点按范围之上，指针停在被截断的文字上时能显示全文 */
+  .task-open :is(.task-project, .clamp-2, .task-notes) {
+    position: relative;
+  }
+
   .task-title {
     display: flex;
     grid-column: 1;
     align-items: baseline;
     gap: 8px;
     min-width: 0;
-    font-size: 15px;
+    font-size: var(--text-base);
     line-height: 24px;
   }
 
@@ -81,7 +87,7 @@
   .task-due {
     overflow: hidden;
     color: var(--muted-foreground);
-    font-size: 13px;
+    font-size: var(--text-sm);
     line-height: 20px;
     text-overflow: ellipsis;
     white-space: nowrap;

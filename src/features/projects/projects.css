@@ -14,11 +14,11 @@
     display: flex;
     flex: 1;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
     min-height: calc(var(--control) + 4px);
     border-radius: var(--radius-xs);
-    font-size: 15px;
+    font-size: var(--text-base);
     line-height: 24px;
     text-align: start;
     cursor: default;

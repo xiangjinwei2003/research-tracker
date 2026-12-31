@@ -41,7 +41,7 @@ export default function Timeline() {
       title={
         <button
           type="button"
-          className="flex items-center gap-1 rounded-sm"
+          className="touch-target flex items-center gap-1 rounded-sm"
           onClick={async (e) => {
             const picked = await pickDate({ anchor: e.currentTarget, value: selected })
             if (picked) show(picked)
@@ -55,7 +55,7 @@ export default function Timeline() {
         late.first ? (
           <button
             type="button"
-            className="rounded-xs text-destructive hover:underline"
+            className="touch-target rounded-xs text-destructive hover:underline"
             onClick={() => late.first && show(late.first)}
           >
             {t('task.overdue', { count: late.count })}

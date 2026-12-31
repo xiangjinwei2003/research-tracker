@@ -1,4 +1,4 @@
-import { format } from 'date-fns'
+import { isoMinute } from '@/lib/date'
 import { getDesktop } from './desktop'
 import { expandHome } from './folders'
 import { runCommand } from './run'
@@ -144,7 +144,7 @@ export async function sessionPrompts(id: string, opts: ReadOpts = {}): Promise<s
     `用户输入 ${t.inputs.length} 次：`,
     ...t.inputs.map(
       (i) =>
-        `[${format(i.at, 'MM-dd HH:mm')}] ${i.text.length > PROMPT_CHARS ? `${i.text.slice(0, PROMPT_CHARS)}……` : i.text}`,
+        `[${isoMinute(i.at).slice(5)}] ${i.text.length > PROMPT_CHARS ? `${i.text.slice(0, PROMPT_CHARS)}……` : i.text}`,
     ),
   ].join('\n')
 }

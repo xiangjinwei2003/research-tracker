@@ -65,7 +65,7 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: var(--text-base);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
@@ -108,6 +108,21 @@ body {
   &:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 1px;
+  }
+}
+
+/* 触屏上把点按范围扩大到 44px 高，外观不变。周围较密时用 --touch 调小。 */
+@utility touch-target {
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      position: absolute;
+      inset: 50% 0 auto;
+      height: var(--touch, 44px);
+      translate: 0 -50%;
+      content: '';
+    }
   }
 }
 

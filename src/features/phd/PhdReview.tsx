@@ -53,14 +53,12 @@ function GoalLine({ today }: { today: string }) {
   return (
     <button
       type="button"
-      className="flex max-w-full gap-3 rounded-xs text-start hover:text-foreground"
+      className="touch-target flex max-w-full gap-3 rounded-xs text-start hover:text-foreground"
       onClick={() => useUi.getState().open({ kind: 'goal' })}
     >
       {goal ? (
         <>
-          <span className="truncate" title={goal.text}>
-            {goal.text}
-          </span>
+          <span className="truncate">{goal.text}</span>
           <span className="shrink-0 tabular-nums">{countdown(goal.deadline, today)}</span>
         </>
       ) : (

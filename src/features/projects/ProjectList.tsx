@@ -43,7 +43,7 @@ export function ProjectList({ className }: { className?: string }) {
       className={className}
     >
       {form}
-      <ul className="pt-1" {...reorder.list}>
+      <ul className="-mx-2 pt-1" {...reorder.list}>
         {projects.map((p) => (
           <ProjectRow
             key={p.id}

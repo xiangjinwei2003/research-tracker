@@ -25,7 +25,8 @@ export function Dialogs() {
 /** 从一个任务换到另一个任务时重新挂载，表单状态不串。 */
 function keyOf(dialog: Dialog): string {
   if ('id' in dialog) return `${dialog.kind} ${dialog.id}`
-  return 'todoId' in dialog ? `${dialog.kind} ${dialog.todoId}` : dialog.kind
+  if ('todoId' in dialog) return `${dialog.kind} ${dialog.todoId}`
+  return 'noteId' in dialog ? `${dialog.kind} ${dialog.noteId}` : dialog.kind
 }
 
 function content(dialog: Dialog, onClose: () => void): ReactNode {

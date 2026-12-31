@@ -1,5 +1,5 @@
-import { format } from 'date-fns'
 import type { PersistStorage, StorageValue } from 'zustand/middleware'
+import { isoDay } from '@/lib/date'
 import { reasonOf } from '@/lib/error'
 import { asEnvelope, defaultDelayMs, markPersistHealth, type Persisted } from './persist'
 
@@ -160,7 +160,7 @@ export class FileBackend {
       try {
         await this.backupOncePerDay()
       } catch (err) {
-        this.backedUpDay = format(this.now(), 'yyyy-MM-dd')
+        this.backedUpDay = isoDay(this.now())
         this.onBackupError(err)
       }
       await this.writeAtomically(value)
@@ -183,7 +183,7 @@ export class FileBackend {
   }
 
   private async backupOncePerDay(): Promise<void> {
-    const day = format(this.now(), 'yyyy-MM-dd')
+    const day = isoDay(this.now())
     if (this.backedUpDay === day) return
     if (await this.fs.exists(DATA_FILE)) {
       await this.fs.mkdir(BACKUP_DIR, { recursive: true })

@@ -78,7 +78,7 @@ export const ProjectRow = memo(function ProjectRow({
         </button>
       </div>
       {open ? (
-        <div className="pb-3 pl-7">
+        <div className="pr-2 pb-3 pl-8">
           <TaskList
             dot
             today={today}
@@ -87,7 +87,7 @@ export const ProjectRow = memo(function ProjectRow({
           {adding ? (
             <QuickAddTodo projectId={project.id} autoFocus onExit={() => setAdding(false)} />
           ) : (
-            <Button variant="plain" onClick={() => setAdding(true)}>
+            <Button variant="plain" className="-ml-3" onClick={() => setAdding(true)}>
               <Plus aria-hidden />
               {t('task.add')}
             </Button>

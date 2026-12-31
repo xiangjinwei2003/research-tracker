@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "Research Tracker",
-    "description": "研究项目的任务、日期与专注记录"
+    "description": "研究项目的任务、日期与专注记录",
+    "crashed": "页面出错了"
   },
   "date": {
     "today": "今天",
