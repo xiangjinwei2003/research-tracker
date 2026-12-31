@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { getDesktop } from './desktop'
 
 /** 工作区目录，桌面版从这里列出候选的项目目录。 */
@@ -58,5 +59,5 @@ export async function writeTaskFile(opts: {
     await desktop.fs.writeFile(`${dir}/${name}`, opts.content, 'utf8')
     return `docs/tasks/${name}`
   }
-  throw new Error('docs/tasks 里同名文件过多')
+  throw new Error(t('system.tooManyFiles', { dir: 'docs/tasks' }))
 }

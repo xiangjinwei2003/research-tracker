@@ -1,0 +1,155 @@
+/*
+ * 设计变量。颜色全部取自 Radix Colors 深色色阶：灰阶 slate，强调 indigo，逾期 red，今天 amber，完成 green。
+ * 按 Radix 的用法：1 到 2 阶为页面背景，3 到 5 阶为组件背景，6 到 8 阶为边框，9 到 10 阶为实色，11 到 12 阶为文字。
+ */
+@theme {
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'SF Pro Text', 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* 字号三档：次要 13，正文 15，页面标题 28 */
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 15px;
+  --text-base--line-height: 24px;
+  --text-title: 28px;
+  --text-title--line-height: 36px;
+
+  /* 圆角：小标记 4，紧凑控件 6，控件 10，弹层 14，对话框 20，底部面板 24 */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
+
+  /* 窗口宽度，与 lib/viewport.ts 一致 */
+  --breakpoint-md: 768px;
+  --breakpoint-wide: 1100px;
+
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+
+  --color-indigo-3: #182449;
+  --color-indigo-4: #1d2e62;
+  --color-indigo-6: #304384;
+  --color-indigo-8: #435db1;
+  --color-indigo-9: #3e63dd;
+  --color-indigo-10: #5472e4;
+  --color-indigo-11: #9eb1ff;
+  --color-purple-11: #d19dff;
+  --color-cyan-11: #4ccce6;
+  --color-pink-11: #ff8dcc;
+  --color-amber-3: #302008;
+  --color-amber-11: #ffca16;
+  --color-green-3: #132d21;
+  --color-green-11: #3dd68c;
+  --color-red-3: #3b1219;
+  --color-red-9: #e5484d;
+  --color-red-11: #ff9592;
+  --color-slate-7: #43484e;
+  --color-slate-9: #696e77;
+}
+
+/* 按用途命名的变量，页面与组件只引用这些 */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--primary-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-warn: var(--warn);
+  --color-success: var(--success);
+  --color-sidebar: var(--sidebar);
+  --color-today: var(--today);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-priority-high: var(--warn);
+  --color-priority-normal: var(--accent-foreground);
+  --color-priority-low: var(--muted-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-overlay: var(--overlay);
+  --shadow-popover: var(--popover-shadow);
+  --shadow-dialog: var(--dialog-shadow);
+}
+
+:root {
+  color-scheme: dark;
+  /* 表面：侧栏 slate 1，画布 slate 2，弹层 slate 3，控件 slate 4 与 5 */
+  --sidebar: #111113;
+  --background: #18191b;
+  --popover: #212225;
+  --muted: #212225;
+  --secondary: #272a2d;
+  --input: #2e3135;
+  /* slate A3 与 A4，叠在任何表面上的悬停与选中 */
+  --hover: #d8f4f609;
+  --selected: #ddeaf814;
+  --border: #363a3f;
+  --foreground: #edeef0;
+  --popover-foreground: var(--foreground);
+  --secondary-foreground: var(--foreground);
+  --muted-foreground: #b0b4ba;
+  --primary: #3e63dd;
+  --primary-hover: #5472e4;
+  --primary-foreground: #ffffff;
+  --accent: #182449;
+  --accent-foreground: #9eb1ff;
+  --ring: #5472e4;
+  --destructive: #ff9592;
+  --destructive-foreground: #ffffff;
+  --today: #ffca16;
+  --warn: #ff977d;
+  --success: #3dd68c;
+  /* black A */
+  --popover-shadow: 0 12px 32px -8px #00000080;
+  --dialog-shadow: 0 24px 64px -12px #00000099;
+  --overlay: #00000080;
+  /* 玻璃：white A 与 indigo A 叠在模糊后的背景上 */
+  --glass-top: #ffffff33;
+  --glass-bottom: #ffffff0d;
+  --glass-accent-top: #5b81feac;
+  --glass-accent-bottom: #4671ffdb;
+  --glass-rim: #ffffff66;
+  --glass-rim-soft: #ffffff26;
+  --glass-shadow: 0 12px 32px -8px #00000099, 0 2px 8px #0000004d;
+
+  /* 弹层进入 200 毫秒，离开 120 毫秒，只改透明度与缩放 */
+  --enter: 200ms cubic-bezier(0.2, 0, 0, 1);
+  --leave: 120ms cubic-bezier(0.4, 0, 1, 1);
+
+  /* 控件高度：指针 32，触屏 44 */
+  --control: 32px;
+  --line: 0.5px;
+
+  /* 底部浮动导航占用的高度；medium 起没有 */
+  --tabbar: 64px;
+  --bottom-inset: calc(var(--tabbar) + 16px + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 768px) {
+  :root {
+    --tabbar: 0px;
+    --bottom-inset: 16px;
+  }
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control: 44px;
+  }
+}

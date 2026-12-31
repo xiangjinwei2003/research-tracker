@@ -1,83 +1,67 @@
-import { ExternalLink, Trash2 } from 'lucide-react'
-import { useStore } from '@/data/store'
+import { useEffect } from 'react'
+import { Ellipsis } from 'lucide-react'
 import { findTodo } from '@/data/selectors'
+import { useStore } from '@/data/store'
 import { useActiveProjects } from '@/data/useActiveProjects'
-import { useUi } from '@/data/ui'
+import { t } from '@/i18n'
+import { Input, MenuButton, Modal } from '@/ui'
 import { boardGroup, groupPatch } from './taskBoard'
-import { deleteTodo } from './todoActions'
-import type { Todo } from '@/data/types'
-import { Dialog } from '@/shared/ui/dialog'
-import { Button } from '@/shared/ui/button'
-import { Input } from '@/shared/ui/input'
-import { TaskFields } from './TaskFields'
+import { TaskFields, type TaskDraft } from './TaskFields'
+import { todoMenu } from './todoMenu'
 
-/**
- * 编辑已有任务的弹窗：每个字段改动即时保存，与项目详情一致。由外壳按 useUi 的 editingTodoId 打开；
- * 任务不存在（已删除）时不渲染。
- */
-export function EditTaskDialog({ todoId, onClose }: { todoId: string; onClose: () => void }) {
-  const openProject = useUi((s) => s.openProject)
+/** 任务详情：改动即时保存，没有保存按钮。 */
+export default function EditTaskDialog({
+  todoId,
+  onClose,
+}: {
+  todoId: string
+  onClose: () => void
+}) {
   const projects = useActiveProjects()
-  const updateTodo = useStore((s) => s.updateTodo)
-  const moveTodo = useStore((s) => s.moveTodo)
-  // 改项目会让任务换到另一处，所以按 todoId 找它的当前位置。
-  // 选择器返回 store 里已有的引用，不新建对象，否则每次读取都判定为变化而无限重渲染。
-  const project = useStore((s) => findTodo(s, todoId)?.project)
-  const todo = useStore((s) => findTodo(s, todoId)?.todo)
-  if (!todo) return null
-  const patch = (p: Partial<Todo>) => updateTodo(todo.id, p)
+  const found = useStore((s) => findTodo(s, todoId))
+  const { updateTodo, moveTodo } = useStore.getState()
+  // 任务被删除（这里的菜单、撤销新建）后关闭。
+  const missing = !found
+  useEffect(() => {
+    if (missing) onClose()
+  }, [missing, onClose])
+  if (!found) return null
+  const { project, todo } = found
+
+  const change = ({ projectId, group, ...rest }: Partial<TaskDraft>) => {
+    if (projectId !== undefined) moveTodo(todoId, projectId)
+    if (group) updateTodo(todoId, groupPatch(group))
+    if (Object.keys(rest).length) updateTodo(todoId, rest)
+  }
 
   return (
-    <Dialog
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title="编辑任务"
-      size="md"
-      footer={{
-        start: (
-          <Button
-            variant="danger"
-            onClick={() => {
-              onClose()
-              deleteTodo(todo.id)
-            }}
-          >
-            <Trash2 /> 删除
-          </Button>
-        ),
-        end: project ? (
-          <Button
-            variant="ghost"
-            onClick={() => {
-              onClose()
-              openProject(project.id)
-            }}
-          >
-            <ExternalLink /> 打开项目
-          </Button>
-        ) : null,
-      }}
+    <Modal
+      title={t('task.detail')}
+      onClose={onClose}
+      actions={
+        <MenuButton label={t('ui.more')} items={() => todoMenu(todoId)}>
+          <Ellipsis aria-hidden />
+        </MenuButton>
+      }
     >
-      <div className="space-y-4">
-        <Input
-          aria-label="任务标题"
-          className="h-9 text-base font-medium"
-          value={todo.title}
-          placeholder="未命名任务"
-          onChange={(e) => patch({ title: e.target.value })}
-        />
-        <TaskFields
-          projects={projects}
-          projectId={project?.id ?? null}
-          onProjectChange={(to) => moveTodo(todo.id, to)}
-          group={boardGroup(todo)}
-          onGroupChange={(g) => patch(groupPatch(g))}
-          endDate={todo.endDate}
-          onEndDateChange={(d) => patch({ endDate: d })}
-          notes={todo.notes ?? ''}
-          onNotesChange={(n) => patch({ notes: n })}
-        />
-      </div>
-    </Dialog>
+      <TaskFields
+        title={
+          <Input
+            aria-label={t('task.title')}
+            placeholder={t('task.title')}
+            value={todo.title}
+            onChange={(e) => updateTodo(todoId, { title: e.target.value })}
+          />
+        }
+        projects={projects}
+        value={{
+          projectId: project?.id ?? null,
+          group: boardGroup(todo),
+          endDate: todo.endDate,
+          notes: todo.notes ?? '',
+        }}
+        onChange={change}
+      />
+    </Modal>
   )
 }

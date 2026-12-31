@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { useStore } from '@/data/store'
-import { toast } from '@/shared/lib/toast'
 import { buildSnapshot } from '@/data/calendarSnapshot'
+import { t } from '@/i18n'
+import { reasonOf } from '@/lib/error'
 import { getDesktop } from '@/platform/desktop'
 import {
   curlRequest,
@@ -9,6 +10,7 @@ import {
   writeCalendarFile,
   type HttpResult,
 } from '@/platform/calendarDesktop'
+import { toast } from '@/ui'
 
 /**
  * 苹果日历订阅：`projects` 变化时（防抖后）把任务快照上传到 /api/calendar/:id，服务端生成 /api/calendar/:id.ics，供日历轮询。
@@ -108,9 +110,7 @@ function saveSettings(s: Settings): void {
   useCalendarSync.setState({ settings: s })
   backend()
     .save(JSON.stringify(s))
-    .catch((err: unknown) => {
-      toast({ message: `订阅设置没有保存：${err instanceof Error ? err.message : String(err)}` })
-    })
+    .catch((err: unknown) => toast(t('calendar.unsaved', { reason: reasonOf(err) })))
 }
 
 /** 32 个随机字节，base64url 编码（43 个字符，256 位）。 */
@@ -144,37 +144,44 @@ export function outcomeOf(method: 'PUT' | 'DELETE', res: HttpResult): Outcome {
   if (res.status >= 200 && res.status < 300) {
     if (method === 'DELETE') return { kind: 'ok' }
     const url = json().url
-    if (typeof url !== 'string') return { kind: 'error', message: '服务端响应缺少订阅地址' }
+    if (typeof url !== 'string') return { kind: 'error', message: t('calendar.noUrl') }
     return { kind: 'ok', icsUrl: url }
   }
   const info = json()
   const error = typeof info.error === 'string' ? info.error : undefined
   const message = typeof info.message === 'string' ? info.message : undefined
   if (res.status === 503 && error === 'storage-not-configured') {
-    return { kind: 'unconfigured', message: message ?? '服务端没有配置存储' }
+    return { kind: 'unconfigured', message: message ?? t('calendar.noStorage') }
   }
   const detail = message ?? error
-  return { kind: 'error', message: `HTTP ${res.status}${detail ? `：${detail}` : ''}` }
+  return { kind: 'error', message: [`HTTP ${res.status}`, detail].filter(Boolean).join(' ') }
 }
 
 async function call(method: 'PUT' | 'DELETE', s: Settings, body?: string): Promise<Outcome> {
-  let res: HttpResult
   try {
-    res = await backend().request(method, s, body)
+    return outcomeOf(method, await backend().request(method, s, body))
   } catch (err) {
-    return {
-      kind: 'error',
-      message: `网络错误：${err instanceof Error ? err.message : String(err)}`,
-    }
+    return { kind: 'error', message: reasonOf(err) }
   }
-  return outcomeOf(method, res)
 }
 
 /** 已显示过失败提示时为 true；下一次成功后重置。 */
 let failureNotified = false
-let inFlight = false
-let again = false
 let timer: ReturnType<typeof setTimeout> | null = null
+
+/**
+ * 上传、删除、更换地址排成一列，前一个完成才开始下一个，每一个开始时重新读取设置。
+ * 否则关闭同步时正在进行的上传会在删除之后到达，服务端又留下一份数据。
+ */
+let queue: Promise<void> = Promise.resolve()
+function inOrder(step: () => Promise<void>): Promise<void> {
+  const next = queue.then(step)
+  queue = next.catch(() => undefined)
+  return next
+}
+
+/** 已排队、还没开始的上传。期间的改动由它一起带上，不再排第二个。 */
+let queuedSync: Promise<void> | null = null
 
 async function sha256Hex(text: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
@@ -194,45 +201,44 @@ function report(o: Outcome, uploadedHash: string): void {
     useCalendarSync.setState({ phase: 'error', error: o.message })
     if (!failureNotified) {
       failureNotified = true
-      toast({ message: `日历同步失败：${o.message}` })
+      toast(t('calendar.syncFailed', { reason: o.message }))
     }
   }
 }
 
-/** 上传当前快照。与最近一次成功上传的内容相同时跳过，除非指定 `force`。重叠的调用合并为一次后续上传。 */
-export async function syncNow(force = false): Promise<void> {
-  if (timer !== null) {
-    clearTimeout(timer)
-    timer = null
-  }
+function cancelTimer(): void {
+  if (timer !== null) clearTimeout(timer)
+  timer = null
+}
+
+/** 上传当前快照。与最近一次成功上传的内容相同时跳过，除非指定 `force`。 */
+export function syncNow(force = false): Promise<void> {
+  cancelTimer()
+  if (queuedSync && !force) return queuedSync
+  const own = inOrder(async () => {
+    if (queuedSync === own) queuedSync = null
+    await upload(force)
+  })
+  queuedSync = own
+  return own
+}
+
+async function upload(force: boolean): Promise<void> {
   const s = useCalendarSync.getState().settings
   if (!s?.enabled) return
-  if (inFlight) {
-    again = true
+  const body = JSON.stringify(buildSnapshot(useStore.getState()))
+  const hash = await sha256Hex(body)
+  if (!force && hash === s.uploadedHash) {
+    useCalendarSync.setState({ phase: 'ok', error: null })
     return
   }
-  inFlight = true
-  try {
-    const body = JSON.stringify(buildSnapshot(useStore.getState()))
-    const hash = await sha256Hex(body)
-    if (!force && hash === s.uploadedHash) {
-      useCalendarSync.setState({ phase: 'ok', error: null })
-    } else {
-      useCalendarSync.setState({ phase: 'syncing' })
-      report(await call('PUT', s, body), hash)
-    }
-  } finally {
-    inFlight = false
-  }
-  if (again) {
-    again = false
-    await syncNow()
-  }
+  useCalendarSync.setState({ phase: 'syncing' })
+  report(await call('PUT', s, body), hash)
 }
 
 function schedule(): void {
   if (!useCalendarSync.getState().settings?.enabled) return
-  if (timer !== null) clearTimeout(timer)
+  cancelTimer()
   timer = setTimeout(() => void syncNow(), DEBOUNCE_MS)
 }
 
@@ -240,57 +246,48 @@ function schedule(): void {
 async function deleteRemote(s: Settings): Promise<boolean> {
   const o = await call('DELETE', s)
   if (o.kind === 'error') {
-    useCalendarSync.setState({ phase: 'error', error: `删除服务端数据失败：${o.message}` })
-    toast({ message: `删除服务端数据失败：${o.message}` })
+    const error = t('calendar.deleteFailed', { reason: o.message })
+    useCalendarSync.setState({ phase: 'error', error })
+    toast(error)
     return false
   }
   return true
 }
 
+const freshSettings = (enabled: boolean): Settings => ({
+  enabled,
+  id: randomToken(),
+  key: randomToken(),
+  lastSyncAt: null,
+  uploadedHash: null,
+  icsUrl: null,
+})
+
 export async function enableSync(): Promise<void> {
   const cur = useCalendarSync.getState().settings
-  saveSettings(
-    cur
-      ? { ...cur, enabled: true, uploadedHash: null }
-      : {
-          enabled: true,
-          id: randomToken(),
-          key: randomToken(),
-          lastSyncAt: null,
-          uploadedHash: null,
-          icsUrl: null,
-        },
-  )
+  saveSettings(cur ? { ...cur, enabled: true, uploadedHash: null } : freshSettings(true))
   await syncNow(true)
 }
 
 /** 关闭时删除服务端的副本，保留地址以便以后使用。 */
-export async function disableSync(): Promise<void> {
-  const s = useCalendarSync.getState().settings
-  if (!s) return
-  if (timer !== null) {
-    clearTimeout(timer)
-    timer = null
-  }
-  if (!(await deleteRemote(s))) return
-  saveSettings({ ...s, enabled: false, lastSyncAt: null, uploadedHash: null, icsUrl: null })
-  useCalendarSync.setState({ phase: 'off', error: null })
+export function disableSync(): Promise<void> {
+  cancelTimer()
+  return inOrder(async () => {
+    const s = useCalendarSync.getState().settings
+    if (!s || !(await deleteRemote(s))) return
+    saveSettings({ ...s, enabled: false, lastSyncAt: null, uploadedHash: null, icsUrl: null })
+    useCalendarSync.setState({ phase: 'off', error: null })
+  })
 }
 
 /** 使旧地址失效：删除它在服务端的数据，然后生成新地址。 */
 export async function regenerate(): Promise<void> {
-  const s = useCalendarSync.getState().settings
-  if (s && !(await deleteRemote(s))) return
-  saveSettings({
-    enabled: s?.enabled ?? false,
-    id: randomToken(),
-    key: randomToken(),
-    lastSyncAt: null,
-    uploadedHash: null,
-    icsUrl: null,
+  await inOrder(async () => {
+    const s = useCalendarSync.getState().settings
+    if (!s || !(await deleteRemote(s))) return
+    saveSettings(freshSettings(s.enabled))
   })
-  if (useCalendarSync.getState().settings?.enabled) await syncNow(true)
-  else useCalendarSync.setState({ phase: 'off', error: null })
+  await syncNow(true)
 }
 
 let started = false
@@ -317,7 +314,7 @@ export function startCalendarSync(): void {
       (err: unknown) => {
         useCalendarSync.setState({
           phase: 'error',
-          error: `订阅设置读不出：${err instanceof Error ? err.message : String(err)}`,
+          error: t('calendar.unreadable', { reason: reasonOf(err) }),
         })
       },
     )

@@ -5,7 +5,6 @@ import {
   indentLevel,
   insertionIndex,
   legacyMemoText,
-  noteDayLabel,
   notesOfDay,
   streamDays,
   subtree,
@@ -103,10 +102,6 @@ test('legacyMemoText：迁移过或便签为空时不迁移', () => {
   assert.equal(legacyMemoText('想法', true), null)
   assert.equal(legacyMemoText('   ', false), null)
   assert.equal(legacyMemoText(null, false), null)
-})
-
-test('noteDayLabel 输出中文日期与星期', () => {
-  assert.equal(noteDayLabel('2026-11-25'), '11月25日 周三')
 })
 
 test('normalizeNote：只拷贝已知字段，日期不合法归到今天，缩进夹在 0 到 3，任务关联需要项目', () => {

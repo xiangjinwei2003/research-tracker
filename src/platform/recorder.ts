@@ -1,3 +1,6 @@
+import { t } from '@/i18n'
+import { reasonOf } from '@/lib/error'
+
 /**
  * 用浏览器的麦克风接口录音，结束后给出 16 kHz 单声道的 WAV，供本机语音识别读取。
  * Artifact 需要声明 microphone 能力；第一次允许后平台会重新加载页面。
@@ -16,9 +19,9 @@ const SAMPLE_RATE = 16_000
 /** 麦克风打不开时给用户看的说明。 */
 export function micErrorMessage(err: unknown): string {
   const name = err instanceof Error ? err.name : ''
-  if (name === 'NotAllowedError') return '没有麦克风权限'
-  if (name === 'NotFoundError') return '没有找到麦克风'
-  return `麦克风打不开：${err instanceof Error ? err.message : String(err)}`
+  if (name === 'NotAllowedError') return t('capture.micDenied')
+  if (name === 'NotFoundError') return t('capture.micMissing')
+  return t('capture.micFailed', { reason: reasonOf(err) })
 }
 
 export async function startRecording(): Promise<Recording> {

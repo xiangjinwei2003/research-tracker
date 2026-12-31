@@ -1,14 +1,19 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { t } from '@/i18n'
 import {
+  buildPeriodStats,
+  heatmapWeeks,
   hourProfile,
   manualSpan,
+  periodOf,
   projectShare,
   recentLabels,
   resolveSession,
   streakDays,
   sessionMinutes,
+  turnPeriod,
 } from './sessionStats'
 import type { FocusSession } from '@/data/types'
 
@@ -25,8 +30,7 @@ function sess(id: string, startedAt: number): FocusSession {
 test('longest streak counts two adjacent local calendar days', () => {
   const a = new Date(2026, 2, 10, 15, 0, 0).getTime()
   const b = new Date(2026, 2, 11, 9, 0, 0).getTime()
-  const now = new Date(2026, 2, 11, 18, 0, 0)
-  const { longest, current } = streakDays([sess('1', a), sess('2', b)], now)
+  const { longest, current } = streakDays([sess('1', a), sess('2', b)], '2026-03-11')
   assert.equal(longest, 2)
   assert.equal(current, 2)
 })
@@ -52,8 +56,7 @@ test('longest streak of adjacent days is 2 west of UTC', () => {
       })
       const a = new Date(2026, 2, 10, 15, 0, 0).getTime()
       const b = new Date(2026, 2, 11, 9, 0, 0).getTime()
-      const now = new Date(2026, 2, 11, 18, 0, 0)
-      assert.equal(streakDays([sess('1', a), sess('2', b)], now).longest, 2)
+      assert.equal(streakDays([sess('1', a), sess('2', b)], '2026-03-11').longest, 2)
       `,
     ],
     { encoding: 'utf8', env: { ...process.env, TZ: 'America/Los_Angeles' } },
@@ -65,8 +68,7 @@ test('longest streak does not span a gap', () => {
   const a = new Date(2026, 2, 10, 12, 0, 0).getTime()
   const b = new Date(2026, 2, 11, 12, 0, 0).getTime()
   const c = new Date(2026, 2, 13, 12, 0, 0).getTime()
-  const now = new Date(2026, 2, 13, 18, 0, 0)
-  const { longest } = streakDays([sess('1', a), sess('2', b), sess('3', c)], now)
+  const { longest } = streakDays([sess('1', a), sess('2', b), sess('3', c)], '2026-03-13')
   assert.equal(longest, 2)
 })
 
@@ -83,13 +85,13 @@ test('a bound session with an empty title is not free focus', () => {
   }
   const projects = new Map([['p1', { id: 'p1', title: '   ' } as never]])
   const resolved = resolveSession(session, projects)
-  assert.equal(resolved.projectTitle, '未命名项目')
-  assert.equal(resolved.label, '未命名项目')
+  assert.equal(resolved.projectTitle, t('ui.untitled'))
+  assert.equal(resolved.label, t('ui.untitled'))
   const unbound = resolveSession(
     { ...session, projectId: undefined, projectTitle: undefined },
     projects,
   )
-  assert.equal(unbound.projectTitle, '自由专注')
+  assert.equal(unbound.projectTitle, t('focus.free'))
 })
 
 test('sessionMinutes floors at 1', () => {
@@ -118,21 +120,23 @@ test('manualSpan 以结束时间往前推时长，不能晚于现在，也不能
     endedAt: pastEnd,
   })
   assert.deepEqual(manualSpan({ iso: '2026-11-02', end: '10:01', minutes: 30, now }), {
-    error: '结束时间晚于现在',
+    error: t('log.future'),
   })
   assert.deepEqual(manualSpan({ iso: '2026-11-03', end: '09:00', minutes: 30, now }), {
-    error: '结束时间晚于现在',
+    error: t('log.future'),
   })
   assert.deepEqual(manualSpan({ iso: '2026-11-02', end: '01:00', minutes: 90, now }), {
-    error: '开始时间落到了前一天',
+    error: t('log.tooEarly'),
   })
   assert.deepEqual(manualSpan({ iso: '2026-11-02', end: '09:00', minutes: 0, now }), {
-    error: '请选择时长',
+    error: t('log.badLength'),
   })
   assert.deepEqual(manualSpan({ iso: '2026-11-02', end: '', minutes: 30, now }), {
-    error: '请填写结束时间',
+    error: t('log.badEnd'),
   })
-  assert.deepEqual(manualSpan({ iso: '', end: '09:00', minutes: 30, now }), { error: '请选择日期' })
+  assert.deepEqual(manualSpan({ iso: '', end: '09:00', minutes: 30, now }), {
+    error: t('log.badDate'),
+  })
 })
 
 test('custom labels resolve as their own item and their own share row', () => {
@@ -168,11 +172,11 @@ test('projectShare 按任务汇总，只有未关联任务时不列任务', () =
     ),
   )
   assert.deepEqual(
-    share[0].tasks.map((t) => [t.title, t.minutes]),
+    share[0].tasks.map((task) => [task.title, task.minutes]),
     [
       ['问卷分析', 60],
       ['写引言', 30],
-      ['未关联任务', 30],
+      [t('review.otherTasks'), 30],
     ],
   )
   assert.deepEqual(share[1].tasks, [])
@@ -193,5 +197,53 @@ test('hourProfile 跨整点拆分，补记按起止时刻计入，没有时刻�
   assert.equal(
     hours.reduce((x, y) => x + y, 0),
     70,
+  )
+})
+
+test('periodOf：进行中的一段与上一段的相同天数比较，过去的一段与整段比较', () => {
+  const day = (y: number, m: number, d: number) => new Date(y, m - 1, d)
+  // 2026-12-30 是周三。
+  assert.deepEqual(periodOf('week', '2026-12-30', '2026-12-30'), {
+    start: day(2026, 12, 28),
+    end: day(2027, 1, 4),
+    prevStart: day(2026, 12, 21),
+    prevEnd: day(2026, 12, 24),
+    current: true,
+  })
+  const past = periodOf('month', '2026-11-15', '2026-12-30')
+  assert.deepEqual([past.prevStart, past.prevEnd], [day(2026, 10, 1), day(2026, 11, 1)])
+  // 3 月 31 日对应的上一段最多到 2 月底。
+  assert.deepEqual(periodOf('month', '2026-03-31', '2026-03-31').prevEnd, day(2026, 3, 1))
+  assert.equal(turnPeriod('month', past, 1), '2026-12-01')
+  assert.equal(turnPeriod('month', past, -1), '2026-10-01')
+  assert.equal(turnPeriod('week', periodOf('week', '2026-12-30', '2026-12-30'), -1), '2026-12-21')
+})
+
+test('buildPeriodStats：合计、上一段、最多的一天与已过去的天数', () => {
+  const at = (d: number, h = 9) => new Date(2026, 11, d, h).getTime()
+  const sessions = [sess('a', at(29)), sess('b', at(29, 14)), sess('c', at(30)), sess('d', at(22))]
+  const stats = buildPeriodStats(
+    sessions,
+    [],
+    periodOf('week', '2026-12-30', '2026-12-30'),
+    '2026-12-30',
+  )
+  assert.equal(stats.minutes, 90)
+  assert.equal(stats.prevMinutes, 30)
+  assert.equal(stats.best?.iso, '2026-12-29')
+  assert.equal(stats.elapsedDays, 3)
+  assert.equal(stats.days.length, 7)
+})
+
+test('heatmapWeeks：今天以后为 null，新月份的第一列有标记', () => {
+  const heat = heatmapWeeks([sess('a', new Date(2026, 11, 30, 9).getTime())], 6, '2026-12-30')
+  assert.equal(heat.at(-1)?.monday, '2026-12-28')
+  assert.deepEqual(
+    heat.at(-1)?.days.map((d) => d.minutes),
+    [0, 0, 30, null, null, null, null],
+  )
+  assert.deepEqual(
+    heat.map((w) => w.newMonth),
+    [false, false, true, false, false, false],
   )
 })

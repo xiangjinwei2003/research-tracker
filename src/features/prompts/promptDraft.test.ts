@@ -5,7 +5,6 @@ import {
   PROMPT_STYLE_EXAMPLES,
   todoWords,
   outlineText,
-  sampleErrorMessage,
   taskFileContent,
   taskFilePrompt,
   taskFileTitle,
@@ -113,16 +112,4 @@ test('任务文件：标题取第一行、去掉列表符号与文件名不允�
     taskFilePrompt('docs/tasks/2026-11-25_修复拖拽.md'),
     '读取并执行 docs/tasks/2026-11-25_修复拖拽.md，按其中的要求完成任务。',
   )
-})
-
-test('sample 失败的说明：用量上限单独说明；未授权与账号不可用时隐藏按钮', () => {
-  assert.deepEqual(sampleErrorMessage('rate_limited', 'usage_limit'), {
-    message: '已达到 Claude 套餐的用量上限，稍后再试',
-    hide: false,
-  })
-  assert.equal(sampleErrorMessage('rate_limited').message, '请求太频繁，稍后再试')
-  assert.equal(sampleErrorMessage('not_granted').hide, true)
-  assert.equal(sampleErrorMessage('sampling_disabled').hide, true)
-  assert.equal(sampleErrorMessage('upstream_error').hide, false)
-  assert.equal(sampleErrorMessage(undefined).message, '连接 Claude 失败，可以再试一次')
 })

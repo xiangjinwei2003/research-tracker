@@ -29,11 +29,8 @@ export default defineConfig([
     },
   },
   {
-    // shadcn/ui registry files export a component *and* its cva variants
-    // (`buttonVariants`, …) from the same module by convention. That trips
-    // react-refresh's one-export-kind rule for zero real benefit here — these
-    // files are vendored primitives, not hot-edited app components.
-    files: ['src/shared/ui/**/*.{ts,tsx}'],
+    // 组件库的一个文件里同时有组件与打开它的函数（菜单、确认框、提示），热更新的单一导出规则不适用。
+    files: ['src/ui/**/*.{ts,tsx}'],
     rules: {
       'react-refresh/only-export-components': 'off',
     },

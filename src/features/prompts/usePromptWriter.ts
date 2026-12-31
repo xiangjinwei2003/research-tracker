@@ -1,82 +1,89 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { buildPromptInput, sampleErrorMessage, type PromptContext } from './promptDraft'
-import { getSample, useSample } from '@/platform/sample'
+import { t } from '@/i18n'
+import { createRunner } from '@/lib/run'
+import { getSample, sampleError, useSample } from '@/platform/sample'
+import { buildPromptInput, type PromptContext } from './promptDraft'
 
 /**
- * 一次生成的结果。superseded：这一次已被新的一次或卸载取代，调用方不改任何状态；
- * stopped：用户停止；failed：出错，原因已写进 error。
+ * 一段提示词和它的生成过程。笔记的「整理」与任务的「生成提示词」共用。
+ * 用内置的 Claude（sample 能力，计入用户自己的套餐）写，同一时间只有一次生成；
+ * 生成中内容逐步替换，停止或失败时回到开始前的内容；组件卸载时停止，不再为剩下的部分花额度。
  */
-export type WriteResult =
-  { kind: 'done'; text: string } | { kind: 'stopped' } | { kind: 'failed' } | { kind: 'superseded' }
-
-/**
- * 用内置的 Claude（sample 能力，计入用户自己的套餐）写提示词。笔记的「AI 整理」与任务的「生成提示词」共用。
- * 同一时间只有一次生成：新的一次开始时停止上一次；组件卸载时停止，不再为剩下的部分花额度。
- * 只有当前这一次的进度、结果和错误会写回界面。
- */
-export function usePromptWriter({ startRunning = false }: { startRunning?: boolean } = {}) {
-  /** startRunning：打开即生成的界面，第一次渲染就显示为生成中。 */
+export function usePromptWriter(initial: string, { startRunning = false } = {}) {
+  const [text, setText] = useState(initial)
+  /** 整理之前的内容，可以恢复。用户改过整理后的内容就不再提供。 */
+  const [original, setOriginal] = useState<string | null>(null)
   const [running, setRunning] = useState(startRunning)
   const [error, setError] = useState<string | null>(null)
-  const [hidden, setHidden] = useState(false)
-  const ctl = useRef<AbortController | null>(null)
+  const [disabled, setDisabled] = useState(false)
+  const [runner] = useState(createRunner)
+  const before = useRef(initial)
   const sampleReady = useSample() !== null
 
-  useEffect(() => () => ctl.current?.abort(), [])
+  useEffect(() => () => runner.stop(), [runner])
 
-  /** 流式写入 onPartial（每次给出目前为止的全文）。 */
   const write = useCallback(
-    async (ctx: PromptContext, onPartial: (text: string) => void): Promise<WriteResult> => {
+    async (context: PromptContext, current: string) => {
       const sample = getSample()
       if (!sample) {
         setRunning(false)
-        setError('当前环境不能调用 Claude')
-        return { kind: 'failed' }
+        setError(t('ai.unavailable'))
+        return
       }
-      ctl.current?.abort()
-      const controller = new AbortController()
-      ctl.current = controller
+      const run = runner.start()
+      before.current = current
       setRunning(true)
       setError(null)
       try {
-        const { text } = await sample(buildPromptInput(ctx), {
+        const { text: result } = await sample(buildPromptInput(context), {
           modelTier: 'default',
           cache: false,
-          signal: controller.signal,
+          signal: run.signal,
           onText: ({ text: partial }) => {
-            if (ctl.current === controller) onPartial(partial)
+            if (run.current()) setText(partial)
           },
         })
-        return ctl.current === controller
-          ? { kind: 'done', text: text.trim() }
-          : { kind: 'superseded' }
+        if (!run.current()) return
+        setText(result.trim())
+        setOriginal(current)
       } catch (err) {
-        if (ctl.current !== controller) return { kind: 'superseded' }
-        const { code, reason } = (err ?? {}) as { code?: string; reason?: string }
-        if (code === 'cancelled') return { kind: 'stopped' }
-        const shown = sampleErrorMessage(code, reason)
-        setError(shown.message)
-        if (shown.hide) setHidden(true)
-        return { kind: 'failed' }
-      } finally {
-        if (ctl.current === controller) {
-          ctl.current = null
-          setRunning(false)
-        }
+        if (!run.current()) return
+        const { message, fatal } = sampleError(err)
+        setText(current)
+        setError(message)
+        if (fatal) setDisabled(true)
       }
+      setRunning(false)
     },
-    [],
+    [runner],
   )
 
-  const stop = useCallback(() => ctl.current?.abort(), [])
+  const stop = useCallback(() => {
+    runner.stop()
+    setRunning(false)
+    setText(before.current)
+  }, [runner])
 
   return {
-    /** 这次打开期间能否使用：网页版、没有授权或账号不能用时为 false。 */
-    available: !hidden && sampleReady,
+    text,
+    /** 用户手动修改。 */
+    edit: (next: string) => {
+      setText(next)
+      setOriginal(null)
+    },
+    original,
+    restore: () => {
+      if (original !== null) setText(original)
+      setOriginal(null)
+    },
     running,
     error,
     setError,
+    /** 网页版、没有授权或账号不能用时为 false。 */
+    available: sampleReady && !disabled,
     write,
     stop,
   }
 }
+
+export type PromptWriter = ReturnType<typeof usePromptWriter>

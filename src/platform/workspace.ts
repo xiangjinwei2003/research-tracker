@@ -1,5 +1,5 @@
 import { format } from 'date-fns'
-import { uid } from '@/shared/lib/id'
+import { uid } from '@/lib/id'
 import { getDesktop } from './desktop'
 import { PROJECTS_ROOT, expandHome } from './folders'
 import { runCommand } from './run'

@@ -1,127 +1,92 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { Copy, RotateCcw, Square } from 'lucide-react'
-import { useStore } from '@/data/store'
 import { findTodo } from '@/data/selectors'
+import { useStore } from '@/data/store'
+import { t } from '@/i18n'
+import { Button, Modal } from '@/ui'
+import { copyPrompt } from './copyPrompt'
 import { todoWords, type PromptContext } from './promptDraft'
-import { toast } from '@/shared/lib/toast'
-import { cn } from '@/shared/lib/cn'
-import { Dialog } from '@/shared/ui/dialog'
-import { Button } from '@/shared/ui/button'
-import { usePromptWriter, type WriteResult } from './usePromptWriter'
-import { Textarea } from '@/shared/ui/input'
+import { PromptField } from './PromptField'
+import { usePromptWriter } from './usePromptWriter'
 
-interface Props {
+/** 生成时用的材料：任务名、截止日、项目名、任务备注与关联到它的笔记。 */
+function contextOf(todoId: string): PromptContext | null {
+  const state = useStore.getState()
+  const found = findTodo(state, todoId)
+  if (!found) return null
+  const { project, todo } = found
+  return {
+    words: todoWords(todo, state.notes),
+    projectTitle: project?.title || undefined,
+    todoTitle: todo.title || undefined,
+    todoDue: todo.endDate || undefined,
+  }
+}
+
+/** 从任务生成一段交给 Claude 的提示词，打开即生成，由用户复制后自己使用。 */
+export default function TodoPromptDialog({
+  todoId,
+  onClose,
+}: {
   todoId: string
   onClose: () => void
-}
-
-/** 生成时用的材料：任务名、截止日、项目名，以及任务备注和关联到这个任务的笔记。任务已不存在时为 null。 */
-function todoContext(todoId: string): PromptContext | null {
-  const st = useStore.getState()
-  const found = findTodo(st, todoId)
-  if (!found) return null
-  const { project: p, todo: t } = found
-  return {
-    words: todoWords(t, st.notes),
-    projectTitle: p?.title || undefined,
-    todoTitle: t.title || '未命名任务',
-    todoDue: t.endDate || undefined,
-  }
-}
-
-/**
- * 从任务生成一段交给 Claude 的提示词：打开即由内置的 Claude 生成，用户复制后自己打开 Claude 开始。
- */
-export function TodoPromptDialog({ todoId, onClose }: Props) {
-  // 选择器返回 store 里已有的任务对象，不新建对象，否则每次读取都判定为变化。
-  const todo = useStore((s) => findTodo(s, todoId)?.todo)
-  const ai = usePromptWriter({ startRunning: true })
-  const [prompt, setPrompt] = useState('')
+}) {
+  const title = useStore((s) => findTodo(s, todoId)?.todo.title)
+  const writer = usePromptWriter('', { startRunning: true })
   const area = useRef<HTMLTextAreaElement>(null)
+  const { write, stop, text, running } = writer
 
-  /** 生成结束后：成功时换成新的提示词；停止或失败时回到开始前的内容；被取代时不动。 */
-  const settle = (before: string) => (result: WriteResult) => {
-    if (result.kind === 'done') setPrompt(result.text)
-    else if (result.kind !== 'superseded') setPrompt(before)
-  }
-
-  // 打开即生成一次，关闭时停止。sample 的请求在下一个微任务才发出，
-  // 在同一段同步代码里被停止的请求不发送、不询问、不计用量（开发模式的二次挂载即如此）。
-  const { write, stop } = ai
+  // sample 的请求在下一个微任务才发出，同一段同步代码里被停止的请求不发送、不计用量
+  // （开发模式的二次挂载即如此）。
   useEffect(() => {
-    const ctx = todoContext(todoId)
-    if (ctx) {
-      void write(ctx, setPrompt).then((result) => {
-        if (result.kind === 'done') setPrompt(result.text)
-        else if (result.kind !== 'superseded') setPrompt('')
-      })
-    }
-    return stop
-  }, [todoId, write, stop])
+    const context = contextOf(todoId)
+    if (context) void write(context, '')
+  }, [todoId, write])
 
+  const missing = title === undefined
   useEffect(() => {
-    if (!todo) onClose()
-  }, [todo, onClose])
-  if (!todo) return null
+    if (missing) onClose()
+  }, [missing, onClose])
+  if (missing) return null
 
-  const regenerate = () => {
-    const ctx = todoContext(todoId)
-    if (ctx) void write(ctx, setPrompt).then(settle(prompt))
+  const again = () => {
+    const context = contextOf(todoId)
+    if (context) void write(context, text)
   }
 
-  const copy = () => {
-    navigator.clipboard.writeText(prompt).then(
-      () => {
-        toast({ message: '已复制提示词' })
-        onClose()
-      },
-      () => {
-        area.current?.select()
-        toast({ message: '已选中提示词，按 ⌘C 复制' })
-      },
-    )
-  }
-
-  const waiting = ai.running && !prompt
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => !open && onClose()}
-      title="生成提示词"
-      description={todo.title || '未命名任务'}
+    <Modal
       size="lg"
-      footer={{
-        start: ai.available ? (
-          ai.running ? (
-            <Button variant="ghost" onClick={stop}>
-              <Square /> 停止
+      title={title || t('prompt.title')}
+      onClose={onClose}
+      footer={(close) => (
+        <>
+          {!writer.available ? null : running ? (
+            <Button variant="plain" onClick={stop}>
+              <Square aria-hidden />
+              {t('prompt.stop')}
             </Button>
           ) : (
-            <Button variant="ghost" onClick={regenerate}>
-              <RotateCcw /> 重新生成
+            <Button variant="plain" onClick={again}>
+              <RotateCcw aria-hidden />
+              {t('prompt.again')}
             </Button>
-          )
-        ) : null,
-        end: (
-          <Button variant="primary" disabled={ai.running || !prompt.trim()} onClick={copy}>
-            <Copy /> 复制
+          )}
+          <Button
+            variant="primary"
+            className="ml-auto"
+            disabled={running || !text.trim()}
+            onClick={async () => {
+              if (await copyPrompt(text, area.current)) close()
+            }}
+          >
+            <Copy aria-hidden />
+            {t('prompt.copy')}
           </Button>
-        ),
-      }}
+        </>
+      )}
     >
-      <Textarea
-        ref={area}
-        aria-label="提示词"
-        value={waiting ? '' : prompt}
-        placeholder={waiting ? '正在生成' : ''}
-        readOnly={ai.running}
-        onChange={(e) => setPrompt(e.target.value)}
-        className={cn(
-          'block max-h-[50dvh] min-h-40 leading-6',
-          ai.running && 'text-muted-foreground',
-        )}
-      />
-      {ai.error ? <p className="mt-2 text-sm text-destructive">{ai.error}</p> : null}
-    </Dialog>
+      <PromptField ref={area} writer={writer} />
+    </Modal>
   )
 }

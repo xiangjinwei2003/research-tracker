@@ -1,5 +1,5 @@
 import { addDays, format } from 'date-fns'
-import { weekStart } from '@/shared/lib/date'
+import { weekStart } from '@/lib/date'
 import { projectShare, resolveSession } from '@/features/focus/sessionStats'
 import { notesOfDay } from '@/data/notes'
 import { outlineText } from '@/features/prompts/promptDraft'

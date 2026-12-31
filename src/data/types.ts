@@ -37,49 +37,12 @@ export interface Collaborator {
 /** 任务的重要程度（优先级）。任务上没有该字段时视为 'normal'。 */
 export type Priority = 'high' | 'normal' | 'low'
 
-/** 按重要程度从高到低排列，也是优先级切换按钮的循环顺序。 */
+/** 按重要程度从高到低排列，也是排序依据。 */
 export const PRIORITY_ORDER: Priority[] = ['high', 'normal', 'low']
 
-export interface PriorityMeta {
-  /** 完整名称，例如周视图的分组标题。 */
-  label: string
-  /** 用于标签的简短名称。 */
-  short: string
-  /** 数值越小越重要，用于排序。 */
-  rank: number
-  /** 用于数量和标签的强调文字颜色（仅深色主题）。 */
-  text: string
-  /** 圆点指示器的背景色（仅深色主题）。 */
-  dot: string
-}
-
-export const PRIORITY_META: Record<Priority, PriorityMeta> = {
-  high: {
-    label: '高优先级',
-    short: '高',
-    rank: 0,
-    text: 'text-priority-high',
-    dot: 'bg-priority-high',
-  },
-  normal: {
-    label: '普通优先级',
-    short: '普通',
-    rank: 1,
-    text: 'text-priority-normal',
-    dot: 'bg-priority-normal',
-  },
-  low: {
-    label: '低优先级',
-    short: '低',
-    rank: 2,
-    text: 'text-priority-low',
-    dot: 'bg-priority-low',
-  },
-}
-
-/** 任务的优先级。没有该字段的旧任务，以及导入或手工编辑的 JSON 中超出联合类型的值，都解析为 'normal'，这样排序和渲染中的 `PRIORITY_META[...]` 查找不会出错。 */
+/** 任务的优先级。没有该字段，以及手工编辑的 JSON 里超出取值的，都解析为 'normal'。 */
 export function todoPriority(t: { priority?: Priority }): Priority {
-  return t.priority && t.priority in PRIORITY_META ? t.priority : 'normal'
+  return t.priority && PRIORITY_ORDER.includes(t.priority) ? t.priority : 'normal'
 }
 
 export interface Todo {
@@ -90,11 +53,11 @@ export interface Todo {
   done: boolean
   /** 阶段 ID，引用项目 `stages` 中的某个阶段。未加入项目的任务为 ''。 */
   stage: Stage
-  /** Importance / priority (drives the 本周 view ordering); absent = 'normal'. */
+  /** 优先级，没有时为 'normal'。 */
   priority?: Priority
   /**
    * 待分配：新建后还没定优先级。首页把它放在单独的「待分配」组，直到用户
-   * 指定优先级（updateTodo 里设置 priority 会清掉此标记）。Absent = 已分配。
+   * 指定优先级（updateTodo 里设置 priority 会清掉此标记）。没有时为已分配。
    */
   pending?: boolean
   notes?: string
@@ -117,19 +80,11 @@ export type ProjectTag = 'waiting' | 'active' | 'urgent' | 'casual'
 /** 菜单与项目行里的显示顺序。 */
 export const PROJECT_TAG_ORDER: ProjectTag[] = ['waiting', 'active', 'urgent', 'casual']
 
-/** 标签的颜色类：Radix 暗色色阶 step 3 作底色、step 11 作文字色（令牌在 index.css）；「随意」用选中底色。 */
-export const PROJECT_TAG_META: Record<ProjectTag, { label: string; tone: string }> = {
-  waiting: { label: '等待', tone: 'bg-amber-3 text-amber-11' },
-  active: { label: '推进', tone: 'bg-green-3 text-green-11' },
-  urgent: { label: '急迫', tone: 'bg-red-3 text-red-11' },
-  casual: { label: '随意', tone: 'bg-selected text-muted-foreground' },
-}
-
 export interface Project {
   id: string
   title: string
   description: string
-  /** 标签，按 PROJECT_TAG_ORDER 排序且不重复。Absent = 无标签。 */
+  /** 标签，按 PROJECT_TAG_ORDER 排序且不重复。没有时为无标签。 */
   tags?: ProjectTag[]
   /**
    * 项目身份色（单个 CSS 颜色字符串，如 oklch），项目列表、日历、专注统计等处用它标出项目。首页任务行只写项目名。
@@ -149,7 +104,7 @@ export interface Project {
   notes: string
   /** 不在主视图显示（保留作历史记录） */
   archived: boolean
-  /** 本机项目目录的绝对路径，发送到 Claude Code 时作工作目录。Absent = 未设置。 */
+  /** 本机项目目录的绝对路径，发送到 Claude Code 时作工作目录。没有时为未设置。 */
   folder?: string
   createdAt: string
   updatedAt: string
@@ -165,7 +120,7 @@ export interface FocusSession {
   endedAt: number
   /** 倒计时跑到 0 时为 true（否则为提前结束）。补记的记录为 true。 */
   completed: boolean
-  /** 事后手动补记，没有经过倒计时。开始与结束时刻由用户填写的结束时间和时长得出，与计时器记录一样计入时段分布。Absent = 计时器记录。 */
+  /** 事后手动补记，没有经过倒计时。开始与结束时刻由用户填写的结束时间和时长得出，与计时器记录一样计入时段分布。没有时为计时器记录。 */
   manual?: true
   /** 只有日期，没有真实的起止时刻：Schema 13 之前从当天 0 点开始写入的补记。只用于归到某一天，不计入时段分布。 */
   untimed?: true

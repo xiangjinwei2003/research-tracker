@@ -1,4 +1,5 @@
 import type { PersistStorage, StorageValue } from 'zustand/middleware'
+import { emptyData } from './state'
 import type { ActiveTimer, AppState } from './types'
 
 /**
@@ -10,12 +11,8 @@ import type { ActiveTimer, AppState } from './types'
 export const PERSIST_NAME = 'research-tracker-v2'
 export const LEGACY_PERSIST_NAME = 'research-tracker-v1'
 
-export type Persisted = Pick<
-  AppState,
-  'projects' | 'inbox' | 'sessions' | 'notes' | 'reviews' | 'version'
-> & {
-  activeTimer: ActiveTimer | null
-}
+/** 写入存储的内容：全部领域数据，加上进行中的倒计时。 */
+export type Persisted = AppState & { activeTimer: ActiveTimer | null }
 
 /**
  * unreadable：存储读不出，停止写入。outdated：数据由更新版本的代码写入，这个页面的代码较旧，
@@ -68,7 +65,7 @@ export function unlockPersistWrites(): void {
   setHealth('ok')
 }
 
-/** 桌面版的文件存储用同一套状态报告读写结果，顶栏据此提示。 */
+/** 桌面版的文件存储用同一套状态报告读写结果，界面据此提示。 */
 export function markPersistHealth(next: PersistHealth): void {
   setHealth(next)
 }
@@ -79,41 +76,28 @@ function setHealth(next: PersistHealth): void {
   for (const fn of listeners) fn(next)
 }
 
-function defaultDelayMs(): number {
+/** 合并写入的间隔，单元测试里为 0。 */
+export function defaultDelayMs(ms = 400): number {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
     ?.env
-  return env?.NODE_TEST_CONTEXT ? 0 : 400
+  return env?.NODE_TEST_CONTEXT ? 0 : ms
 }
 
+/** 识别存储里的内容：persist 的信封，或导出文件那样没有信封的整份数据。字段由水合时的 normalizeState 校验。 */
 export function asEnvelope(parsed: unknown): StorageValue<Persisted> | null {
   if (!parsed || typeof parsed !== 'object') return null
   const obj = parsed as Record<string, unknown>
-  if ('state' in obj && obj.state && typeof obj.state === 'object') {
-    const state = obj.state as Record<string, unknown>
-    if (!Array.isArray(state.projects)) return null
-    return parsed as StorageValue<Persisted>
+  if (obj.state && typeof obj.state === 'object') {
+    return Array.isArray((obj.state as Record<string, unknown>).projects)
+      ? (parsed as StorageValue<Persisted>)
+      : null
   }
-  if (Array.isArray(obj.projects)) {
-    const version = typeof obj.version === 'number' ? obj.version : 0
-    return {
-      state: {
-        projects: obj.projects,
-        inbox: Array.isArray(obj.inbox) ? obj.inbox : [],
-        sessions: Array.isArray(obj.sessions) ? obj.sessions : [],
-        notes: Array.isArray(obj.notes) ? obj.notes : [],
-        reviews: Array.isArray(obj.reviews) ? obj.reviews : [],
-        // 版本小于 12 的旧格式，由 normalizeState 迁移为 reviews。
-        ...(Array.isArray(obj.analyses) ? { analyses: obj.analyses } : {}),
-        activeTimer:
-          obj.activeTimer && typeof obj.activeTimer === 'object'
-            ? (obj.activeTimer as ActiveTimer)
-            : null,
-        version,
-      } as Persisted,
-      version,
-    }
+  if (!Array.isArray(obj.projects)) return null
+  const version = typeof obj.version === 'number' ? obj.version : 0
+  return {
+    state: { ...emptyData(), activeTimer: null, ...obj, version } as Persisted,
+    version,
   }
-  return null
 }
 
 export function readRawPersistItem(): string | null {

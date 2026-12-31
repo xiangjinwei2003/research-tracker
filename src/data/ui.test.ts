@@ -8,7 +8,7 @@ const mem = new Map<string, string>([['research-tracker.notes-pinned', '1']])
   setItem: (k: string, v: string) => void mem.set(k, v),
   removeItem: (k: string) => void mem.delete(k),
 }
-const { useUi, takeNoteFocus } = await import('./ui')
+const { useUi, takeNoteFocus, openProject, openTodo } = await import('./ui')
 
 test('笔记栏：读出上次的偏好，切换时写回', () => {
   assert.equal(useUi.getState().notesPinned, true)
@@ -17,20 +17,33 @@ test('笔记栏：读出上次的偏好，切换时写回', () => {
   assert.equal(mem.get('research-tracker.notes-pinned'), '0')
 })
 
-test('分区与项目详情', () => {
+test('分区', () => {
   useUi.getState().goTo('notes')
   assert.equal(useUi.getState().tab, 'notes')
-  useUi.getState().openProject('p1')
-  assert.equal(useUi.getState().editingProjectId, 'p1')
-  useUi.getState().closeProject()
-  assert.equal(useUi.getState().editingProjectId, null)
 })
 
-test('任务详情', () => {
-  useUi.getState().openTodo('t1')
-  assert.equal(useUi.getState().editingTodoId, 't1')
-  useUi.getState().closeTodo()
-  assert.equal(useUi.getState().editingTodoId, null)
+test('对话框：从项目里打开任务，关闭任务后回到项目', () => {
+  openProject('p1')
+  const project = useUi.getState().dialog
+  assert.deepEqual(project, { kind: 'project', id: 'p1' })
+  openTodo('t1')
+  const todo = useUi.getState().dialog
+  assert.deepEqual(todo, { kind: 'todo', id: 't1' })
+  assert.ok(todo && project)
+  useUi.getState().close(todo)
+  assert.equal(useUi.getState().dialog, project)
+  useUi.getState().close(project)
+  assert.equal(useUi.getState().dialog, null)
+})
+
+test('对话框：离开动画期间换成了别的对话框，旧的关闭通知不影响新的', () => {
+  openProject('p1')
+  const old = useUi.getState().dialog
+  useUi.getState().open({ kind: 'settings' })
+  assert.ok(old)
+  useUi.getState().close(old)
+  assert.deepEqual(useUi.getState().dialog, { kind: 'settings' })
+  useUi.setState({ dialog: null, back: null })
 })
 
 test('记笔记的焦点请求：每次请求序号加一，请求只能取走一次', () => {

@@ -1,3 +1,5 @@
+import { t } from '@/i18n'
+
 /**
  * Claude 桌面应用的深链接（本机 Claude 7.37095.0 的 claudeURLHandler 核实，2026年11月25日）：
  * `claude://code/new?q=<提示词>&folder=<绝对路径>` 新建一个 Claude Code 会话，提示词预填进输入框，
@@ -18,10 +20,10 @@ export function folderName(path: string): string {
 
 export function claudeCodeNewUrl({ prompt, folder }: { prompt: string; folder?: string }): string {
   if (prompt.length > CLAUDE_PROMPT_MAX) {
-    throw new Error(`提示词有 ${prompt.length} 个字符，超过 ${CLAUDE_PROMPT_MAX} 的上限`)
+    throw new Error(t('prompt.tooLong', { max: CLAUDE_PROMPT_MAX }))
   }
   if (folder && !isAbsoluteFolder(folder)) {
-    throw new Error('工作目录需要是绝对路径')
+    throw new Error(t('prompt.badFolder'))
   }
   const params = new URLSearchParams()
   params.set('q', prompt)

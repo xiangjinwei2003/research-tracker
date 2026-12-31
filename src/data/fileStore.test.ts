@@ -32,14 +32,14 @@ test('文件不存在：open 返回 missing，之后的写入一律丢弃，不�
   assert.equal(fs.files.size, 0)
 })
 
-test('create：先写临时文件再改名；文件已存在时报错且不覆盖', async () => {
+test('create：先写临时文件再改名；文件已存在时不覆盖', async () => {
   const fs = new MemFs()
   const backend = new FileBackend(fs)
-  await backend.create(value('导入的数据'))
+  assert.equal(await backend.create(value('导入的数据')), true)
   assert.ok(fs.dirs.has(DATA_DIR))
   assert.deepEqual(fs.log, [`write ${TMP_FILE}`, `rename ${TMP_FILE} -> ${DATA_FILE}`])
   assert.equal(readTitle(fs), '导入的数据')
-  await assert.rejects(() => backend.create(value('第二次')), /已存在/)
+  assert.equal(await backend.create(value('第二次')), false)
   assert.equal(readTitle(fs), '导入的数据')
 })
 
@@ -73,6 +73,7 @@ test('写入进行中再来多次改动，只按最新的一份补写一次', as
   let release!: () => void
   fs.gate = new Promise<void>((r) => (release = r))
   backend.write(value('v1'))
+  backend.flushNow()
   backend.write(value('v2'))
   backend.write(value('v3'))
   release()
@@ -84,18 +85,29 @@ test('写入进行中再来多次改动，只按最新的一份补写一次', as
   assert.equal(readTitle(fs), 'v3')
 })
 
+test('间隔内的多次改动合并成一次写入', async () => {
+  const fs = new MemFs()
+  fs.files.set(DATA_FILE, JSON.stringify(envelope('v0')))
+  const backend = new FileBackend(fs, () => new Date('2026-11-25T09:00:00'))
+  await backend.open()
+  backend.markReady()
+  for (const title of ['v1', 'v2', 'v3']) backend.write(value(title))
+  await backend.flush()
+  assert.equal(fs.log.filter((l) => l === `write ${TMP_FILE}`).length, 1)
+  assert.equal(readTitle(fs), 'v3')
+})
+
 test('文件不是 JSON 或没有 projects：返回 unreadable，不写入', async () => {
-  for (const [text, reason] of [
-    ['{not json', /不是有效的 JSON/],
-    [JSON.stringify({ hello: 1 }), /没有 projects/],
+  for (const [text, cause] of [
+    ['{not json', 'json'],
+    [JSON.stringify({ hello: 1 }), 'shape'],
   ] as const) {
     unlockPersistWrites()
     const fs = new MemFs()
     fs.files.set(DATA_FILE, text)
     const backend = new FileBackend(fs)
     const result = await backend.open()
-    assert.equal(result.kind, 'unreadable')
-    assert.match((result as { reason: string }).reason, reason)
+    assert.deepEqual(result, { kind: 'unreadable', cause })
     assert.equal(getPersistHealth(), 'unreadable')
     backend.write(value('覆盖'))
     await backend.flush()
@@ -145,7 +157,7 @@ test('每天第一次写入前备份旧文件，只保留最新的 30 份', asyn
   assert.equal(readTitle(fs, `${BACKUP_DIR}/research-tracker-2026-11-26.json`), '今天第二次')
 })
 
-test('写入失败：状态变为 write-failed，保留改动，retry 后写入并恢复', async () => {
+test('写入失败：状态变为 write-failed，保留改动，再次写出后恢复', async () => {
   unlockPersistWrites()
   const fs = new MemFs()
   fs.files.set(DATA_FILE, JSON.stringify(envelope('原有')))
@@ -159,7 +171,6 @@ test('写入失败：状态变为 write-failed，保留改动，retry 后写入�
   assert.equal(getPersistHealth(), 'write-failed')
   assert.equal(readTitle(fs), '原有')
 
-  backend.retry()
   await backend.flush()
   assert.equal(getPersistHealth(), 'ok')
   assert.equal(readTitle(fs), '新内容')

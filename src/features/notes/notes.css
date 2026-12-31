@@ -1,0 +1,87 @@
+@layer components {
+  /* 一条笔记：圆点、文字、更多 */
+  .note-row {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding-inline-start: calc(var(--level, 0) * 24px);
+
+    &::before {
+      flex-shrink: 0;
+      width: 5px;
+      height: 5px;
+      margin-top: 9.5px;
+      border-radius: 999px;
+      corner-shape: round;
+      background: var(--color-slate-9);
+      content: '';
+    }
+
+    & > .btn-icon {
+      height: 24px;
+    }
+  }
+
+  .note-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    min-width: 0;
+    border-radius: var(--radius-xs);
+    color: var(--muted-foreground);
+    font-size: 13px;
+    line-height: 20px;
+
+    & > svg {
+      flex-shrink: 0;
+      width: 12px;
+      height: 12px;
+    }
+  }
+
+  /* 触屏没有悬停：正在编辑的那一行显示更多按钮 */
+  @media (hover: none) {
+    .note-row > .btn-icon {
+      display: none;
+    }
+
+    .note-row:focus-within > .btn-icon {
+      display: inline-flex;
+      opacity: 1;
+    }
+  }
+
+  /* 右侧栏与置顶小窗 */
+  .notes-compact {
+    & .note-row {
+      gap: 8px;
+      padding-inline-start: calc(var(--level, 0) * 16px);
+
+      &::before {
+        margin-top: 7.5px;
+      }
+
+      & > .btn-icon {
+        height: 20px;
+      }
+    }
+
+    & .field {
+      font-size: 13px;
+      line-height: 20px;
+    }
+
+    & textarea.field-bare {
+      min-height: 20px;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .notes-compact .field {
+      font-size: 16px;
+      line-height: 24px;
+    }
+  }
+}

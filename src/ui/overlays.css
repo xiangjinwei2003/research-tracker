@@ -1,0 +1,396 @@
+@layer components {
+  /* 弹层的共同外观 */
+  :is(.menu, .popover, .dialog, .toast) {
+    border: var(--line) solid var(--border);
+    background: var(--popover);
+    color: var(--foreground);
+    box-shadow: var(--popover-shadow);
+    outline: none;
+  }
+
+  :is(.menu, .popover)[data-presentation='popover'],
+  .dialog[data-presentation='dialog'] {
+    transition:
+      opacity var(--enter),
+      scale var(--enter);
+
+    &[data-starting-style] {
+      opacity: 0;
+      scale: 0.96;
+    }
+
+    &[data-ending-style] {
+      opacity: 0;
+      transition: opacity var(--leave);
+    }
+  }
+
+  /* 触屏小屏的底部面板。平移由组件库控制；下方的投影盖住上拉时露出的空隙。 */
+  :is(.menu, .popover, .dialog)[data-presentation='sheet'] {
+    --sheet-backdrop: var(--overlay);
+    width: 100%;
+    max-width: 640px;
+    max-height: min(92dvh, var(--available-height, 92dvh));
+    margin-inline: auto;
+    border-width: 0;
+    border-radius: var(--radius-3xl) var(--radius-3xl) 0 0;
+    box-shadow: 0 64px 0 var(--popover);
+    padding-bottom: env(safe-area-inset-bottom);
+    overscroll-behavior: contain;
+
+    /* 顶部的横条，表示可以下滑关闭 */
+    &::before {
+      display: block;
+      flex-shrink: 0;
+      width: 36px;
+      height: 5px;
+      margin: 6px auto;
+      border-radius: 999px;
+      corner-shape: round;
+      background: var(--color-slate-7);
+      content: '';
+    }
+  }
+
+  /* 菜单与选项 */
+  .menu {
+    min-width: max(180px, var(--anchor-width, 0px));
+    max-width: min(320px, calc(100vw - 16px));
+    max-height: min(var(--available-height), 480px);
+    padding: 4px;
+    overflow-y: auto;
+    border-radius: var(--radius-xl);
+    transform-origin: var(--transform-origin);
+
+    & [role='group'] + [role='group'] {
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: var(--line) solid var(--border);
+    }
+
+    &[data-presentation='sheet'] {
+      padding: 0 8px calc(8px + env(safe-area-inset-bottom));
+    }
+  }
+
+  .menu-heading {
+    padding: 4px 10px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--control);
+    padding: 4px 10px;
+    border-radius: var(--radius-lg);
+    font-size: 13px;
+    line-height: 20px;
+    cursor: default;
+    user-select: none;
+
+    & > svg {
+      flex-shrink: 0;
+      width: 16px;
+      height: 16px;
+      color: var(--muted-foreground);
+    }
+
+    &[data-highlighted] {
+      background: var(--selected);
+      outline: none;
+    }
+
+    &[data-disabled] {
+      opacity: 0.4;
+    }
+
+    &[data-destructive],
+    &[data-destructive] > svg {
+      color: var(--destructive);
+    }
+  }
+
+  @media (pointer: coarse) {
+    .menu-item {
+      font-size: 15px;
+    }
+  }
+
+  .menu-mark {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 16px;
+  }
+
+  .menu-key {
+    margin-inline-start: auto;
+    padding-inline-start: 16px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+
+  /* 弹层 */
+  .popover {
+    width: max-content;
+    max-width: min(360px, calc(100vw - 16px));
+    max-height: var(--available-height);
+    padding: 12px;
+    overflow-y: auto;
+    border-radius: var(--radius-xl);
+    transform-origin: var(--transform-origin);
+
+    &[data-presentation='sheet'] {
+      padding: 0 16px calc(16px + env(safe-area-inset-bottom));
+    }
+  }
+
+  /* 对话框：标题与按钮固定，中间滚动 */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--overlay);
+    transition: opacity var(--enter);
+
+    &[data-starting-style] {
+      opacity: 0;
+    }
+
+    &[data-ending-style] {
+      opacity: 0;
+      transition: opacity var(--leave);
+    }
+  }
+
+  .dialog {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    width: min(var(--dialog-w, 480px), calc(100% - 32px));
+    height: fit-content;
+    max-height: min(720px, calc(100dvh - 48px));
+    margin: auto;
+    overflow: hidden;
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--dialog-shadow);
+
+    &[data-presentation='sheet'] {
+      inset: auto;
+      margin-block: 0;
+    }
+
+    & > header {
+      display: flex;
+      flex-shrink: 0;
+      align-items: center;
+      gap: 8px;
+      min-height: 56px;
+      padding: 12px 12px 4px 20px;
+
+      /* 触屏的关闭按钮更大，面板顶部已有横条 */
+      @media (pointer: coarse) {
+        padding-top: 0;
+      }
+    }
+
+    & h2 {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 24px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & > footer {
+      display: flex;
+      flex-shrink: 0;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px 20px;
+    }
+  }
+
+  .dialog-body {
+    flex: 1;
+    min-height: 0;
+    padding: 4px 20px 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .dialog:has(> footer) > .dialog-body {
+    padding-bottom: 8px;
+  }
+
+  .dialog-confirm {
+    --dialog-w: 320px;
+    padding: 20px;
+
+    & h2 {
+      white-space: normal;
+    }
+  }
+
+  /* 通知 */
+  .toast-region {
+    width: min(360px, calc(100vw - 32px));
+    height: var(--toast-front-height);
+    margin: 0 16px var(--bottom-inset);
+
+    &[data-expanded] {
+      height: calc(var(--toast-stack-height) + (var(--toast-count) - 1) * 8px);
+    }
+  }
+
+  /* 首页底部有两个大按钮，通知排在它们上方 */
+  @media (min-width: 768px) {
+    :root:has(.dock) .toast-region {
+      margin-bottom: 104px;
+    }
+  }
+
+  .toast {
+    --y: calc(var(--toast-index) * -8px);
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: calc(100 - var(--toast-index));
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 8px 8px 16px;
+    border-radius: var(--radius-xl);
+    font-size: 13px;
+    line-height: 20px;
+    translate: var(--toast-swipe-x, 0) calc(var(--y) + var(--toast-swipe-y, 0px));
+    scale: calc(1 - var(--toast-index) * 0.04);
+    transition:
+      translate var(--enter),
+      scale var(--enter),
+      opacity var(--enter);
+
+    & > :first-child {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    &:not([data-front], [data-expanded]) {
+      height: var(--toast-front-height);
+      overflow: hidden;
+    }
+
+    &[data-expanded] {
+      --y: calc(-1 * (var(--toast-offset) + var(--toast-index) * 8px));
+      scale: 1;
+    }
+
+    &[data-starting-style] {
+      --y: 12px;
+      opacity: 0;
+    }
+
+    &[data-ending-style] {
+      opacity: 0;
+      transition: opacity var(--leave);
+    }
+
+    &[data-swiping] {
+      transition: none;
+    }
+  }
+
+  /* 悬停提示，全局一个 */
+  .hint {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    max-width: 240px;
+    padding: 4px 8px;
+    border: var(--line) solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--popover);
+    box-shadow: var(--popover-shadow);
+    color: var(--foreground);
+    font-size: 13px;
+    line-height: 20px;
+    pointer-events: none;
+
+    & > kbd {
+      margin-inline-start: 8px;
+      color: var(--muted-foreground);
+      font-family: inherit;
+    }
+  }
+
+  /* 月历 */
+  .month {
+    --cell: 36px;
+    width: calc(var(--cell) * 7);
+
+    & [data-slot='calendar-grid'] {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+    }
+
+    & th {
+      height: 28px;
+      color: var(--muted-foreground);
+      font-size: 13px;
+      font-weight: 400;
+    }
+
+    & td {
+      padding: 0;
+    }
+
+    & [data-slot='calendar-day'] {
+      width: var(--cell);
+      height: var(--cell);
+      border-radius: var(--radius-lg);
+      font-size: 13px;
+      text-align: center;
+      cursor: default;
+      font-variant-numeric: tabular-nums;
+
+      &[data-outside] {
+        color: var(--color-slate-9);
+      }
+
+      &[data-today] {
+        color: var(--today);
+        font-weight: 600;
+      }
+
+      &[data-disabled] {
+        opacity: 0.3;
+      }
+
+      &[data-selected] {
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+    }
+  }
+
+  @media (hover: hover) {
+    .month [data-slot='calendar-day']:not([data-selected], [data-disabled]):hover {
+      background: var(--selected);
+    }
+  }
+
+  .popover[data-presentation='sheet'] .month {
+    --cell: 48px;
+    margin-inline: auto;
+  }
+}

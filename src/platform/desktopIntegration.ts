@@ -1,4 +1,6 @@
-import { toast } from '@/shared/lib/toast'
+import { subscribeLocale, t } from '@/i18n'
+import { reasonOf } from '@/lib/error'
+import { toast } from '@/ui'
 import { appIconPng } from './icons'
 import { enableQuickNoteShortcut, QUICK_NOTE_KEYS, requestQuickNote } from './quickNote'
 import { currentSettings } from './settings'
@@ -22,22 +24,22 @@ function applicationMenu(desktop: ClaudeDesktop): ClaudeDesktop.MenuItem[] {
   return [
     { role: 'editMenu' },
     {
-      label: '笔记',
+      label: t('nav.notes'),
       submenu: [
-        { label: '记一条笔记', accelerator: 'CmdOrCtrl+Shift+N', click: () => requestQuickNote() },
+        { label: t('note.add'), accelerator: 'CmdOrCtrl+Shift+N', click: () => requestQuickNote() },
       ],
     },
     {
-      label: '窗口',
+      label: t('desktop.window'),
       submenu: [
         { role: 'minimize' },
         { role: 'close' },
         { type: 'separator' },
         {
-          label: compact ? '回到完整窗口' : '置顶笔记小窗',
+          label: compact ? t('desktop.fullWindow') : t('desktop.miniWindow'),
           click: () => {
             switchWindowMode(desktop, compact ? 'full' : 'compact').catch((err: unknown) =>
-              toast({ message: err instanceof Error ? err.message : String(err) }),
+              toast(reasonOf(err)),
             )
           },
         },
@@ -57,37 +59,38 @@ export async function startDesktopIntegration(desktop: ClaudeDesktop): Promise<s
   if (started) return []
   started = true
   const problems: string[] = []
-  const reason = (err: unknown) => (err instanceof Error ? err.message : String(err))
   /** 每一步单独执行，同步抛出的错误也归到这一步，不影响其余步骤。 */
-  const step = async (label: string, action: () => Promise<unknown>) => {
+  const step = async (what: string, action: () => Promise<unknown>) => {
     try {
       await action()
     } catch (err) {
-      problems.push(`${label}：${reason(err)}`)
+      problems.push(t('desktop.failed', { what, reason: reasonOf(err) }))
     }
   }
+  const setMenu = () => desktop.Menu.setApplicationMenu(applicationMenu(desktop))
 
-  await step('应用图标没有设置成功', async () => desktop.app.dock.setIcon(await appIconPng()))
-  await step('应用菜单没有设置成功', () =>
-    desktop.Menu.setApplicationMenu(applicationMenu(desktop)),
-  )
+  await step(t('desktop.icon'), async () => desktop.app.dock.setIcon(await appIconPng()))
+  await step(t('desktop.appMenu'), setMenu)
+  subscribeLocale(() => {
+    setMenu().catch((err) => console.warn('[research-tracker] 应用菜单没有换成新的语言。', err))
+  })
 
   const settings = currentSettings()
   let perms: Record<ClaudeDesktop.Permission, ClaudeDesktop.PermissionState> | null = null
-  await step('没有读到权限状态', async () => {
+  await step(t('desktop.permission'), async () => {
     perms = await desktop.permissions.state()
   })
   const granted = (name: ClaudeDesktop.Permission) =>
     (perms as Record<ClaudeDesktop.Permission, ClaudeDesktop.PermissionState> | null)?.[name] ===
     'granted'
   if (settings.quickNote && granted('shortcuts')) {
-    await step('全局快捷键没有注册', async () => {
+    await step(t('desktop.shortcut'), async () => {
       if (!(await enableQuickNoteShortcut(desktop)))
-        throw new Error(`${QUICK_NOTE_KEYS} 被其他应用占用`)
+        throw new Error(t('desktop.shortcutTaken', { keys: QUICK_NOTE_KEYS }))
     })
   }
   if (settings.menuBar && granted('menu-bar')) {
-    await step('菜单栏项没有打开', () => enableTray(desktop))
+    await step(t('desktop.menuBar'), () => enableTray(desktop))
   }
   return problems
 }

@@ -1,7 +1,7 @@
-import { type FocusSession } from '@/data/types'
-import { uid } from '@/shared/lib/id'
+import type { FocusSession } from '@/data/types'
+import { uid } from '@/lib/id'
 import { findTodo } from '@/data/selectors'
-import { makeUndo, pushUndo } from './helpers'
+import { insertAt, makeUndo, pushUndo } from './helpers'
 import type { SessionsSlice, SliceCreator } from './types'
 
 export const createSessionsSlice: SliceCreator<SessionsSlice> = (set, get) => ({
@@ -59,7 +59,7 @@ export const createSessionsSlice: SliceCreator<SessionsSlice> = (set, get) => ({
   },
 
   cancelTimer: () => {
-    set({ activeTimer: null })
+    if (get().activeTimer) set({ activeTimer: null })
   },
 
   addManualSession: ({ startedAt, endedAt, projectId, todoId, label, note }) => {
@@ -85,9 +85,7 @@ export const createSessionsSlice: SliceCreator<SessionsSlice> = (set, get) => ({
     if (note?.trim()) session.note = note.trim()
     set((s) => {
       const at = s.sessions.findIndex((x) => x.startedAt < startedAt)
-      const next = [...s.sessions]
-      next.splice(at === -1 ? next.length : at, 0, session)
-      return { sessions: next }
+      return { sessions: insertAt(s.sessions, at === -1 ? s.sessions.length : at, session) }
     })
     return session
   },
@@ -96,7 +94,7 @@ export const createSessionsSlice: SliceCreator<SessionsSlice> = (set, get) => ({
     const idx = get().sessions.findIndex((x) => x.id === id)
     if (idx === -1) return ''
     const session = get().sessions[idx]
-    const entry = makeUndo({ kind: 'session-removed', session, index: idx }, '已删除专注记录')
+    const entry = makeUndo({ kind: 'session-removed', session, index: idx })
     set((s) => ({
       sessions: s.sessions.filter((x) => x.id !== id),
       undoStack: pushUndo(s, entry),

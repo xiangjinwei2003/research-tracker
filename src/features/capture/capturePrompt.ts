@@ -1,6 +1,7 @@
 import { addDays, format } from 'date-fns'
 import { zhCN } from 'date-fns/locale'
-import { parse } from '@/shared/lib/date'
+import { t } from '@/i18n'
+import { parse } from '@/lib/date'
 import type { Priority, Project } from '@/data/types'
 
 /** 从一段话里整理出的一项任务。 */
@@ -61,17 +62,20 @@ ${text}
 
 /** 校验模型返回的清单。有一项不符合格式就报错，不猜测、不丢弃，由用户重试。 */
 export function parseCaptured(raw: unknown, projects: ProjectInfo[]): CapturedTask[] {
-  const bad = (what: string) => new Error(`整理结果的格式不对（${what}），可以再试一次`)
-  if (!Array.isArray(raw)) throw bad('不是清单')
+  const bad = (field: string) => {
+    console.error(`[research-tracker] 语音整理的结果格式不对：${field}`, raw)
+    return new Error(t('capture.badResult'))
+  }
+  if (!Array.isArray(raw)) throw bad('list')
   return raw.map((item: unknown) => {
-    if (!item || typeof item !== 'object') throw bad('任务')
+    if (!item || typeof item !== 'object') throw bad('item')
     const { title, project, due, priority, notes } = item as Record<string, unknown>
-    if (typeof title !== 'string' || !title.trim()) throw bad('任务名')
+    if (typeof title !== 'string' || !title.trim()) throw bad('title')
     const owner = projects.find((_, i) => refOf(i) === project)
-    if (project !== null && !owner) throw bad('项目')
-    if (due !== null && !isIsoDate(due)) throw bad('日期')
+    if (project !== null && !owner) throw bad('project')
+    if (due !== null && !isIsoDate(due)) throw bad('due')
     if (priority !== null && priority !== 'high' && priority !== 'normal' && priority !== 'low')
-      throw bad('优先级')
+      throw bad('priority')
     return {
       title: title.trim(),
       projectId: owner?.id ?? null,

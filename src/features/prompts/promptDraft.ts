@@ -1,6 +1,12 @@
 import type { NoteEntry, Todo } from '@/data/types'
-import { fmtMD } from '@/shared/lib/date'
 import { subtree } from '@/data/notes'
+import { parse } from '@/lib/date'
+
+/** 提示词与任务文件是中文内容，日期不随界面语言变化。 */
+function cnDate(iso: string): string {
+  const d = parse(iso)
+  return d ? `${d.getMonth() + 1}月${d.getDate()}日` : iso
+}
 
 /**
  * 笔记连同子条目拼成的提示词草稿：子条目按相对缩进每级两个空格，根条目不缩进，
@@ -53,7 +59,7 @@ export function buildPromptInput(ctx: PromptContext): string {
   const context = [
     ctx.projectTitle ? `项目：${ctx.projectTitle}` : null,
     ctx.todoTitle
-      ? `任务：${ctx.todoTitle}${ctx.todoDue ? `（截止 ${fmtMD(ctx.todoDue)}）` : ''}`
+      ? `任务：${ctx.todoTitle}${ctx.todoDue ? `（截止 ${cnDate(ctx.todoDue)}）` : ''}`
       : null,
   ].filter((x): x is string => x !== null)
 
@@ -124,7 +130,7 @@ export function taskFileContent(opts: {
 }): string {
   const d = opts.createdOn
   const created = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`
-  const noted = fmtMD(opts.noteDate) || opts.noteDate
+  const noted = cnDate(opts.noteDate)
   return [
     `# ${opts.title}`,
     '',
@@ -142,38 +148,4 @@ export function taskFileContent(opts: {
 /** 写成任务文件后，发给新会话的提示词只给文件路径。 */
 export function taskFilePrompt(relativePath: string): string {
   return `读取并执行 ${relativePath}，按其中的要求完成任务。`
-}
-
-/** sample 失败时给用户看的说明。`hide` 表示这次打开期间不再显示 AI 整理按钮。 */
-export function sampleErrorMessage(
-  code?: string,
-  reason?: string,
-): { message: string; hide: boolean } {
-  switch (code) {
-    case 'not_granted':
-      return { message: '没有允许本应用使用 Claude', hide: true }
-    case 'sampling_disabled':
-    case 'not_declared':
-    case 'capability_disabled':
-    case 'capability_removed':
-      return { message: '当前账号在这里不能使用 Claude', hide: true }
-    case 'rate_limited':
-      return {
-        message:
-          reason === 'usage_limit'
-            ? '已达到 Claude 套餐的用量上限，稍后再试'
-            : '请求太频繁，稍后再试',
-        hide: false,
-      }
-    case 'session_expired':
-      return { message: 'Claude 的登录已过期，请在 Claude 桌面应用里重新登录', hide: false }
-    case 'prompt_too_large':
-      return { message: '笔记太长，请缩短后再试', hide: false }
-    case 'refused':
-      return { message: 'Claude 没有处理这段笔记，请修改后再试', hide: false }
-    case 'empty_completion':
-      return { message: 'Claude 没有返回内容，请修改笔记后再试', hide: false }
-    default:
-      return { message: '连接 Claude 失败，可以再试一次', hide: false }
-  }
 }

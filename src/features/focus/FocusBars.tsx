@@ -1,120 +1,69 @@
-import { useRef } from 'react'
-import { format } from 'date-fns'
-import { fmtMinutes } from '@/shared/lib/date'
-import { cn } from '@/shared/lib/cn'
-import type { DayTotal } from './sessionStats'
+import type { KeyboardEvent } from 'react'
+import { t } from '@/i18n'
+import { dayTitle, duration, weekday } from '@/i18n/format'
+import { cn } from '@/lib/cn'
+import type { DayTotal, Scope } from './sessionStats'
 
-const WEEKDAY_CN = ['一', '二', '三', '四', '五', '六', '日'] as const
-/** 月视图（日期密集）中保留标签的日期。 */
-const MONTH_TICKS = [1, 5, 10, 15, 20, 25, 30]
+/** 月视图里写出日期的几天，其余只画柱子。 */
+const MONTH_TICKS = new Set([1, 5, 10, 15, 20, 25, 30])
 
 interface Props {
   days: DayTotal[]
-  selectedIso: string
+  scope: Scope
+  today: string
+  selected: string
   onSelect: (iso: string) => void
-  todayIso: string
-  scope: 'week' | 'month'
 }
 
-/** 每天的专注总时长，用堆叠柱状图显示（每个项目一种颜色），同时用作日期选择器：点击柱子（或用方向键移动到某个柱子）会切换其下方的当日详情。没有记录的日期仍可点击，「当天没有记录」也是一种结果。 */
-export function FocusBars({ days, selectedIso, onSelect, todayIso, scope }: Props) {
-  const groupRef = useRef<HTMLDivElement>(null)
-  const isWeek = scope === 'week'
+/** 每天的专注时长，按项目颜色堆叠。点柱子或按左右键选日。 */
+export function FocusBars({ days, scope, today, selected, onSelect }: Props) {
   const max = Math.max(30, ...days.map((d) => d.minutes))
-
-  // 单选焦点：←/→ 移到相邻的日期，焦点随之移动。
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-    const i = days.findIndex((d) => d.iso === selectedIso)
-    if (i < 0) return
-    const next = e.key === 'ArrowLeft' ? Math.max(0, i - 1) : Math.min(days.length - 1, i + 1)
-    if (next === i) return
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
+    const next = step ? days[days.findIndex((d) => d.iso === selected) + step] : undefined
+    if (!next) return
     e.preventDefault()
-    onSelect(days[next].iso)
-    groupRef.current?.querySelector<HTMLButtonElement>(`[data-iso="${days[next].iso}"]`)?.focus()
+    onSelect(next.iso)
+    e.currentTarget.querySelector<HTMLElement>(`[data-iso="${next.iso}"]`)?.focus()
   }
-
   return (
     <div
-      ref={groupRef}
-      onKeyDown={onKeyDown}
       role="group"
-      aria-label="每日专注时长，选择某天查看当日详情"
-      className="flex h-[168px] items-stretch gap-1 sm:gap-1.5"
+      aria-label={t('review.daily')}
+      className={cn('bars', scope === 'month' && 'bars-month')}
+      onKeyDown={onKeyDown}
     >
-      {days.map((d, i) => {
-        const selected = d.iso === selectedIso
-        const isToday = d.iso === todayIso
-        const pct = d.minutes > 0 ? Math.max(4, (d.minutes / max) * 100) : 0
-        const label = isWeek
-          ? `周${WEEKDAY_CN[i]}`
-          : MONTH_TICKS.includes(d.date.getDate())
-            ? `${d.date.getDate()}`
-            : ''
+      {days.map((d) => {
+        const date = d.date.getDate()
+        const total = d.minutes ? duration(d.minutes) : ''
         return (
           <button
             key={d.iso}
             type="button"
             data-iso={d.iso}
-            aria-pressed={selected}
-            title={`${format(d.date, 'M月d日')}：${d.minutes > 0 ? `${fmtMinutes(d.minutes)}，${d.count} 次` : '无记录'}`}
-            aria-label={`${format(d.date, 'M月d日')}，${d.minutes > 0 ? fmtMinutes(d.minutes) : '无记录'}`}
+            tabIndex={d.iso === selected ? 0 : -1}
+            aria-pressed={d.iso === selected}
+            aria-current={d.iso === today ? 'date' : undefined}
+            aria-label={`${dayTitle(d.iso)} ${total || t('review.nothing')}`}
+            title={`${dayTitle(d.iso)}\n${total || t('review.nothing')}`}
             onClick={() => onSelect(d.iso)}
-            className={cn(
-              'flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5 rounded-lg px-0.5 pb-1.5 pt-1 transition-colors',
-              'focus-ring',
-              selected ? 'bg-hover' : 'hover:bg-hover',
-            )}
           >
-            <span
-              className={cn(
-                'h-3 whitespace-nowrap text-sm leading-none tabular-nums transition-colors max-sm:invisible',
-                isWeek && d.minutes > 0 ? '' : 'opacity-0',
-                selected ? 'font-medium text-foreground' : 'text-muted-foreground',
-              )}
-            >
-              {isWeek && d.minutes > 0 ? fmtMinutes(d.minutes) : ''}
-            </span>
-            <span className="flex w-full flex-1 items-end justify-center">
-              {d.minutes > 0 ? (
-                // 按项目颜色堆叠：时长最多的分组在底部，各天顺序一致。
-                <span
-                  style={{ height: `${pct}%` }}
-                  className={cn(
-                    'flex w-full flex-col-reverse gap-[2px] overflow-hidden',
-                    isWeek ? 'max-w-12 rounded-[10px]' : 'max-w-[9px] rounded-full',
-                  )}
-                >
-                  {d.segments.map((seg) => (
-                    <span
-                      key={seg.key}
-                      className="w-full shrink-0"
-                      style={{
-                        flexGrow: seg.minutes,
-                        flexBasis: 0,
-                        background: seg.color || 'var(--muted-foreground)',
-                      }}
-                    />
-                  ))}
-                </span>
-              ) : (
-                <span
-                  className={cn(
-                    'h-1 w-full rounded-sm',
-                    isWeek ? 'max-w-14' : 'max-w-[9px]',
-                    selected ? 'bg-indigo-4' : 'bg-selected',
-                  )}
-                />
-              )}
-            </span>
-            <span
-              className={cn(
-                'flex h-4 items-center gap-1 text-sm leading-none transition-colors',
-                selected ? 'font-semibold text-accent-foreground' : 'text-muted-foreground',
-              )}
-            >
-              {label}
-              {isToday ? <span aria-hidden className="h-1 w-1 rounded-full bg-today" /> : null}
+            {scope === 'week' ? <span className="bar-label">{total}</span> : null}
+            {d.minutes ? (
+              <span className="bar" style={{ height: `${(d.minutes / max) * 100}%` }}>
+                {d.segments.map((s) => (
+                  <span
+                    key={s.key}
+                    style={{
+                      flex: `${s.minutes} 0 0`,
+                      background: s.color || 'var(--muted-foreground)',
+                    }}
+                  />
+                ))}
+              </span>
+            ) : null}
+            <span className="h-5">
+              {scope === 'week' ? weekday(d.iso) : MONTH_TICKS.has(date) ? date : ''}
             </span>
           </button>
         )

@@ -1,260 +1,165 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
-import { format } from 'date-fns'
+import { useId, useState, type FormEvent } from 'react'
 import { useStore } from '@/data/store'
 import { useActiveProjects } from '@/data/useActiveProjects'
+import { t } from '@/i18n'
+import { clock, duration } from '@/i18n/format'
+import { today } from '@/lib/date'
+import { Button, DateField, Dot, Field, Input, Modal, Select, Textarea, toast } from '@/ui'
 import { manualSpan, recentLabels } from './sessionStats'
-import { today } from '@/shared/lib/date'
-import { toast } from '@/shared/lib/toast'
-import { Dialog } from '@/shared/ui/dialog'
-import { DateField } from '@/shared/components/DateField'
-import { Button } from '@/shared/ui/button'
-import { Input, Label, Textarea } from '@/shared/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/ui/select'
 
+const options = (values: number[]) => values.map((n) => ({ value: String(n), label: String(n) }))
+const HOURS = options(Array.from({ length: 13 }, (_, i) => i))
+const MINUTES = options(Array.from({ length: 12 }, (_, i) => i * 5))
+
+/** 事项选择的值：自由专注、新事项、l:用过的事项、p:项目 id。 */
 const FREE = 'free'
 const NEW = 'new'
-/** 任务选择里的「不关联任务」。 */
-const NO_TODO = 'none'
-const HOURS = Array.from({ length: 13 }, (_, i) => i)
-const MINUTES = Array.from({ length: 12 }, (_, i) => i * 5)
 
-/**
- * 事项选择编码成 Select 的值：free 自由专注，new 新事项，l:名称 用过的自定义事项，p:项目。
- * 项目下的任务在单独的任务选择里选，使两个列表都不需要滚动查找。
- */
-function decode(value: string): { projectId?: string; label?: string } {
-  if (value.startsWith('l:')) return { label: value.slice(2) }
-  if (value.startsWith('p:')) return { projectId: value.slice(2) }
-  return {}
-}
-
-/** 补记时长按填写的值原样显示，例如 1 小时 15 分钟。 */
-function fmtDuration(min: number): string {
-  const h = Math.floor(min / 60)
-  const m = min % 60
-  return [h ? `${h} 小时` : '', m ? `${m} 分钟` : ''].filter(Boolean).join(' ')
-}
-
-interface Props {
-  /** 打开时预填的日期（yyyy-MM-dd）；null 表示关闭。 */
-  date: string | null
+/** 补记一次专注：日期、结束时间、时长、事项与备注。 */
+export default function ManualSessionDialog({
+  date,
+  onClose,
+}: {
+  date: string
   onClose: () => void
-}
-
-/** 补记专注：计时器没开或忘了点时，事后填写日期、时长、事项和备注。 */
-export function ManualSessionDialog({ date, onClose }: Props) {
-  return date !== null ? <Form key={date} initialDate={date} onClose={onClose} /> : null
-}
-
-function Form({ initialDate, onClose }: { initialDate: string; onClose: () => void }) {
-  const sessions = useStore((s) => s.sessions)
-  const addManualSession = useStore((s) => s.addManualSession)
-
-  const todayIso = today()
-  const [iso, setIso] = useState(initialDate)
-  const [hours, setHours] = useState('0')
-  const [mins, setMins] = useState('30')
-  // 默认以打开弹窗的时刻为这次专注的结束时间。
-  const [end, setEnd] = useState(() => format(new Date(), 'HH:mm'))
-  const [target, setTarget] = useState(FREE)
-  const [todoId, setTodoId] = useState(NO_TODO)
-  const [newLabel, setNewLabel] = useState('')
-  const [note, setNote] = useState('')
-  // 用来判断结束时间是否晚于现在；弹窗开着时每 15 秒刷新一次，提交时取当前时刻。
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 15_000)
-    return () => clearInterval(t)
-  }, [])
-
-  const minutes = Number(hours) * 60 + Number(mins)
-  const span = manualSpan({ iso, end, minutes, now })
-  const labelMissing = target === NEW && !newLabel.trim()
-  const error = 'error' in span ? span.error : null
-
-  const labels = recentLabels(sessions)
+}) {
   const formId = useId()
-  const active = useActiveProjects()
-  const picked = target.startsWith('p:') ? active.find((p) => p.id === target.slice(2)) : undefined
-  const todos = picked ? picked.todos.filter((t) => !t.done && t.title.trim()) : []
-  const pickTarget = (value: string) => {
-    setTarget(value)
-    setTodoId(NO_TODO)
+  const projects = useActiveProjects()
+  const [labels] = useState(() => recentLabels(useStore.getState().sessions))
+  const [form, setForm] = useState(() => ({
+    iso: date,
+    // 默认刚刚结束。
+    end: clock(Date.now()),
+    hours: '0',
+    minutes: '30',
+    subject: FREE,
+    todoId: '',
+    label: '',
+    note: '',
+  }))
+  const [error, setError] = useState<string | null>(null)
+  const edit = (patch: Partial<typeof form>) => {
+    setForm((f) => ({ ...f, ...patch }))
+    setError(null)
   }
 
-  const submit = (e: FormEvent) => {
+  const minutes = Number(form.hours) * 60 + Number(form.minutes)
+  const project = projects.find((p) => `p:${p.id}` === form.subject)
+  const todos = project?.todos.filter((x) => !x.done && x.title.trim()) ?? []
+
+  const submit = (e: FormEvent, close: () => void) => {
     e.preventDefault()
-    const at = Date.now()
-    const latest = manualSpan({ iso, end, minutes, now: at })
-    if ('error' in latest || labelMissing) {
-      setNow(at)
-      return
-    }
-    const binding =
-      target === NEW
-        ? { label: newLabel }
-        : { ...decode(target), todoId: picked && todoId !== NO_TODO ? todoId : undefined }
-    addManualSession({ ...latest, ...binding, note })
-    onClose()
-    toast({ message: `已补记 ${fmtDuration(minutes)}专注` })
+    const span = manualSpan({ iso: form.iso, end: form.end, minutes })
+    if ('error' in span) return setError(span.error)
+    if (form.subject === NEW && !form.label.trim()) return setError(t('log.badSubject'))
+    useStore.getState().addManualSession({
+      ...span,
+      projectId: project?.id,
+      todoId: form.todoId || undefined,
+      label:
+        form.subject === NEW
+          ? form.label
+          : form.subject.startsWith('l:')
+            ? form.subject.slice(2)
+            : undefined,
+      note: form.note,
+    })
+    toast(t('focus.logged', { time: duration(minutes) }))
+    close()
   }
 
   return (
-    <Dialog
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title="补记专注"
-      size="md"
-      footer={{
-        start: error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        ) : null,
-        end: (
-          <>
-            <Button type="button" variant="ghost" onClick={onClose}>
-              取消
-            </Button>
-            <Button
-              type="submit"
-              form={formId}
-              variant="primary"
-              disabled={!!error || labelMissing}
-            >
-              {error || minutes < 1 ? '记录' : `记录 ${fmtDuration(minutes)}`}
-            </Button>
-          </>
-        ),
-      }}
+    <Modal
+      title={t('focus.log')}
+      onClose={onClose}
+      footer={
+        <>
+          {error ? (
+            <p role="alert" className="min-w-0 text-sm text-destructive">
+              {error}
+            </p>
+          ) : null}
+          <Button type="submit" form={formId} variant="primary" className="ml-auto">
+            {t('log.save', { time: duration(minutes) })}
+          </Button>
+        </>
+      }
     >
-      <form id={formId} onSubmit={submit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <Label htmlFor="manual-date">日期</Label>
-            <DateField
-              id="manual-date"
-              max={todayIso}
-              clearable={false}
-              value={iso}
-              onChange={setIso}
+      {(close) => (
+        <form id={formId} className="grid gap-4" onSubmit={(e) => submit(e, close)}>
+          <div className="grid grid-cols-2 gap-4">
+            <Field as="div" label={t('log.date')}>
+              <DateField
+                aria-label={t('log.date')}
+                max={today()}
+                clearable={false}
+                value={form.iso}
+                onChange={(iso) => edit({ iso })}
+              />
+            </Field>
+            <Field label={t('log.end')}>
+              <Input type="time" value={form.end} onChange={(e) => edit({ end: e.target.value })} />
+            </Field>
+            <Field as="div" label={t('log.hours')}>
+              <Select
+                label={t('log.hours')}
+                value={form.hours}
+                options={HOURS}
+                onChange={(hours) => edit({ hours })}
+              />
+            </Field>
+            <Field as="div" label={t('log.minutes')}>
+              <Select
+                label={t('log.minutes')}
+                value={form.minutes}
+                options={MINUTES}
+                onChange={(value) => edit({ minutes: value })}
+              />
+            </Field>
+          </div>
+          <Field as="div" label={t('log.subject')}>
+            <Select
+              label={t('log.subject')}
+              value={form.subject}
+              options={[
+                { value: FREE, label: t('focus.free') },
+                ...projects.map((p) => ({
+                  value: `p:${p.id}`,
+                  label: p.title || t('ui.untitled'),
+                  mark: <Dot color={p.color} />,
+                })),
+                ...labels.map((label) => ({ value: `l:${label}`, label })),
+                { value: NEW, label: t('log.newSubject') },
+              ]}
+              onChange={(subject) => edit({ subject, todoId: '' })}
             />
-          </div>
-          <div>
-            <Label htmlFor="manual-end">结束时间</Label>
+          </Field>
+          {form.subject === NEW ? (
             <Input
-              id="manual-end"
-              type="time"
-              step={60}
-              value={end}
-              onChange={(e) => setEnd(e.target.value)}
-              className="mono [color-scheme:dark]"
-            />
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <Label>小时</Label>
-            <Select value={hours} onValueChange={setHours}>
-              <SelectTrigger className="w-full mono" aria-label="小时">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {HOURS.map((h) => (
-                  <SelectItem key={h} value={String(h)} className="mono">
-                    {String(h)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label>分钟</Label>
-            <Select value={mins} onValueChange={setMins}>
-              <SelectTrigger className="w-full mono" aria-label="分钟">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {MINUTES.map((m) => (
-                  <SelectItem key={m} value={String(m)} className="mono">
-                    {String(m).padStart(2, '0')}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        <div>
-          <Label>事项</Label>
-          <Select value={target} onValueChange={pickTarget}>
-            <SelectTrigger className="w-full" aria-label="事项">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={FREE}>自由专注</SelectItem>
-              {labels.map((l) => (
-                <SelectItem key={l} value={`l:${l}`}>
-                  {l}
-                </SelectItem>
-              ))}
-              <SelectItem value={NEW}>新事项</SelectItem>
-              {active.length > 0 ? <SelectSeparator /> : null}
-              {active.map((p) => (
-                <SelectItem key={p.id} value={`p:${p.id}`}>
-                  <span
-                    aria-hidden
-                    className="size-1.5 rounded-full"
-                    style={{ background: p.color }}
-                  />
-                  {p.title || '未命名项目'}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {target === NEW ? (
-            <Input
-              autoFocus
-              aria-label="新事项名称"
-              placeholder="例如：英语"
-              value={newLabel}
-              onChange={(e) => setNewLabel(e.target.value)}
-              className="mt-2"
+              aria-label={t('log.newSubject')}
+              placeholder={t('log.newSubject')}
+              value={form.label}
+              onChange={(e) => edit({ label: e.target.value })}
             />
           ) : null}
-        </div>
-
-        {todos.length > 0 ? (
-          <div>
-            <Label>任务</Label>
-            <Select value={todoId} onValueChange={setTodoId}>
-              <SelectTrigger className="w-full" aria-label="任务">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_TODO}>不关联任务</SelectItem>
-                {todos.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        ) : null}
-
-        <div>
-          <Label htmlFor="manual-note">备注</Label>
-          <Textarea id="manual-note" value={note} onChange={(e) => setNote(e.target.value)} />
-        </div>
-      </form>
-    </Dialog>
+          {todos.length ? (
+            <Field as="div" label={t('log.task')}>
+              <Select
+                label={t('log.task')}
+                value={form.todoId}
+                options={[
+                  { value: '', label: t('log.noTask') },
+                  ...todos.map((x) => ({ value: x.id, label: x.title })),
+                ]}
+                onChange={(todoId) => edit({ todoId })}
+              />
+            </Field>
+          ) : null}
+          <Field label={t('log.note')}>
+            <Textarea value={form.note} onChange={(e) => edit({ note: e.target.value })} />
+          </Field>
+        </form>
+      )}
+    </Modal>
   )
 }

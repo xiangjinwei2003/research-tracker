@@ -1,151 +1,118 @@
-import { useState } from 'react'
+import { ArrowRight } from 'lucide-react'
 import type { MentorReview } from '@/data/types'
-import { cn } from '@/shared/lib/cn'
-import { SectionHeader } from '@/shared/components/SectionHeader'
-import { STATUS_TONE, fmtTime } from './formatters'
+import { t } from '@/i18n'
+import { Section } from '@/ui'
+import { STATUS_TONE, statusText, when } from './format'
 import { MentorThread } from './MentorThread'
-
-/** 评估依据：申请计划目录、改动文件、提交、会话，没有的项不写。 */
-function basisText(sources: MentorReview['sources']): string {
-  return [
-    sources.planDir ? `申请计划 ${sources.planDir}` : null,
-    sources.changedFiles != null ? `改动文件 ${sources.changedFiles} 个` : null,
-    sources.commits != null ? `提交 ${sources.commits} 次` : null,
-    sources.sessions != null ? `会话 ${sources.sessions} 个` : null,
-  ]
-    .filter(Boolean)
-    .join('，')
-}
 
 /** 一条评估。replyable：最新的一条，下面有回复框。 */
 export function ReviewView({ review, replyable }: { review: MentorReview; replyable: boolean }) {
-  const [readsOpen, setReadsOpen] = useState(false)
   const { result, sources } = review
-  const basis = basisText(sources)
-  const model = review.model ?? `${review.tier} 档位`
-
+  const { status, issues, learning, gaps, known } = result
   return (
-    // 列宽用 minmax(0, 1fr)：距离目标的表格有最小宽度，在窄窗口里只在自己的容器里横向滚动，不撑宽页面。
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-10">
-      <section aria-label="评估">
-        <SectionHeader
-          title="评估"
-          count={
-            <>
-              {fmtTime(review.createdAt)}
-              {result.status ? (
-                <span className={cn('ml-2', STATUS_TONE[result.status])}>{result.status}</span>
-              ) : null}
-            </>
-          }
-        />
-        <p className="whitespace-pre-wrap px-2 pt-3 text-base leading-7 text-foreground">
-          {result.verdict}
-        </p>
-      </section>
-
-      {result.issues.length ? (
-        <section aria-label="问题与建议">
-          <SectionHeader title="问题与建议" />
-          <ol className="grid gap-4 px-2 pt-3 text-sm leading-6">
-            {result.issues.map((issue, i) => (
-              <li key={i} className="grid gap-0.5">
-                <p className="text-foreground">
-                  {i + 1}. {issue.problem}
-                </p>
-                <p className="pl-4 text-muted-foreground">影响：{issue.impact}</p>
-                <p className="pl-4 text-foreground">建议：{issue.advice}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
-
-      {result.learning ? (
-        <section aria-label="学习">
-          <SectionHeader title="学习" />
-          <p className="whitespace-pre-wrap px-2 pt-3 text-sm leading-6 text-foreground">
-            {result.learning}
+    <>
+      <Section
+        title={
+          status ? (
+            <span className={STATUS_TONE[status]}>{statusText(status)}</span>
+          ) : (
+            t('phd.assess')
+          )
+        }
+        count={when(review.createdAt)}
+        contentClassName="pt-3"
+      >
+        <p className="prose">{result.verdict}</p>
+        {sources.problems.map((problem) => (
+          <p key={problem} className="mt-2 text-sm wrap-anywhere text-destructive">
+            {problem}
           </p>
-        </section>
+        ))}
+      </Section>
+
+      {issues.length ? (
+        <Section title={t('phd.issues')} contentClassName="grid gap-5 pt-3">
+          {issues.map((issue, i) => (
+            <div key={i} className="prose">
+              <h3 className="font-semibold">{issue.problem}</h3>
+              <p className="text-muted-foreground">{issue.impact}</p>
+              <p>{issue.advice}</p>
+            </div>
+          ))}
+        </Section>
       ) : null}
 
-      {result.gaps.length ? (
-        <section aria-label="距离目标">
-          <SectionHeader title="距离目标" />
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[32rem] border-collapse text-sm leading-6">
-              <thead>
-                <tr className="text-left text-muted-foreground">
-                  <th className="w-[20%] py-2 pl-2 pr-3 font-medium">方面</th>
-                  <th className="w-[40%] py-2 pr-3 font-medium">现在</th>
-                  <th className="py-2 pr-2 font-medium">需要</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.gaps.map((g, i) => (
-                  <tr key={i} className="border-t-[0.5px] border-border align-top">
-                    <td className="py-2 pl-2 pr-3 text-foreground">{g.area}</td>
-                    <td className="py-2 pr-3 text-foreground">{g.now}</td>
-                    <td className="py-2 pr-2 text-muted-foreground">{g.needed}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+      {learning ? (
+        <Section title={t('phd.learning')} contentClassName="pt-3">
+          <p className="prose">{learning}</p>
+        </Section>
       ) : null}
 
-      {result.known.length ? (
-        <section aria-label="已知情况">
-          <SectionHeader title="已知情况" />
-          <ul>
-            {result.known.map((k, i) => (
-              <li
-                key={i}
-                className="flex items-baseline gap-4 border-b-[0.5px] border-border px-2 py-2.5 text-sm leading-6 last:border-b-0"
-              >
-                <p className="min-w-0 flex-1 text-foreground">{k.text}</p>
-                <span className="shrink-0 text-muted-foreground">{k.source}</span>
-              </li>
+      {gaps.length ? (
+        <Section title={t('phd.gaps')} contentClassName="pt-3">
+          <dl className="gaps">
+            {gaps.map((gap, i) => (
+              <div key={i}>
+                <dt className="font-semibold">{gap.area}</dt>
+                <dd aria-label={t('phd.now')}>{gap.now}</dd>
+                <dd aria-label={t('phd.needed')}>
+                  <ArrowRight aria-hidden />
+                  <span>{gap.needed}</span>
+                </dd>
+              </div>
             ))}
-          </ul>
-        </section>
+          </dl>
+        </Section>
       ) : null}
 
       <MentorThread review={review} replyable={replyable} />
 
-      <div className="px-2 text-sm text-muted-foreground">
-        <p>
-          {fmtTime(review.createdAt)} 生成，{model}
-          {basis ? `，依据：${basis}` : ''}
-          {sources.reads.length ? (
-            <>
-              ，
-              <button
-                type="button"
-                aria-expanded={readsOpen}
-                onClick={() => setReadsOpen((v) => !v)}
-                className="rounded-sm text-accent-foreground hover:underline focus-ring"
-              >
-                读了 {sources.reads.length} 项
-              </button>
-            </>
-          ) : null}
-        </p>
-        {readsOpen ? (
-          <ol className="mt-2 grid gap-0.5 break-all">
-            {sources.reads.map((r, i) => (
-              <li key={i}>{r}</li>
-            ))}
-          </ol>
-        ) : null}
-        {sources.problems.length ? (
-          <p className="mt-1 break-all text-destructive">
-            汇总时的问题：{sources.problems.join('；')}
-          </p>
-        ) : null}
-      </div>
-    </div>
+      {known.length ? (
+        <Section
+          id="phd.known"
+          title={t('phd.known')}
+          count={known.length}
+          contentClassName="grid gap-2 pt-3"
+        >
+          {known.map((fact, i) => (
+            <p key={i} className="flex flex-wrap items-baseline gap-x-4">
+              <span>{fact.text}</span>
+              <span className="text-sm text-muted-foreground">{fact.source}</span>
+            </p>
+          ))}
+        </Section>
+      ) : null}
+
+      <Basis review={review} />
+    </>
+  )
+}
+
+/** 评估依据：模型、读过的材料。默认收起。 */
+function Basis({ review: { sources, model, tier } }: { review: MentorReview }) {
+  const counts = [
+    sources.planDir,
+    sources.changedFiles != null && t('phd.files', { count: sources.changedFiles }),
+    sources.commits != null && t('phd.commits', { count: sources.commits }),
+    sources.sessions != null && t('phd.sessions', { count: sources.sessions }),
+    model ?? tier,
+  ].filter(Boolean)
+  return (
+    <Section
+      id="phd.basis"
+      title={t('phd.basis')}
+      count={sources.reads.length || null}
+      defaultOpen={false}
+      contentClassName="grid gap-1 pt-3 text-sm wrap-anywhere text-muted-foreground"
+    >
+      <p className="flex flex-wrap gap-x-4 text-foreground">
+        {counts.map((text) => (
+          <span key={String(text)}>{text}</span>
+        ))}
+      </p>
+      {sources.reads.map((item, i) => (
+        <p key={i}>{item}</p>
+      ))}
+    </Section>
   )
 }

@@ -1,0 +1,189 @@
+import { useDeferredValue, useEffect, useMemo, useRef } from 'react'
+import { Mic, Plus, Search } from 'lucide-react'
+import { useToday } from '@/data/clock'
+import { useStore } from '@/data/store'
+import { useUi } from '@/data/ui'
+import { ProjectList } from '@/features/projects/ProjectList'
+import { openNewTask, resetFilter, setFilter, useBoardFilter } from '@/features/tasks/boardFilter'
+import { GroupDot } from '@/features/tasks/GroupDot'
+import { BOARD_GROUPS, buildBoard, type Board } from '@/features/tasks/taskBoard'
+import { TaskRow } from '@/features/tasks/TaskRow'
+import { t } from '@/i18n'
+import { dayTitle } from '@/i18n/format'
+import { cn } from '@/lib/cn'
+import { isBareShortcut, overlayIsOpen } from '@/lib/keyboard'
+import { getDesktop } from '@/platform/desktop'
+import { useSample } from '@/platform/sample'
+import { Button, Empty, GlassButton, IconButton, Input, Page, Section } from '@/ui'
+import { FilterChips, FilterMenu } from './FilterMenu'
+import { useBoardDrag } from './useBoardDrag'
+
+const openCapture = () => useUi.getState().open({ kind: 'capture' })
+
+/** 首页：按优先级分组的任务，下面是项目列表。 */
+export function Home() {
+  const projects = useStore((s) => s.projects)
+  const inbox = useStore((s) => s.inbox)
+  const today = useToday()
+  const filter = useBoardFilter()
+  // 输入搜索时输入框先更新，列表随后。
+  const query = useDeferredValue(filter.query)
+  const { projectId, due } = filter
+  const board = useMemo(
+    () => buildBoard({ projects, inbox }, { query, projectId, due }, today),
+    [projects, inbox, query, projectId, due, today],
+  )
+  const drag = useBoardDrag()
+  // 识别语音要运行本机程序，整理要调用 Claude，两样都有时才显示。
+  const canCapture = useSample() !== null && getDesktop() !== null
+  const search = useRef<HTMLInputElement>(null)
+  useHomeShortcuts(canCapture, () => search.current?.focus())
+
+  const filtered = !!query.trim() || projectId !== 'all' || due !== 'any'
+  const blank = !projects.length && !inbox.length
+
+  return (
+    <Page
+      title={t('nav.dashboard')}
+      meta={<Meta today={today} board={board} />}
+      actions={
+        blank ? null : (
+          <>
+            <label className="search">
+              <Search aria-hidden />
+              <Input
+                ref={search}
+                type="search"
+                value={filter.query}
+                onChange={(e) => setFilter({ query: e.target.value })}
+                placeholder={t('task.search')}
+                aria-label={t('task.search')}
+                aria-keyshortcuts="/"
+              />
+            </label>
+            <FilterMenu />
+          </>
+        )
+      }
+      dock={
+        <>
+          {canCapture ? (
+            <GlassButton label={t('task.voice')} shortcut="V" accent onClick={openCapture}>
+              <Mic aria-hidden />
+            </GlassButton>
+          ) : null}
+          <GlassButton label={t('task.new')} shortcut="N" onClick={() => openNewTask()}>
+            <Plus aria-hidden />
+          </GlassButton>
+        </>
+      }
+    >
+      <div {...drag.handlers}>
+        {filtered ? <FilterChips /> : null}
+        {board.shown || drag.active ? (
+          <div className="task-grid gap-y-6 pt-2">
+            {BOARD_GROUPS.map((group) => {
+              const items = board.groups[group]
+              if (!items.length && !drag.active) return null
+              const name = t(`task.group.${group}`)
+              return (
+                <Section
+                  key={group}
+                  id={`group-${group}`}
+                  title={name}
+                  count={items.length}
+                  mark={<GroupDot group={group} />}
+                  className={cn('task-group rounded-xl', drag.over === group && 'drop-target')}
+                  contentClassName="task-list min-h-10 pt-1"
+                  data-group={group}
+                  actions={
+                    <IconButton
+                      label={t('task.new')}
+                      className="reveal"
+                      onClick={() => openNewTask({ group })}
+                    >
+                      <Plus aria-hidden />
+                    </IconButton>
+                  }
+                >
+                  <ul className="contents">
+                    {items.map(({ todo, project }) => (
+                      <TaskRow
+                        key={todo.id}
+                        todo={todo}
+                        project={project}
+                        today={today}
+                        draggable
+                        dragging={drag.dragging === todo.id}
+                      />
+                    ))}
+                  </ul>
+                </Section>
+              )
+            })}
+          </div>
+        ) : blank ? null : (
+          <Empty title={filtered ? t('task.noMatch') : t('task.allDone')}>
+            {filtered ? (
+              <Button onClick={() => resetFilter()}>{t('task.clearFilter')}</Button>
+            ) : null}
+          </Empty>
+        )}
+        <ProjectList className="mt-10" />
+      </div>
+    </Page>
+  )
+}
+
+function Meta({ today, board }: { today: string; board: Board }) {
+  return (
+    <>
+      <span>{dayTitle(today)}</span>
+      {board.overdue ? (
+        <button
+          type="button"
+          onClick={() => resetFilter({ due: 'overdue' })}
+          className="rounded-xs text-destructive hover:underline"
+        >
+          {t('task.overdue', { count: board.overdue })}
+        </button>
+      ) : null}
+      {board.dueToday ? (
+        <button
+          type="button"
+          onClick={() => resetFilter({ due: 'today' })}
+          className="rounded-xs text-today hover:underline"
+        >
+          {t('task.dueToday', { count: board.dueToday })}
+        </button>
+      ) : null}
+    </>
+  )
+}
+
+/** N 新建任务，V 语音添加，/ 聚焦搜索。 */
+function useHomeShortcuts(canCapture: boolean, focusSearch: () => void): void {
+  const latest = useRef(focusSearch)
+  useEffect(() => {
+    latest.current = focusSearch
+  })
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!isBareShortcut(e, overlayIsOpen(document))) return
+      const key = e.key.toLowerCase()
+      const action =
+        key === 'n'
+          ? () => openNewTask()
+          : key === 'v' && canCapture
+            ? openCapture
+            : key === '/'
+              ? latest.current
+              : null
+      if (!action) return
+      e.preventDefault()
+      action()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [canCapture])
+}

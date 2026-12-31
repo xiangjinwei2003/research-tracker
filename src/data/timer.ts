@@ -18,11 +18,7 @@ export function timerRemaining(timer: ActiveTimer, now: number): number {
   return Math.min(timer.plannedMin * 60_000, Math.max(0, timerEnd(timer) - now))
 }
 
-/** 计时对应的名称：任务，否则项目，否则自由专注。 */
-export function timerLabel(timer: ActiveTimer): string {
-  return (
-    timer.todoTitle?.trim() ||
-    timer.projectTitle?.trim() ||
-    (timer.projectId ? '未命名项目' : '自由专注')
-  )
+/** 计时对应的任务或项目名称，没有绑定或名称为空时为 null。 */
+export function timerSubject(timer: ActiveTimer): string | null {
+  return timer.todoTitle?.trim() || timer.projectTitle?.trim() || null
 }

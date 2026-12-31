@@ -137,7 +137,7 @@ test('applyWindowOptions：15 秒内第 4 次需要重载时不再调用，避�
   applied = {}
   const res = await applyWindowOptions(desktop, {})
   assert.equal(res.reloading, false)
-  assert.match(res.error ?? '', /停止重试/)
+  assert.match(res.error ?? '', /窗口选项没有生效/)
 })
 
 test('applyWindowOptions：切换模式后的第一次打开把窗口摆到位置，并清除标记', async () => {
@@ -150,7 +150,7 @@ test('applyWindowOptions：切换模式后的第一次打开把窗口摆到位�
 test('switchWindowMode：小窗需要 overlay 权限，被拒绝时报错且不改设置', async () => {
   setCurrentSettings({})
   overlayAnswer = 'denied'
-  await assert.rejects(() => switchWindowMode(desktop, 'compact'), /浮动窗口/)
+  await assert.rejects(() => switchWindowMode(desktop, 'compact'), /系统权限/)
   assert.equal((await readSettings()).windowMode, undefined)
   overlayAnswer = 'granted'
   applied = {}

@@ -1,3 +1,5 @@
+import { t } from '@/i18n'
+import { reasonOf } from '@/lib/error'
 import { updateSettings, type DesktopSettings, type WindowMode } from './settings'
 
 /**
@@ -90,7 +92,7 @@ export async function applyWindowOptions(
       !sameOptions(saved.options, options) ||
       !sameOptions(pick(saved.applied, options), options)
     ) {
-      if (reloadGuardTripped()) return { reloading: false, error: '窗口选项没有生效，已停止重试' }
+      if (reloadGuardTripped()) return { reloading: false, error: t('desktop.windowOptions') }
       const res = await desktop.window.setOptions(options)
       if (res.reloading) return { reloading: true }
     }
@@ -100,7 +102,7 @@ export async function applyWindowOptions(
     }
     return { reloading: false }
   } catch (err) {
-    return { reloading: false, error: err instanceof Error ? err.message : String(err) }
+    return { reloading: false, error: reasonOf(err) }
   }
 }
 
@@ -111,7 +113,8 @@ export async function applyWindowOptions(
 export async function switchWindowMode(desktop: ClaudeDesktop, mode: WindowMode): Promise<void> {
   if (mode === 'compact') {
     const state = (await desktop.permissions.request(['overlay']))['overlay']
-    if (state !== 'granted') throw new Error('置顶小窗需要允许浮动窗口，可在权限设置里打开')
+    if (state !== 'granted')
+      throw new Error(t('desktop.needsPermission', { what: t('desktop.miniWindow') }))
   }
   const next = await updateSettings({ windowMode: mode, pendingPlace: mode })
   const res = await desktop.window.setOptions(windowOptions(mode, !!next.systemTitleBar))

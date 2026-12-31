@@ -1,3 +1,5 @@
+import { t } from '@/i18n'
+
 /**
  * 安装后窗口里的 desktop 能力。启动流程拿到后存在这里，组件同步读取。
  * 网页版、浏览器里的 Artifact 面板都为 null。
@@ -23,5 +25,5 @@ export async function freePathInDownloads(
     const path = `~/Downloads/${name}`
     if (!(await fs.exists(path))) return { path, name }
   }
-  throw new Error('下载文件夹里同名文件过多')
+  throw new Error(t('system.tooManyFiles', { dir: '~/Downloads' }))
 }

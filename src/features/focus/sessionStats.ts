@@ -1,12 +1,13 @@
-import { addDays, format } from 'date-fns'
-import { parse, weekStart } from '@/shared/lib/date'
+import { addDays, addMonths, differenceInCalendarDays, startOfMonth } from 'date-fns'
 import type { FocusSession, Project } from '@/data/types'
+import { t } from '@/i18n'
+import { isoDay, parse, shiftDay, weekStart } from '@/lib/date'
 
-/** 专注数据的聚合层。这里的所有函数都是基于已持久化的专注列表的纯函数，视图只负责排版数字。把计算集中在这里，使 KPI 的定义（尤其是日均）可以在一处审查，不会在各组件之间出现偏差。 */
+/** 专注记录的统计。全部是纯函数，口径（尤其是日均与环比）集中在这里，视图只负责排版。 */
 
 /** 时间戳（毫秒）对应的本地日期键（yyyy-MM-dd）。 */
 export function dayKey(ms: number): string {
-  return format(new Date(ms), 'yyyy-MM-dd')
+  return isoDay(new Date(ms))
 }
 
 /** 一次专注的记录时长，下限为 1 分钟，使其不会显示为 0。 */
@@ -30,7 +31,9 @@ export function resolveSession(
 ): ResolvedSession {
   const live = session.projectId ? projectById.get(session.projectId) : undefined
   const title = (live ? live.title : session.projectTitle || '').trim()
-  const projectTitle = session.projectId ? title || '未命名项目' : session.label || '自由专注'
+  const projectTitle = session.projectId
+    ? title || t('ui.untitled')
+    : session.label || t('focus.free')
   const task = (session.todoTitle || '').trim()
   return {
     session,
@@ -71,7 +74,7 @@ export function dayTotals(
 ): DayTotal[] {
   const days: DayTotal[] = []
   for (let d = start; d < end; d = addDays(d, 1)) {
-    days.push({ date: d, iso: format(d, 'yyyy-MM-dd'), minutes: 0, count: 0, segments: [] })
+    days.push({ date: d, iso: isoDay(d), minutes: 0, count: 0, segments: [] })
   }
   const idx = new Map(days.map((d, i) => [d.iso, i]))
   for (const r of resolved) {
@@ -95,7 +98,7 @@ export function dayTotals(
 /** 某个任务在本期的累计时长。 */
 export interface TaskShare {
   key: string
-  /** 任务标题；分组内没有关联任务的记录合为「未关联任务」。 */
+  /** 任务标题；分组内没有关联任务的记录合为一项。 */
   title: string
   minutes: number
 }
@@ -124,12 +127,17 @@ export function projectShare(resolved: ResolvedSession[]): ProjectShare[] {
     const taskKey = r.session.todoId ?? (title ? `title:${title}` : '__none')
     let tasks = taskMaps.get(key)
     if (!tasks) taskMaps.set(key, (tasks = new Map()))
-    const t = tasks.get(taskKey)
-    if (t) t.minutes += r.minutes
-    else tasks.set(taskKey, { key: taskKey, title: title || '未关联任务', minutes: r.minutes })
+    const known = tasks.get(taskKey)
+    if (known) known.minutes += r.minutes
+    else
+      tasks.set(taskKey, {
+        key: taskKey,
+        title: title || t('review.otherTasks'),
+        minutes: r.minutes,
+      })
   }
   for (const [key, tasks] of taskMaps) {
-    // 「未关联任务」固定排在最后。只有它一项时不列出任务，分组那一行已经说明了全部。
+    // 没有关联任务的一项固定排在最后。只有它一项时不列出任务，分组那一行已经说明了全部。
     const list = [...tasks.values()].sort(
       (a, b) => Number(a.key === '__none') - Number(b.key === '__none') || b.minutes - a.minutes,
     )
@@ -164,71 +172,92 @@ export function hourProfile(resolved: ResolvedSession[]): number[] {
   return hours.map((m) => Math.round(m))
 }
 
-/** 连续有至少一次专注的天数（统计全部历史）。`current` 从今天往前数，若今天还没有记录则从昨天往前数，使当天结束前不会判定为中断；`longest` 是历史上最长的连续天数。 */
+/**
+ * 连续有专注的天数，按全部记录计算。`current` 从今天往前数，今天还没有记录时从昨天数起，
+ * 当天结束前不判定为中断；`longest` 是历史上最长的一段。
+ */
 export function streakDays(
   sessions: FocusSession[],
-  now: Date,
+  today: string,
 ): { current: number; longest: number } {
   const days = new Set(sessions.map((s) => dayKey(s.startedAt)))
-  const todayIso = format(now, 'yyyy-MM-dd')
-
   let current = 0
-  let cursor = days.has(todayIso) ? now : addDays(now, -1)
-  while (days.has(format(cursor, 'yyyy-MM-dd'))) {
+  let cursor = days.has(today) ? today : shiftDay(today, -1)
+  while (days.has(cursor)) {
     current += 1
-    cursor = addDays(cursor, -1)
+    cursor = shiftDay(cursor, -1)
   }
-
   let longest = 0
   let run = 0
-  let prevIso = ''
+  let previous = ''
   for (const iso of [...days].sort()) {
-    const prev = prevIso ? parse(prevIso) : null
-    run = prev && format(addDays(prev, 1), 'yyyy-MM-dd') === iso ? run + 1 : 1
-    if (run > longest) longest = run
-    prevIso = iso
+    run = previous && shiftDay(previous, 1) === iso ? run + 1 : 1
+    longest = Math.max(longest, run)
+    previous = iso
   }
   return { current, longest }
 }
 
-export interface HeatDay {
-  date: Date
-  iso: string
-  minutes: number
-  /** 晚于当前时间：渲染为空缺，使网格不暗示这些日期没有记录。 */
-  future: boolean
-}
-
 export interface HeatWeek {
-  monday: Date
-  /** 每个月的第一列非空，例如 7月。 */
-  monthLabel: string
-  days: HeatDay[]
+  /** 周一的日期。 */
+  monday: string
+  /** 这一列是否为一个月的第一列，用来写月份。 */
+  newMonth: boolean
+  /** 今天以后的日子为 null。 */
+  days: { iso: string; minutes: number | null }[]
 }
 
-/** 最近 `weeks` 列，每列从周一开始，内容为每天的分钟数，最早的在前。 */
-export function heatmapWeeks(sessions: FocusSession[], weeks: number, now: Date): HeatWeek[] {
-  const start = addDays(weekStart(now), -7 * (weeks - 1))
-  const byIso = new Map<string, number>()
+/** 最近 `weeks` 周每天的分钟数，每列从周一开始，最早的在前。 */
+export function heatmapWeeks(sessions: FocusSession[], weeks: number, today: string): HeatWeek[] {
+  const byDay = new Map<string, number>()
   for (const s of sessions) {
     const iso = dayKey(s.startedAt)
-    byIso.set(iso, (byIso.get(iso) ?? 0) + sessionMinutes(s))
+    byDay.set(iso, (byDay.get(iso) ?? 0) + sessionMinutes(s))
   }
+  const first = shiftDay(isoDay(weekStart(parse(today)!)), -7 * (weeks - 1))
   return Array.from({ length: weeks }, (_, w) => {
-    const monday = addDays(start, w * 7)
+    const monday = shiftDay(first, w * 7)
     return {
       monday,
-      monthLabel:
-        w === 0 || format(monday, 'M') !== format(addDays(monday, -7), 'M')
-          ? format(monday, 'M月')
-          : '',
+      newMonth: w > 0 && monday.slice(0, 7) !== shiftDay(monday, -7).slice(0, 7),
       days: Array.from({ length: 7 }, (_, i) => {
-        const date = addDays(monday, i)
-        const iso = format(date, 'yyyy-MM-dd')
-        return { date, iso, minutes: byIso.get(iso) ?? 0, future: date > now }
+        const iso = shiftDay(monday, i)
+        return { iso, minutes: iso > today ? null : (byDay.get(iso) ?? 0) }
       }),
     }
   })
+}
+
+export type Scope = 'week' | 'month'
+
+/** 统计的一段时间 [start, end)，以及用来比较的上一段 [prevStart, prevEnd)。 */
+export interface Period {
+  start: Date
+  end: Date
+  prevStart: Date
+  prevEnd: Date
+  /** 今天在这一段里。 */
+  current: boolean
+}
+
+/** `iso` 所在的一周或一月。这一段还没过完时，上一段只取相同的天数，否则对比会偏低。 */
+export function periodOf(scope: Scope, iso: string, today: string): Period {
+  const day = parse(iso)!
+  const now = parse(today)!
+  const week = scope === 'week'
+  const start = week ? weekStart(day) : startOfMonth(day)
+  const end = week ? addDays(start, 7) : addMonths(start, 1)
+  const prevStart = week ? addDays(start, -7) : addMonths(start, -1)
+  const current = now >= start && now < end
+  const sameDays = addDays(prevStart, differenceInCalendarDays(now, start) + 1)
+  return { start, end, prevStart, prevEnd: current && sameDays < start ? sameDays : start, current }
+}
+
+/** 往前或往后一段，返回新的一段里的第一天。 */
+export function turnPeriod(scope: Scope, period: Period, by: -1 | 1): string {
+  return isoDay(
+    by === 1 ? period.end : scope === 'week' ? addDays(period.start, -7) : period.prevStart,
+  )
 }
 
 export interface PeriodStats {
@@ -248,34 +277,26 @@ export interface PeriodStats {
   elapsedDays: number
 }
 
-/** 一个周期内统计视图需要的全部数据，一次计算得出。`prevStart` / `prevEnd` 表示用于对比的上一个周期（上一周或上一月）。 */
-export function buildPeriodStats(args: {
-  sessions: FocusSession[]
-  projectById: Map<string, Project>
-  start: Date
-  end: Date
-  prevStart: Date
-  prevEnd: Date
-  now: Date
-}): PeriodStats {
-  const { sessions, projectById, start, end, prevStart, prevEnd, now } = args
-  const startMs = start.getTime()
-  const endMs = end.getTime()
+/** 一段时间内回顾页需要的全部数据，一次计算得出。 */
+export function buildPeriodStats(
+  sessions: FocusSession[],
+  projects: Project[],
+  { start, end, prevStart, prevEnd }: Period,
+  today: string,
+): PeriodStats {
+  const projectById = new Map(projects.map((p) => [p.id, p]))
+  const within = (s: FocusSession, from: Date, to: Date) =>
+    s.startedAt >= from.getTime() && s.startedAt < to.getTime()
 
   const resolved = sessions
-    .filter((s) => s.startedAt >= startMs && s.startedAt < endMs)
+    .filter((s) => within(s, start, end))
     .sort((a, b) => a.startedAt - b.startedAt)
     .map((s) => resolveSession(s, projectById))
-
-  let minutes = 0
-  for (const r of resolved) minutes += r.minutes
-
-  const prevStartMs = prevStart.getTime()
-  const prevEndMs = prevEnd.getTime()
-  let prevMinutes = 0
-  for (const s of sessions) {
-    if (s.startedAt >= prevStartMs && s.startedAt < prevEndMs) prevMinutes += sessionMinutes(s)
-  }
+  const minutes = resolved.reduce((sum, r) => sum + r.minutes, 0)
+  const prevMinutes = sessions.reduce(
+    (sum, s) => (within(s, prevStart, prevEnd) ? sum + sessionMinutes(s) : sum),
+    0,
+  )
 
   const share = projectShare(resolved)
   const days = dayTotals(
@@ -298,7 +319,7 @@ export function buildPeriodStats(args: {
     best,
     share,
     hours: hourProfile(resolved),
-    elapsedDays: days.filter((d) => d.date <= now).length,
+    elapsedDays: days.filter((d) => d.iso <= today).length,
   }
 }
 
@@ -310,18 +331,18 @@ export function manualSpan(args: {
   iso: string
   end: string
   minutes: number
-  now: number
+  now?: number
 }): { startedAt: number; endedAt: number } | { error: string } {
-  const { iso, end, minutes, now } = args
+  const { iso, end, minutes, now = Date.now() } = args
   const day = parse(iso)
-  if (!day) return { error: '请选择日期' }
+  if (!day) return { error: t('log.badDate') }
   const hm = /^(\d{2}):(\d{2})$/.exec(end)
-  if (!hm || Number(hm[1]) > 23 || Number(hm[2]) > 59) return { error: '请填写结束时间' }
-  if (!(minutes >= 1)) return { error: '请选择时长' }
+  if (!hm || Number(hm[1]) > 23 || Number(hm[2]) > 59) return { error: t('log.badEnd') }
+  if (!(minutes >= 1)) return { error: t('log.badLength') }
   const endedAt = day.getTime() + (Number(hm[1]) * 60 + Number(hm[2])) * 60_000
   const startedAt = endedAt - minutes * 60_000
-  if (endedAt > now) return { error: '结束时间晚于现在' }
-  if (startedAt < day.getTime()) return { error: '开始时间落到了前一天' }
+  if (endedAt > now) return { error: t('log.future') }
+  if (startedAt < day.getTime()) return { error: t('log.tooEarly') }
   return { startedAt, endedAt }
 }
 

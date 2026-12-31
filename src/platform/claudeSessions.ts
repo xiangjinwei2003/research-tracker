@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { useStore } from '@/data/store'
+import { t } from '@/i18n'
 import {
   MATCH_WINDOW_MS,
   matchSessions,
@@ -46,7 +47,9 @@ function find(args: string[]): Promise<string[]> {
       const lines = out.split('\n').filter(Boolean)
       if (code === 0 || lines.length) resolve(lines)
       else
-        reject(new Error(`find 退出码 ${code}${err.trim() ? `：${err.trim().slice(0, 200)}` : ''}`))
+        reject(
+          new Error(err.trim().slice(0, 200) || t('system.exitCode', { command: 'find', code })),
+        )
     })
   })
 }

@@ -1,5 +1,5 @@
 import { defaultStages, type Project } from '@/data/types'
-import { today } from '@/shared/lib/date'
+import { today } from '@/lib/date'
 
 export type ProjectDraft = Omit<Project, 'id' | 'createdAt' | 'updatedAt' | 'archived'>
 

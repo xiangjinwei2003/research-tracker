@@ -1,96 +1,92 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from '@/data/store'
-import { getSample } from '@/platform/sample'
+import { revealTodos } from '@/features/tasks/boardFilter'
+import { t } from '@/i18n'
+import { reasonOf } from '@/lib/error'
+import { createRunner } from '@/lib/run'
 import { micErrorMessage, startRecording, type Recording } from '@/platform/recorder'
+import { getSample, sampleError } from '@/platform/sample'
 import { transcribe } from '@/platform/transcribe'
-import { sampleErrorMessage } from '@/features/prompts/promptDraft'
 import { buildCaptureInput, parseCaptured } from './capturePrompt'
 
 /**
- * closed 关闭；starting 正在打开麦克风；recording 录音中；transcribing 转成文字；organizing 整理成任务；
+ * starting 正在打开麦克风；recording 录音中；transcribing 转成文字；organizing 整理成任务；
  * editing 停下来由用户改文字或重试；done 已添加。
  */
-export type CapturePhase =
-  'closed' | 'starting' | 'recording' | 'transcribing' | 'organizing' | 'editing' | 'done'
+type State =
+  | { phase: 'starting' | 'recording' | 'transcribing' | 'organizing' }
+  | { phase: 'editing'; error: string | null }
+  | { phase: 'done'; ids: string[] }
 
-/** 整理时的错误说明。模型返回的内容不是 JSON、拒绝、没有内容时的说法与写提示词不同。 */
+/** 还没有变成任务的文字。对话框关闭后保留，再打开可以继续。 */
+let draft = ''
+
+/** 模型的回复不是 JSON 时 sample.json 报 invalid_json，写法与其他调用失败不同。 */
 function organizeError(err: unknown): string {
   if (err instanceof Error) return err.message
-  const { code, reason } = (err ?? {}) as { code?: string; reason?: string }
-  switch (code) {
-    case 'invalid_json':
-    case 'empty_completion':
-      return '没有得到整理结果，可以再试一次'
-    case 'refused':
-      return 'Claude 没有处理这段话，请修改后再试'
-    case 'prompt_too_large':
-      return '这段话太长，请删减后再试'
-    default:
-      return sampleErrorMessage(code, reason).message
-  }
+  const { code } = (err ?? {}) as { code?: string }
+  return code === 'invalid_json' ? t('capture.badResult') : sampleError(err).message
 }
 
 /**
  * 语音添加任务的流程：录音、在本机转成文字、由小模型整理、写入任务。
- * 没有变成任务的文字保留着，关闭后再打开可以继续。onCreated 收到新任务的 id。
+ * 打开即开始录音；有上次没整理完的文字时先显示文字。同一时间只有一次流程，关闭时停止。
  */
-export function useVoiceCapture(onCreated: (todoIds: string[]) => void) {
-  const [phase, setPhase] = useState<CapturePhase>('closed')
-  const [text, setText] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [createdIds, setCreatedIds] = useState<string[]>([])
+export function useVoiceCapture() {
+  const [state, setState] = useState<State>(
+    draft ? { phase: 'editing', error: null } : { phase: 'starting' },
+  )
+  const [text, setTextState] = useState(draft)
+  const [runner] = useState(createRunner)
   const recording = useRef<Recording | null>(null)
-  /** 当前这一次流程。关闭或重新开始时中止，之后到达的结果不再写回界面。 */
-  const run = useRef<AbortController | null>(null)
 
-  const abort = () => {
-    run.current?.abort()
-    run.current = null
+  const setText = (next: string) => {
+    draft = next
+    setTextState(next)
+  }
+  const fail = (error: string) => setState({ phase: 'editing', error })
+
+  const stop = useCallback(() => {
+    runner.stop()
     recording.current?.cancel()
     recording.current = null
-  }
-  useEffect(() => abort, [])
+  }, [runner])
 
-  const begin = () => {
-    abort()
-    const ctl = new AbortController()
-    run.current = ctl
-    setError(null)
-    return ctl.signal
-  }
-  const fail = (message: string) => {
-    setError(message)
-    setPhase('editing')
-  }
-
-  const record = async () => {
-    const signal = begin()
-    setPhase('starting')
+  const record = useCallback(async () => {
+    stop()
+    const run = runner.start()
+    setState({ phase: 'starting' })
     try {
-      const rec = await startRecording()
-      if (signal.aborted) return rec.cancel()
-      recording.current = rec
-      setPhase('recording')
+      const next = await startRecording()
+      if (!run.current()) return next.cancel()
+      recording.current = next
+      setState({ phase: 'recording' })
     } catch (err) {
-      if (!signal.aborted) fail(micErrorMessage(err))
+      if (run.current()) setState({ phase: 'editing', error: micErrorMessage(err) })
     }
-  }
+  }, [runner, stop])
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 打开对话框即开始录音
+    if (!draft) void record()
+    return stop
+  }, [record, stop])
 
   const organize = async (words: string) => {
-    const signal = begin()
-    setPhase('organizing')
+    const run = runner.start()
+    setState({ phase: 'organizing' })
     try {
       const sample = getSample()
-      if (!sample) throw new Error('当前环境不能调用 Claude')
+      if (!sample) throw new Error(t('ai.unavailable'))
       const projects = useStore.getState().projects.filter((p) => !p.archived)
       const raw = await sample.json(buildCaptureInput(words, projects, new Date()), {
         modelTier: 'quick',
         cache: false,
-        signal,
+        signal: run.signal,
       })
-      if (signal.aborted) return
+      if (!run.current()) return
       const tasks = parseCaptured(raw, projects)
-      if (!tasks.length) return fail('没有找到要做的事')
+      if (!tasks.length) return fail(t('capture.nothing'))
       const { addTodo } = useStore.getState()
       const ids = tasks.map(({ projectId, title, endDate, priority, notes }) =>
         addTodo(projectId, {
@@ -100,58 +96,46 @@ export function useVoiceCapture(onCreated: (todoIds: string[]) => void) {
           ...(notes ? { notes } : {}),
         }),
       )
-      setCreatedIds(ids)
       setText('')
-      setPhase('done')
-      onCreated(ids)
+      setState({ phase: 'done', ids })
+      revealTodos(ids)
     } catch (err) {
-      if (!signal.aborted) fail(organizeError(err))
+      if (run.current()) fail(organizeError(err))
     }
   }
 
   /** 结束录音。文字接在已有的后面，随即整理。 */
   const finish = async () => {
-    const rec = recording.current
-    const signal = run.current?.signal
-    if (!rec || !signal) return
+    const heard = recording.current
+    if (!heard) return
     recording.current = null
-    setPhase('transcribing')
+    const run = runner.start()
+    setState({ phase: 'transcribing' })
     try {
-      const heard = await transcribe(await rec.stop(), signal)
-      if (signal.aborted) return
-      if (!heard) return fail('没有听到说话')
-      const words = text.trim() ? `${text.trim()}\n${heard}` : heard
-      setText(words)
-      await organize(words)
+      const words = await transcribe(await heard.stop(), run.signal)
+      if (!run.current()) return
+      if (!words) return fail(t('capture.silent'))
+      const all = [text.trim(), words].filter(Boolean).join('\n')
+      setText(all)
+      await organize(all)
     } catch (err) {
-      if (!signal.aborted) fail(err instanceof Error ? err.message : String(err))
+      if (run.current()) fail(reasonOf(err))
     }
   }
 
   return {
-    phase,
+    state,
     text,
     setText,
-    error,
-    createdIds,
     level: () => recording.current?.level() ?? 0,
-    /** 打开：有上次没整理完的文字时先显示文字，否则直接开始录音。 */
-    open: () => (text.trim() ? setPhase('editing') : void record()),
     record: () => void record(),
     finish: () => void finish(),
     organize: () => void organize(text),
-    close: () => {
-      abort()
-      setError(null)
-      setPhase('closed')
-    },
-    /** 去掉刚添加的任务并关闭。 */
+    /** 去掉刚添加的任务。 */
     undo: () => {
+      if (state.phase !== 'done') return
       const { removeTodo } = useStore.getState()
-      for (const id of createdIds) removeTodo(id)
-      setPhase('closed')
+      for (const id of state.ids) removeTodo(id)
     },
   }
 }
-
-export type VoiceCapture = ReturnType<typeof useVoiceCapture>

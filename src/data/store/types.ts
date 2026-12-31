@@ -14,15 +14,18 @@ import type {
 
 export type UndoKind =
   | { kind: 'project-removed'; project: Project; index: number }
-  | { kind: 'project-archived'; id: string; prevArchived: boolean }
+  | { kind: 'project-archived'; id: string; title: string; prevArchived: boolean }
   | { kind: 'todo-removed'; projectId: string | null; todo: Todo; index: number }
   | { kind: 'session-removed'; session: FocusSession; index: number }
   | { kind: 'note-removed'; note: NoteEntry; index: number }
   | { kind: 'replace-state'; prev: AppState }
   | { kind: 'clear-all'; prev: AppState; prevTimer: ActiveTimer | null }
 
-/** 栈中的每个条目带有稳定的 `token`，使某个提示可以撤销它自己对应的操作，而不是栈中碰巧最新的操作。（此前在提示显示期间连续删除两次，较早的提示的撤销会还原较新的操作。） */
-export type UndoEntry = UndoKind & { token: string; label: string }
+/**
+ * 一次可撤销的操作。`token` 让提示里的撤销对应它自己的操作，连续删除两次时不会撤销到另一次。
+ * 只存数据，显示的文字由 features/undo 按当前语言生成。
+ */
+export type UndoEntry = UndoKind & { token: string }
 
 /** 项目与任务 */
 export interface ProjectsSlice {
@@ -49,7 +52,6 @@ export interface ProjectsSlice {
   /** 把任务移到另一个项目，排在末尾；阶段在目标项目里不存在时改用目标项目的当前阶段。 */
   moveTodo: (todoId: string, toProjectId: string | null) => void
   reorderTodos: (projectId: string, ids: string[]) => void
-  toggleTodoDone: (todoId: string) => void
 }
 
 /** 专注计时与专注记录 */
@@ -112,7 +114,7 @@ export interface NotesSlice {
   /** 删除一条笔记。`undoable` 时返回撤销令牌（菜单里的删除），否则返回 ''（退格删空行）。 */
   removeNote: (id: string, opts?: { undoable?: boolean }) => string
   /** 记下一次发送到 Claude Code。 */
-  markNoteSent: (id: string, sent: NoteSent) => void
+  markNoteSent: (id: string, sent: Omit<NoteSent, 'at'> & { at?: number }) => void
   /** 发送记录配到了桌面端的 Claude Code 会话：按笔记 id 与发送时刻找到那条记录，写入会话 id。 */
   setSentSession: (noteId: string, at: number, sessionId: string) => void
 }

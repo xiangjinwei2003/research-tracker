@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { t } from '@/i18n'
 
 /**
  * sample 能力：用查看者自己的 Claude 账号调用 Claude，计入套餐用量。启动时异步取得，
@@ -28,4 +29,35 @@ function subscribe(fn: () => void): () => void {
 
 export function useSample(): SampleFn | null {
   return useSyncExternalStore(subscribe, getSample, () => null)
+}
+
+/** 调用失败时给用户看的说明。`fatal` 表示这次打开期间都不能再用。 */
+export function sampleError(err: unknown): { message: string; fatal: boolean } {
+  const { code, reason } = (err ?? {}) as { code?: string; reason?: string }
+  switch (code) {
+    case 'not_granted':
+      return { message: t('ai.notGranted'), fatal: true }
+    case 'sampling_disabled':
+    case 'not_declared':
+    case 'capability_disabled':
+    case 'capability_removed':
+      return { message: t('ai.unavailable'), fatal: true }
+    case 'tools_unavailable':
+      return { message: t('ai.noTools'), fatal: false }
+    case 'rate_limited':
+      return {
+        message: reason === 'usage_limit' ? t('ai.usageLimit') : t('ai.rateLimited'),
+        fatal: false,
+      }
+    case 'session_expired':
+      return { message: t('ai.expired'), fatal: false }
+    case 'prompt_too_large':
+      return { message: t('ai.tooLong'), fatal: false }
+    case 'refused':
+      return { message: t('ai.refused'), fatal: false }
+    case 'empty_completion':
+      return { message: t('ai.empty'), fatal: false }
+    default:
+      return { message: t('ai.failed'), fatal: false }
+  }
 }

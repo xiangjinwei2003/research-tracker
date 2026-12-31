@@ -46,6 +46,6 @@ test('parseCaptured：不认识的项目、无效日期、空任务名都报错'
     { ...ok, title: ' ' },
     { ...ok, priority: '急' },
   ])
-    assert.throws(() => parseCaptured([bad], projects), /格式不对/)
-  assert.throws(() => parseCaptured({ tasks: [] }, projects), /格式不对/)
+    assert.throws(() => parseCaptured([bad], projects), /结果不完整/)
+  assert.throws(() => parseCaptured({ tasks: [] }, projects), /结果不完整/)
 })

@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { getDesktop } from './desktop'
 
 /**
@@ -10,12 +11,12 @@ export async function openSchemeUrl(url: string): Promise<'opened' | 'requested'
   const desktop = getDesktop()
   if (desktop) {
     const platform = await desktop.os.platform()
-    if (platform !== 'darwin') throw new Error('目前只支持在 macOS 上直接打开')
+    if (platform !== 'darwin') throw new Error(t('system.macOnly'))
     await new Promise<void>((resolve, reject) => {
       const child = desktop.childProcess.spawn('open', [url])
       child.on('error', reject)
       child.on('exit', (code) =>
-        code === 0 ? resolve() : reject(new Error(`open 命令退出码 ${code}`)),
+        code === 0 ? resolve() : reject(new Error(t('system.exitCode', { command: 'open', code }))),
       )
     })
     return 'opened'

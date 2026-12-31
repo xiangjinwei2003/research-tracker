@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react'
+import { t } from '@/i18n'
 import { getDesktop } from './desktop'
 import { DATA_DIR } from '@/data/fileStore'
 
@@ -34,7 +36,7 @@ export const SETTINGS_FILE = `${DATA_DIR}/settings.json`
 
 function requireFs(): ClaudeDesktop.Fs {
   const desktop = getDesktop()
-  if (!desktop) throw new Error('只有桌面版有本机设置')
+  if (!desktop) throw new Error('[research-tracker] 只有桌面版有本机设置')
   return desktop.fs
 }
 
@@ -72,7 +74,7 @@ export async function readSettings(): Promise<DesktopSettings> {
   try {
     return parseSettings(JSON.parse(text))
   } catch {
-    throw new Error(`${SETTINGS_FILE} 不是有效的 JSON`)
+    throw new Error(t('desktop.badSettings', { file: SETTINGS_FILE }))
   }
 }
 
@@ -86,17 +88,30 @@ export async function updateSettings(patch: DesktopSettings): Promise<DesktopSet
   await fs.mkdir(DATA_DIR, { recursive: true })
   await fs.writeFile(`${SETTINGS_FILE}.tmp`, JSON.stringify(next, null, 2), 'utf8')
   await fs.rename(`${SETTINGS_FILE}.tmp`, SETTINGS_FILE)
-  current = next
+  setCurrentSettings(next)
   return next
 }
 
-/** 启动时读到的设置，组件同步读取；之后的修改经 updateSettings 同步到这里。 */
+/** 启动时读到的设置，之后的修改经 updateSettings 同步到这里。 */
 let current: DesktopSettings = {}
+const listeners = new Set<() => void>()
 
 export function setCurrentSettings(settings: DesktopSettings): void {
   current = settings
+  for (const fn of listeners) fn()
 }
 
 export function currentSettings(): DesktopSettings {
   return current
+}
+
+function subscribe(fn: () => void): () => void {
+  listeners.add(fn)
+  return () => {
+    listeners.delete(fn)
+  }
+}
+
+export function useSettings(): DesktopSettings {
+  return useSyncExternalStore(subscribe, currentSettings, currentSettings)
 }

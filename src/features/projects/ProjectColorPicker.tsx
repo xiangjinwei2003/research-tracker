@@ -1,12 +1,9 @@
-import { useState } from 'react'
 import { PROJECT_COLOR_PRESETS } from '@/data/types'
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
-import { Hint } from '@/shared/components/Hint'
-import { cn } from '@/shared/lib/cn'
+import { t } from '@/i18n'
+import { cn } from '@/lib/cn'
+import { Dot, Popover } from '@/ui'
 
-/**
- * 项目身份色的色块与预设色板。选中的颜色用在项目列表、日历与专注统计里。
- */
+/** 项目颜色：按钮显示当前颜色，点开选预设。 */
 export function ProjectColorPicker({
   value,
   onChange,
@@ -14,40 +11,40 @@ export function ProjectColorPicker({
   value: string
   onChange: (color: string) => void
 }) {
-  const [open, setOpen] = useState(false)
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <Hint label="项目颜色">
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            className="hairline focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-md"
-            style={{ background: value || 'transparent' }}
-            aria-label="项目颜色"
-          />
-        </PopoverTrigger>
-      </Hint>
-      <PopoverContent align="start" className="w-auto p-2">
-        <div className="grid grid-cols-6 gap-1.5">
-          {PROJECT_COLOR_PRESETS.map((c) => (
+    <Popover
+      align="start"
+      label={t('project.color')}
+      trigger={
+        <button
+          type="button"
+          className="field flex w-(--control) shrink-0 items-center justify-center p-0"
+          aria-label={t('project.color')}
+          data-hint={t('project.color')}
+        >
+          <Dot color={value} className="size-4" />
+        </button>
+      }
+    >
+      {(close) => (
+        <div className="grid grid-cols-6 gap-1">
+          {PROJECT_COLOR_PRESETS.map((color, i) => (
             <button
-              key={c}
+              key={color}
               type="button"
+              aria-label={`${t('project.color')} ${i + 1}`}
+              aria-pressed={value === color}
+              className={cn('btn btn-icon', value === color && 'bg-selected')}
               onClick={() => {
-                onChange(c)
-                setOpen(false)
+                onChange(color)
+                close()
               }}
-              className={cn(
-                'focus-ring size-5 rounded-full',
-                // 选中的颜色用 2px 前景色描边标出，其余只有 0.5px 描边。
-                value === c ? 'ring-2 ring-inset ring-foreground' : 'hairline',
-              )}
-              style={{ background: c }}
-              aria-label={`选择颜色 ${c}`}
-            />
+            >
+              <Dot color={color} className="size-5" />
+            </button>
           ))}
         </div>
-      </PopoverContent>
+      )}
     </Popover>
   )
 }

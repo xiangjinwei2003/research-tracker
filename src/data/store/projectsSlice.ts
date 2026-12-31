@@ -1,6 +1,6 @@
 import { PROJECT_COLOR_PRESETS, PROJECT_TAG_ORDER, type Project, type Todo } from '@/data/types'
-import { uid } from '@/shared/lib/id'
-import { stamp, makeUndo, pushUndo, reorderBy } from './helpers'
+import { uid } from '@/lib/id'
+import { changes, makeUndo, pushUndo, reorderBy, stamp } from './helpers'
 import type { ProjectsSlice, SliceCreator } from './types'
 import { findTodo } from '@/data/selectors'
 
@@ -27,6 +27,8 @@ export const createProjectsSlice: SliceCreator<ProjectsSlice> = (set, get) => ({
   },
 
   updateProject: (id, patch) => {
+    const current = get().projects.find((p) => p.id === id)
+    if (!current || !changes(current, patch)) return
     set((s) => ({
       projects: s.projects.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: stamp() } : p)),
     }))
@@ -37,10 +39,7 @@ export const createProjectsSlice: SliceCreator<ProjectsSlice> = (set, get) => ({
     const idx = state.projects.findIndex((p) => p.id === id)
     if (idx === -1) return ''
     const project = state.projects[idx]
-    const entry = makeUndo(
-      { kind: 'project-removed', project, index: idx },
-      `已删除项目「${project.title}」`,
-    )
+    const entry = makeUndo({ kind: 'project-removed', project, index: idx })
     set((s) => ({
       projects: s.projects.filter((p) => p.id !== id),
       undoStack: pushUndo(s, entry),
@@ -54,10 +53,7 @@ export const createProjectsSlice: SliceCreator<ProjectsSlice> = (set, get) => ({
     if (!cur) return ''
     const prev = cur.archived
     if (prev === archived) return ''
-    const entry = makeUndo(
-      { kind: 'project-archived', id, prevArchived: prev },
-      archived ? `已归档「${cur.title}」` : `已取消归档「${cur.title}」`,
-    )
+    const entry = makeUndo({ kind: 'project-archived', id, title: cur.title, prevArchived: prev })
     set((s) => ({
       projects: s.projects.map((p) => (p.id === id ? { ...p, archived, updatedAt: stamp() } : p)),
       undoStack: pushUndo(s, entry),
@@ -124,6 +120,8 @@ export const createProjectsSlice: SliceCreator<ProjectsSlice> = (set, get) => ({
   },
 
   updateTodo: (todoId, patch) => {
+    const current = findTodo(get(), todoId)?.todo
+    if (!current || !(changes(current, patch) || (patch.priority && current.pending))) return
     set((s) =>
       mapTodo(s, todoId, (t) => {
         const next = withDoneAt(t, { ...t, ...patch })
@@ -138,15 +136,12 @@ export const createProjectsSlice: SliceCreator<ProjectsSlice> = (set, get) => ({
     const found = findTodo(get(), todoId)
     if (!found) return ''
     const { project, todo } = found
-    const entry = makeUndo(
-      {
-        kind: 'todo-removed',
-        projectId: project?.id ?? null,
-        todo,
-        index: (project?.todos ?? get().inbox).indexOf(todo),
-      },
-      `已删除任务「${todo.title || '未命名'}」`,
-    )
+    const entry = makeUndo({
+      kind: 'todo-removed',
+      projectId: project?.id ?? null,
+      todo,
+      index: (project?.todos ?? get().inbox).indexOf(todo),
+    })
     set((s) => ({
       ...withoutTodo(s, todoId),
       undoStack: pushUndo(s, entry),
@@ -155,26 +150,22 @@ export const createProjectsSlice: SliceCreator<ProjectsSlice> = (set, get) => ({
   },
 
   moveTodo: (todoId, toProjectId) => {
-    set((s) => {
-      const found = findTodo(s, todoId)
-      if (!found || (found.project?.id ?? null) === toProjectId) return {}
-      const { todo } = found
-      if (toProjectId === null) {
-        const rest = withoutTodo(s, todoId)
-        return { ...rest, inbox: [...rest.inbox, { ...todo, stage: '' }] }
-      }
-      const to = s.projects.find((p) => p.id === toProjectId)
-      if (!to) return {}
-      const moved: Todo = to.stages.some((st) => st.id === todo.stage)
-        ? todo
-        : { ...todo, stage: to.stage }
-      const rest = withoutTodo(s, todoId)
-      return {
-        ...rest,
-        projects: rest.projects.map((p) =>
-          p.id === to.id ? { ...p, todos: [...p.todos, moved], updatedAt: stamp() } : p,
-        ),
-      }
+    const found = findTodo(get(), todoId)
+    if (!found || (found.project?.id ?? null) === toProjectId) return
+    const { todo } = found
+    const rest = withoutTodo(get(), todoId)
+    if (toProjectId === null) {
+      set({ ...rest, inbox: [...rest.inbox, { ...todo, stage: '' }] })
+      return
+    }
+    const to = get().projects.find((p) => p.id === toProjectId)
+    if (!to) return
+    const moved: Todo = to.stages.some((st) => st.id === todo.stage)
+      ? todo
+      : { ...todo, stage: to.stage }
+    set({
+      ...rest,
+      projects: rest.projects.map((p) => (p.id === to.id ? withTodos(p, [...p.todos, moved]) : p)),
     })
   },
 
@@ -184,10 +175,6 @@ export const createProjectsSlice: SliceCreator<ProjectsSlice> = (set, get) => ({
         p.id !== projectId ? p : { ...p, todos: reorderBy(p.todos, ids), updatedAt: stamp() },
       ),
     }))
-  },
-
-  toggleTodoDone: (todoId) => {
-    set((s) => mapTodo(s, todoId, (t) => withDoneAt(t, { ...t, done: !t.done })))
   },
 })
 

@@ -9,11 +9,13 @@ const src = path.join(root, 'src')
 
 /** 每一层可以依赖的层。上层可以依赖下面任何一层，下层不能依赖上层。 */
 const ALLOWED = {
-  app: ['app', 'features', 'platform', 'data', 'shared'],
-  features: ['features', 'platform', 'data', 'shared'],
-  platform: ['platform', 'data', 'shared'],
-  data: ['data', 'shared'],
-  shared: ['shared'],
+  app: ['app', 'features', 'platform', 'data', 'ui', 'i18n', 'lib'],
+  features: ['features', 'platform', 'data', 'ui', 'i18n', 'lib'],
+  platform: ['platform', 'data', 'ui', 'i18n', 'lib'],
+  data: ['data', 'i18n', 'lib'],
+  ui: ['ui', 'i18n', 'lib'],
+  i18n: ['i18n', 'lib'],
+  lib: ['lib'],
   server: ['server', 'data'],
 }
 
@@ -71,7 +73,7 @@ for (const file of files) {
     const line = text.slice(0, match.index).split('\n').length
     const where = `src/${r}:${line}`
     const target = resolve(file, spec)
-    if (target === null || target.endsWith('.css')) continue
+    if (target === null || /\.(css|json)$/.test(target ?? '')) continue
     if (target === undefined) {
       errors.push(`${where} 解析不到 ${spec}`)
       continue
@@ -118,9 +120,9 @@ for (const node of graph.keys()) if (!isTest(node) && !state.has(node)) visit(no
 for (const file of files) {
   const r = rel(file)
   const name = path.posix.basename(r)
-  if (r.startsWith('shared/ui/')) {
-    if (!/^[a-z][a-z0-9-]*\.tsx?$/.test(name))
-      errors.push(`src/${r} shared/ui 的文件名用小写连字符`)
+  if (r.startsWith('ui/')) {
+    if (!/^[a-z][a-z0-9-]*(\.test)?\.tsx?$/.test(name))
+      errors.push(`src/${r} ui 的文件名用小写连字符`)
   } else if (r === 'main.tsx') {
     // 入口文件，沿用 Vite 的约定名
   } else if (name.endsWith('.tsx')) {

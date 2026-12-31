@@ -1,6 +1,7 @@
 import { format } from 'date-fns'
 import type { PersistStorage, StorageValue } from 'zustand/middleware'
-import { asEnvelope, markPersistHealth, type Persisted } from './persist'
+import { reasonOf } from '@/lib/error'
+import { asEnvelope, defaultDelayMs, markPersistHealth, type Persisted } from './persist'
 
 /**
  * 桌面版的数据文件。安装为应用的 Artifact 通过 desktop.fs 读写本机文件，
@@ -10,7 +11,7 @@ import { asEnvelope, markPersistHealth, type Persisted } from './persist'
  * 1. open() 读到文件、store 水合完成、markReady() 之后才写；之前的写入请求直接丢弃。
  *    zustand persist 每次 set 都会调 setItem，水合前也会，所以门控必须在这一层。
  * 2. 文件不存在时不自动建空文件，由首次运行页让用户选择导入或从空白开始（create）。
- * 3. 先写临时文件再 rename；同一时间只有一个写入，期间的改动合并成下一次写入。
+ * 3. 先写临时文件再 rename；同一时间只有一个写入，间隔内的改动合并成下一次写入。
  * 4. 每天第一次写入前把旧文件复制到 backups/，保留最近 BACKUP_KEEP 份。
  * 5. 文件读不出或格式不对时不写，交给启动页显示原因。
  */
@@ -34,24 +35,29 @@ export interface DataFs {
   rm(path: string, options?: { recursive?: boolean; force?: boolean }): Promise<void>
 }
 
+/** 读不出的原因：读取出错（detail 是系统给出的原因）、内容不是 JSON、没有 projects 数组。 */
+export type UnreadableCause = 'io' | 'json' | 'shape'
+
 export type OpenResult =
   | { kind: 'ok'; value: StorageValue<Persisted> }
   | { kind: 'missing' }
-  | { kind: 'unreadable'; reason: string }
+  | { kind: 'unreadable'; cause: UnreadableCause; detail?: string }
 
-function reasonOf(err: unknown): string {
-  return err instanceof Error ? err.message : String(err)
-}
+/** 两次写入之间至少间隔的毫秒数。一次写入是整份数据，连续输入时合并。 */
+const WRITE_INTERVAL_MS = 400
 
 export class FileBackend {
   private ready = false
   private opened: StorageValue<Persisted> | null = null
   private pending: StorageValue<Persisted> | null = null
   private running: Promise<void> | null = null
+  private timer: ReturnType<typeof setTimeout> | null = null
+  private failed = false
   private backedUpDay: string | null = null
   private readonly fs: DataFs
   private readonly now: () => Date
   private readonly onBackupError: (err: unknown) => void
+  private readonly intervalMs = defaultDelayMs(WRITE_INTERVAL_MS)
 
   constructor(
     fs: DataFs,
@@ -74,32 +80,31 @@ export class FileBackend {
       text = await this.fs.readFile(DATA_FILE, 'utf8')
     } catch (err) {
       markPersistHealth('unreadable')
-      return { kind: 'unreadable', reason: `读取失败：${reasonOf(err)}` }
+      return { kind: 'unreadable', cause: 'io', detail: reasonOf(err) }
     }
     let parsed: unknown
     try {
       parsed = JSON.parse(text)
     } catch {
       markPersistHealth('unreadable')
-      return { kind: 'unreadable', reason: '文件内容不是有效的 JSON' }
+      return { kind: 'unreadable', cause: 'json' }
     }
     const value = asEnvelope(parsed)
     if (!value) {
       markPersistHealth('unreadable')
-      return { kind: 'unreadable', reason: '文件里没有 projects 数组' }
+      return { kind: 'unreadable', cause: 'shape' }
     }
     this.opened = value
     markPersistHealth('ok')
     return { kind: 'ok', value }
   }
 
-  /** 首次使用时写入初始数据。文件已存在时报错，不覆盖。 */
-  async create(value: StorageValue<Persisted>): Promise<void> {
-    if (await this.fs.exists(DATA_FILE)) {
-      throw new Error('数据文件已存在，没有覆盖')
-    }
+  /** 首次使用时写入初始数据。文件已存在时不覆盖，返回 false。 */
+  async create(value: StorageValue<Persisted>): Promise<boolean> {
+    if (await this.fs.exists(DATA_FILE)) return false
     await this.fs.mkdir(DATA_DIR, { recursive: true })
     await this.writeAtomically(value)
+    return true
   }
 
   /** zustand persist 的 getItem 取用 open() 读到的内容，只能取一次。 */
@@ -118,48 +123,57 @@ export class FileBackend {
     return this.ready
   }
 
-  /** 有改动就写。未就绪时丢弃；正在写时只保留最新的一份，等这次写完再写。 */
+  /** 记下最新的一份，间隔到了再写。未就绪时丢弃。 */
   write(value: StorageValue<Persisted>): void {
     if (!this.ready) return
     this.pending = value
-    if (!this.running) this.running = this.drain()
+    this.failed = false
+    this.schedule()
   }
 
-  /** 上次写入失败后重试（窗口重新获得焦点、窗口隐藏时调用）。 */
-  retry(): void {
-    if (this.ready && this.pending && !this.running) this.running = this.drain()
+  /** 立即写出还没写的改动，包括上次写入失败的（窗口失去焦点、隐藏、关闭、重新获得焦点时调用）。 */
+  flushNow(): void {
+    if (this.timer !== null) clearTimeout(this.timer)
+    this.timer = null
+    if (this.ready && this.pending && !this.running) this.running = this.save()
   }
 
-  /** 等正在进行和排队的写入全部结束。 */
+  /** 写出全部改动并等待完成。写入失败时返回，改动留待下一次。 */
   async flush(): Promise<void> {
-    while (this.running) await this.running
+    this.flushNow()
+    while (this.running) {
+      await this.running
+      if (!this.failed) this.flushNow()
+    }
   }
 
-  private async drain(): Promise<void> {
+  private schedule(): void {
+    if (this.timer !== null || this.running) return
+    this.timer = setTimeout(() => this.flushNow(), this.intervalMs)
+  }
+
+  private async save(): Promise<void> {
+    const value = this.pending!
+    this.pending = null
     try {
-      while (this.pending) {
-        const value = this.pending
-        this.pending = null
-        // 备份失败单独报告，不挡住这次写入；当天不再重试备份。
-        try {
-          await this.backupOncePerDay()
-        } catch (err) {
-          this.backedUpDay = format(this.now(), 'yyyy-MM-dd')
-          this.onBackupError(err)
-        }
-        try {
-          await this.writeAtomically(value)
-          markPersistHealth('ok')
-        } catch (err) {
-          // 写入失败时保留这份快照，下一次改动或 retry() 再写；比它新的快照优先。
-          if (!this.pending) this.pending = value
-          markPersistHealth('write-failed')
-          console.warn('[research-tracker] 数据文件写入失败，改动暂未保存。', err)
-          return
-        }
+      // 备份失败单独报告，不挡住这次写入；当天不再重试备份。
+      try {
+        await this.backupOncePerDay()
+      } catch (err) {
+        this.backedUpDay = format(this.now(), 'yyyy-MM-dd')
+        this.onBackupError(err)
       }
+      await this.writeAtomically(value)
+      markPersistHealth('ok')
+    } catch (err) {
+      // 保留这份快照，下一次改动或 flushNow() 再写；期间有更新的快照时以更新的为准。
+      this.pending ??= value
+      this.failed = true
+      markPersistHealth('write-failed')
+      console.warn('[research-tracker] 数据文件写入失败，改动暂未保存。', err)
     } finally {
       this.running = null
+      if (this.pending && !this.failed) this.schedule()
     }
   }
 

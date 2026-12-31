@@ -1,6 +1,7 @@
 import { format } from 'date-fns'
 import { REVIEW_STATUSES } from '@/data/types'
 import type { MentorResult, MentorReview } from '@/data/types'
+import { t } from '@/i18n'
 import type { Goal } from '@/platform/settings'
 
 /**
@@ -69,10 +70,7 @@ const OUTPUT_FORMAT =
 const encoder = new TextEncoder()
 
 function assertSize(bytes: number): void {
-  if (bytes > INPUT_MAX_BYTES)
-    throw new Error(
-      `交给 Claude 的输入有 ${bytes} 字节，超过 ${INPUT_MAX_BYTES} 字节的上限，索引各节的上限需要调小`,
-    )
+  if (bytes > INPUT_MAX_BYTES) throw new Error(t('phd.tooLarge', { bytes, max: INPUT_MAX_BYTES }))
 }
 
 /** 评估的完整输入（第 5.1 节）。evidence 是 formatEvidence 生成的各节。超过 INPUT_MAX_BYTES 时报错。 */
@@ -220,45 +218,5 @@ export function parseMentorResult(raw: unknown): MentorResult {
     gaps: rows(r.gaps, ['area', 'now', 'needed'], 6),
     known: rows(r.known, ['text', 'source'], 8),
     questions: (Array.isArray(r.questions) ? r.questions : []).map(str).filter(Boolean).slice(0, 3),
-  }
-}
-
-export const TOOLS_UNAVAILABLE = '当前的 Claude 应用不能让 Claude 读取文件，请更新 Claude 桌面应用'
-
-/** sample 的错误码对应的说明。hide 表示隐藏导师功能；cancelled 返回 null，不提示。 */
-export function mentorErrorMessage(
-  code: string,
-  reason?: string,
-): { message: string; hide: boolean } | null {
-  switch (code) {
-    case 'cancelled':
-      return null
-    case 'not_granted':
-      return { message: '没有允许本应用使用 Claude', hide: true }
-    case 'sampling_disabled':
-    case 'not_declared':
-    case 'capability_disabled':
-    case 'capability_removed':
-      return { message: '当前账号在这里不能使用 Claude', hide: true }
-    case 'tools_unavailable':
-      return { message: TOOLS_UNAVAILABLE, hide: false }
-    case 'rate_limited':
-      return {
-        message:
-          reason === 'usage_limit'
-            ? '已达到 Claude 套餐的用量上限，稍后再试'
-            : '请求太频繁，稍后再试',
-        hide: false,
-      }
-    case 'prompt_too_large':
-      return { message: '材料或读取的内容超过了一次能读的上限', hide: false }
-    case 'refused':
-      return { message: 'Claude 拒绝了这次请求', hide: false }
-    case 'empty_completion':
-      return { message: 'Claude 没有返回内容', hide: false }
-    case 'session_expired':
-      return { message: 'Claude 的登录已过期，请在 Claude 桌面应用里重新登录', hide: false }
-    default:
-      return { message: '连接 Claude 失败，可以再试一次', hide: false }
   }
 }

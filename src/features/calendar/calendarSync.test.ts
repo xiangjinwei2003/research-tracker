@@ -8,6 +8,7 @@ const mem = new Map<string, string>()
   setItem: (k: string, v: string) => void mem.set(k, v),
   removeItem: (k: string) => void mem.delete(k),
 }
+const { t } = await import('@/i18n')
 const { outcomeOf, parseCalendarSettings } = await import('./calendarSync')
 
 test('outcomeOf：成功、缺少地址、删除、未配置存储、带说明的错误、非 JSON 的错误页', () => {
@@ -17,7 +18,7 @@ test('outcomeOf：成功、缺少地址、删除、未配置存储、带说明�
   })
   assert.deepEqual(outcomeOf('PUT', { status: 200, text: '{}' }), {
     kind: 'error',
-    message: '服务端响应缺少订阅地址',
+    message: t('calendar.noUrl'),
   })
   assert.deepEqual(outcomeOf('DELETE', { status: 204, text: '' }), { kind: 'ok' })
   assert.deepEqual(
@@ -34,7 +35,7 @@ test('outcomeOf：成功、缺少地址、删除、未配置存储、带说明�
     outcomeOf('PUT', { status: 401, text: '{"error":"forbidden","message":"写入密钥不对"}' }),
     {
       kind: 'error',
-      message: 'HTTP 401：写入密钥不对',
+      message: 'HTTP 401 写入密钥不对',
     },
   )
   assert.deepEqual(outcomeOf('PUT', { status: 404, text: '<html>Not Found</html>' }), {

@@ -324,6 +324,27 @@ test('未加入项目的任务：新建、修改、移入项目、移出项目�
   st().undo(token)
   assert.equal(st().inbox[0].title, '买牛奶')
 
-  st().toggleTodoDone(id)
+  st().updateTodo(id, { done: true })
   assert.ok(st().inbox[0].doneAt)
+})
+
+test('没有实际变化的修改不产生新状态', () => {
+  const st = () => useStore.getState()
+  const projectId = st().addProject({
+    title: '不变',
+    description: '',
+    color: '#3e63dd',
+    stage: 'literature',
+    stages: defaultStages(),
+    startDate: '2026-09-05',
+    collaborators: [],
+    todos: [],
+    notes: '',
+  })
+  const id = st().addTodo(projectId, { title: '任务', priority: 'high' })
+  const before = st().projects
+  st().updateTodo(id, { title: '任务', priority: 'high' })
+  st().updateProject(projectId, { title: '不变' })
+  st().moveTodo(id, projectId)
+  assert.equal(st().projects, before)
 })

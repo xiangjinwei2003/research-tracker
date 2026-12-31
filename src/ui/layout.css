@@ -1,0 +1,312 @@
+@layer components {
+  /* 外壳：medium 起左侧图标栏，expanded 可以再固定右侧一栏 */
+  .shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 100dvh;
+  }
+
+  .rail {
+    display: none;
+  }
+
+  .shell-aside {
+    display: none;
+  }
+
+  @media (min-width: 768px) {
+    .shell {
+      grid-template-columns: 64px minmax(0, 1fr);
+    }
+
+    .rail {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      height: 100dvh;
+      padding: 12px;
+      overflow-y: auto;
+      background: var(--sidebar);
+      scrollbar-width: none;
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .shell:has(> .shell-aside) {
+      grid-template-columns: 64px minmax(0, 1fr) 320px;
+    }
+
+    .shell-aside {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100dvh;
+      background: var(--sidebar);
+    }
+  }
+
+  .rail-item {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-lg);
+    transition: background-color 150ms;
+
+    & > svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    &[aria-current] {
+      background: var(--selected);
+    }
+
+    &[data-open] {
+      background: var(--selected);
+    }
+  }
+
+  @media (hover: hover) {
+    .rail-item:not([aria-current]):hover {
+      background: var(--hover);
+    }
+  }
+
+  /* 窄窗口的底部导航：浮在内容上的玻璃条，右侧留给本页的主操作 */
+  .tabbar {
+    position: fixed;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    left: 16px;
+    z-index: 30;
+    display: flex;
+    justify-content: space-around;
+    width: min(calc(100% - 108px), 400px);
+    height: 64px;
+    padding: 4px;
+    border-radius: 999px;
+    corner-shape: round;
+
+    & > button {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      border-radius: 999px;
+      corner-shape: round;
+
+      & > svg {
+        width: 22px;
+        height: 22px;
+      }
+
+      &[aria-current],
+      &[data-open] {
+        background: var(--selected);
+      }
+    }
+  }
+
+  @media (min-width: 768px) {
+    .tabbar {
+      display: none;
+    }
+  }
+
+  /* 页面 */
+  .page {
+    container: page / inline-size;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .page-inner {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    width: 100%;
+    max-width: var(--page-w, 1056px);
+    min-width: 0;
+    margin-inline: auto;
+    padding: 0 16px calc(var(--bottom-inset) + 16px);
+  }
+
+  .page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+    padding-block: 16px 8px;
+
+    & h1 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 36px;
+    }
+  }
+
+  .shell[data-frameless] .page-header {
+    -webkit-app-region: drag;
+    app-region: drag;
+
+    & :is(button, a, input, [role='button']) {
+      -webkit-app-region: no-drag;
+      app-region: no-drag;
+    }
+  }
+
+  .page-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    min-height: 20px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .page-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline-start: auto;
+
+    /* 没有底色的按钮，图标与内容右缘对齐 */
+    &:has(> :is(.btn-icon, .btn-plain):last-child) {
+      margin-inline-end: -8px;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .page-inner {
+      padding-inline: 32px;
+    }
+
+    .page-header {
+      padding-block: 24px 8px;
+    }
+  }
+
+  /* 主操作。窄窗口固定在底部导航右侧；宽窗口停在页面底部正中，滚动到底时排在内容之后。 */
+  .dock {
+    position: fixed;
+    right: calc(16px);
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 30;
+    display: flex;
+    gap: 12px;
+  }
+
+  @media (min-width: 768px) {
+    .dock {
+      position: sticky;
+      right: auto;
+      bottom: 24px;
+      justify-content: center;
+      gap: 16px;
+      margin-top: auto;
+      padding-top: 48px;
+      pointer-events: none;
+
+      & > * {
+        pointer-events: auto;
+      }
+    }
+
+    /* 只在窄窗口出现的主操作，宽窗口由页面标题行的按钮代替 */
+    .dock-compact {
+      display: none;
+    }
+  }
+
+  .glass-btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 999px;
+    corner-shape: round;
+    transition: scale 150ms;
+
+    & > svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    &:active {
+      scale: 0.95;
+    }
+  }
+
+  /* 一节 */
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    border-bottom: var(--line) solid var(--border);
+    font-size: 15px;
+    line-height: 24px;
+
+    & :is(h2, h3) {
+      min-width: 0;
+      font-weight: 600;
+    }
+  }
+
+  .section-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 36px;
+    border-radius: var(--radius-sm);
+
+    & > svg {
+      flex-shrink: 0;
+      width: 16px;
+      height: 16px;
+      color: var(--muted-foreground);
+      transition: rotate 200ms;
+    }
+
+    &[aria-expanded='true'] > svg {
+      rotate: 90deg;
+    }
+  }
+
+  /* 屏幕外的分组不参与布局与绘制 */
+  .section-lazy {
+    content-visibility: auto;
+    contain-intrinsic-size: auto var(--lazy-h, 400px);
+  }
+
+  .empty {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-height: 240px;
+    color: var(--muted-foreground);
+    text-align: center;
+  }
+}

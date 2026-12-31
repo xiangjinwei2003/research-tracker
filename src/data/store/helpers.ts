@@ -1,10 +1,10 @@
-import { uid } from '@/shared/lib/id'
+import { uid } from '@/lib/id'
 import type { UndoEntry, UndoKind } from './types'
 
 export const stamp = (): string => new Date().toISOString()
 
-export function makeUndo(kind: UndoKind, label: string): UndoEntry {
-  return { ...kind, token: uid(), label }
+export function makeUndo(kind: UndoKind): UndoEntry {
+  return { ...kind, token: uid() }
 }
 
 /** 穷尽性检查：以后新增的变体如果没有对应的 switch 分支，编译会失败。 */
@@ -30,4 +30,16 @@ export function reorderBy<T extends { id: string }>(list: T[], ids: string[]): T
   }
   for (const x of list) if (!seen.has(x.id)) next.push(x)
   return next
+}
+
+/** 在 `index` 处插入，超出末尾时放在最后。返回新数组。 */
+export function insertAt<T>(list: T[], index: number, item: T): T[] {
+  const next = [...list]
+  next.splice(Math.min(index, next.length), 0, item)
+  return next
+}
+
+/** `patch` 里是否有与现值不同的字段。没有时不改 store，也就不会重新渲染和写存储。 */
+export function changes<T extends object>(current: T, patch: Partial<T>): boolean {
+  return (Object.keys(patch) as (keyof T)[]).some((key) => !Object.is(current[key], patch[key]))
 }

@@ -7,6 +7,7 @@ import {
   migrateProjectColors,
 } from '@/data/normalize'
 import { PERSIST_NAME, markPersistHealth, persistStorage, type Persisted } from '@/data/persist'
+import { pickData } from '@/data/state'
 import { createHistorySlice } from './historySlice'
 import { createNotesSlice } from './notesSlice'
 import { createProjectsSlice } from './projectsSlice'
@@ -70,15 +71,7 @@ export function onStorageWrite(newValue: string | null): void {
 
 /** 写入存储的部分。函数声明会提升，create() 调用时已可用。 */
 function persistedPart(s: Store): Persisted {
-  return {
-    projects: s.projects,
-    inbox: s.inbox,
-    sessions: s.sessions,
-    notes: s.notes,
-    reviews: s.reviews,
-    activeTimer: s.activeTimer,
-    version: s.version,
-  }
+  return { ...pickData(s), activeTimer: s.activeTimer }
 }
 
 /** 当前状态按存储格式打包，桌面版在迁移后补写一次文件时使用。 */
@@ -86,7 +79,7 @@ export function persistedSnapshot(): { state: Persisted; version: number } {
   return { state: persistedPart(useStore.getState()), version: SCHEMA_VERSION }
 }
 
-function hydratePersisted(persisted: unknown, fromVersion: number) {
+function hydratePersisted(persisted: unknown, fromVersion: number): Persisted {
   // 数据由更新版本的代码写入：按旧规则读会去掉新字段，写回就丢数据。停止写入并让水合失败。
   if (fromVersion > SCHEMA_VERSION) {
     markPersistHealth('outdated')
@@ -98,11 +91,8 @@ function hydratePersisted(persisted: unknown, fromVersion: number) {
   const raw =
     persisted && typeof persisted === 'object' ? (persisted as Record<string, unknown>) : null
   return {
+    ...state,
     projects: migrateProjectColors(state.projects, fromVersion),
-    inbox: state.inbox,
-    sessions: state.sessions,
-    notes: state.notes,
-    reviews: state.reviews,
     activeTimer: normalizeActiveTimer(raw?.activeTimer),
     version: SCHEMA_VERSION,
   }

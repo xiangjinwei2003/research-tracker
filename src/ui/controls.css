@@ -1,0 +1,389 @@
+@layer components {
+  /* 按钮 */
+  .btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: var(--control);
+    padding-inline: 12px;
+    border-radius: var(--radius-lg);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
+    white-space: nowrap;
+    cursor: default;
+    user-select: none;
+    background: var(--secondary);
+    transition:
+      background-color 150ms,
+      color 150ms,
+      opacity 150ms;
+
+    & > svg {
+      flex-shrink: 0;
+      width: 16px;
+      height: 16px;
+    }
+
+    &:active {
+      opacity: 0.7;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  .btn-plain {
+    background: transparent;
+    color: var(--accent-foreground);
+  }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--destructive);
+  }
+
+  .btn-destroy {
+    background: var(--color-red-9);
+    color: var(--primary-foreground);
+  }
+
+  .btn-icon {
+    width: var(--control);
+    padding: 0;
+    background: transparent;
+    color: var(--muted-foreground);
+
+    &[aria-pressed='true'],
+    &[data-active] {
+      color: var(--accent-foreground);
+    }
+  }
+
+  @media (hover: hover) {
+    .btn:hover {
+      background: var(--input);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-destroy:hover {
+      background: var(--color-red-9);
+      opacity: 0.9;
+    }
+
+    :is(.btn-plain, .btn-danger, .btn-icon):hover {
+      background: var(--hover);
+    }
+
+    .btn-icon:hover {
+      color: var(--foreground);
+    }
+  }
+
+  .btn[data-open] {
+    background: var(--selected);
+  }
+
+  /* 输入 */
+  .field {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: var(--control);
+    padding-inline: 10px;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--secondary);
+    color: var(--foreground);
+    font-size: 15px;
+    line-height: 24px;
+    text-align: start;
+    transition: background-color 150ms;
+
+    &::placeholder {
+      color: var(--color-slate-9);
+      opacity: 1;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: -1px;
+    }
+
+    &[aria-invalid='true'] {
+      outline: 1px solid var(--color-red-9);
+      outline-offset: -1px;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+    }
+  }
+
+  /* 高度随内容增长，最高半屏 */
+  textarea.field {
+    height: auto;
+    min-height: calc(var(--rows, 2) * 24px + 16px);
+    max-height: 50dvh;
+    padding-block: 8px;
+    resize: none;
+    field-sizing: content;
+  }
+
+  /* 标题一类直接写在页面上的输入：没有底色 */
+  .field-bare {
+    padding-inline: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  textarea.field-bare {
+    min-height: calc(var(--rows, 1) * 24px);
+    max-height: none;
+    padding-block: 0;
+    overflow: hidden;
+  }
+
+  /* 触屏上小于 16px 的输入框获得焦点时 iOS 会放大页面 */
+  @media (pointer: coarse) {
+    .field {
+      font-size: 16px;
+    }
+  }
+
+  /* 搜索框：图标叠在输入框左侧。窄容器里收成一个图标，聚焦或有内容时展开。 */
+  .search {
+    position: relative;
+    display: block;
+    width: var(--control);
+    transition: width 250ms cubic-bezier(0.2, 0, 0, 1);
+
+    & > svg {
+      position: absolute;
+      inset-block: 0;
+      left: calc((var(--control) - 16px) / 2);
+      width: 16px;
+      margin-block: auto;
+      color: var(--muted-foreground);
+      pointer-events: none;
+    }
+
+    & > .field {
+      padding-inline: calc(var(--control) - 2px) 0;
+    }
+
+    & > .field:not(:focus, :hover) {
+      background: transparent;
+    }
+
+    & > .field::-webkit-search-cancel-button {
+      display: none;
+    }
+
+    /* 收起时只有图标，不露出提示文字 */
+    & > .field:not(:focus)::placeholder {
+      color: transparent;
+    }
+
+    &:has(.field:focus, .field:not(:placeholder-shown)) {
+      width: 176px;
+
+      & > .field {
+        padding-inline-end: 10px;
+        background: var(--secondary);
+      }
+    }
+  }
+
+  @container page (min-width: 640px) {
+    .search {
+      width: 200px;
+
+      & > .field {
+        padding-inline-end: 10px;
+      }
+    }
+
+    .search > .field:not(:focus, :hover) {
+      background: var(--secondary);
+    }
+
+    .search > .field:not(:focus)::placeholder {
+      color: var(--muted-foreground);
+    }
+
+    .search:has(.field:focus, .field:not(:placeholder-shown)) {
+      width: 200px;
+    }
+  }
+
+  .label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  /* 颜色圆点 */
+  .dot {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    corner-shape: round;
+    background: var(--color-slate-9);
+  }
+
+  .dot-hollow {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--color-slate-9);
+  }
+
+  /* 选择 */
+  .select {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    & > svg {
+      flex-shrink: 0;
+      width: 14px;
+      height: 14px;
+      margin-inline-start: auto;
+      color: var(--muted-foreground);
+    }
+
+    & > [data-slot='select-value'] {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  /* 开关 */
+  .switch {
+    position: relative;
+    flex-shrink: 0;
+    width: 40px;
+    height: 24px;
+    border-radius: 999px;
+    corner-shape: round;
+    background: var(--color-slate-7);
+    transition: background-color 200ms;
+
+    &[data-checked] {
+      background: var(--primary);
+    }
+
+    & > [data-slot='switch-thumb'] {
+      position: absolute;
+      inset-block: 2px;
+      left: 2px;
+      width: 20px;
+      border-radius: 999px;
+      corner-shape: round;
+      background: var(--primary-foreground);
+      transition: translate 200ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    &[data-checked] > [data-slot='switch-thumb'] {
+      translate: 16px 0;
+    }
+  }
+
+  /* 分段控件 */
+  .segmented {
+    display: inline-flex;
+    max-width: 100%;
+    height: var(--control);
+    padding: 2px;
+    border-radius: var(--radius-lg);
+    background: var(--secondary);
+
+    & > button {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding-inline: 12px;
+      border-radius: var(--radius-md);
+      color: var(--muted-foreground);
+      font-size: 13px;
+      white-space: nowrap;
+      transition:
+        background-color 150ms,
+        color 150ms;
+
+      &[data-checked] {
+        background: var(--color-slate-7);
+        color: var(--foreground);
+      }
+    }
+  }
+
+  /* 勾选框：视觉 18px，点按范围向外扩到至少 32px，触屏 44px */
+  .checkbox {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--color-slate-9);
+    border-radius: 6px;
+    color: transparent;
+    transition:
+      background-color 150ms,
+      border-color 150ms;
+
+    &::after {
+      position: absolute;
+      inset: calc((18px - var(--control)) / 2 - 1.5px);
+      content: '';
+    }
+
+    & > svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    &[aria-checked='true'] {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+  }
+
+  @media (hover: hover) {
+    .checkbox:hover {
+      border-color: var(--ring);
+    }
+  }
+
+  .search-list {
+    max-height: min(50dvh, 420px);
+    margin: 8px -8px -8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

@@ -8,7 +8,6 @@ import {
   deadlineText,
   extractLastJson,
   goalCountdown,
-  mentorErrorMessage,
   parseMentorResult,
   weeksUntil,
 } from './mentorPrompt'
@@ -107,7 +106,7 @@ test('buildReviewInput：目标、日期、范围、材料与输出格式照第 
   assert.throws(
     () =>
       buildReviewInput({ goal: GOAL, now: NOW, from: FROM, evidence: 'x'.repeat(INPUT_MAX_BYTES) }),
-    /超过 200000 字节/,
+    /超过上限 200000/,
   )
 })
 
@@ -214,21 +213,4 @@ test('parseMentorResult：verdict 为空或状态不对时报错；数组只保�
     ['k0', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7'],
   )
   assert.deepEqual(r.questions, ['一', '二', '三'])
-})
-
-test('mentorErrorMessage：隐藏功能的错误码、工具不可用、用量上限、取消不提示', () => {
-  assert.equal(mentorErrorMessage('cancelled'), null)
-  assert.equal(mentorErrorMessage('not_granted')?.hide, true)
-  assert.equal(mentorErrorMessage('capability_removed')?.hide, true)
-  assert.match(mentorErrorMessage('tools_unavailable')!.message, /更新 Claude 桌面应用/)
-  assert.match(mentorErrorMessage('rate_limited', 'usage_limit')!.message, /用量上限/)
-  assert.equal(mentorErrorMessage('rate_limited')!.message, '请求太频繁，稍后再试')
-  assert.equal(
-    mentorErrorMessage('prompt_too_large')!.message,
-    '材料或读取的内容超过了一次能读的上限',
-  )
-  assert.equal(mentorErrorMessage('refused')!.message, 'Claude 拒绝了这次请求')
-  assert.equal(mentorErrorMessage('empty_completion')!.message, 'Claude 没有返回内容')
-  assert.match(mentorErrorMessage('session_expired')!.message, /重新登录/)
-  assert.equal(mentorErrorMessage('upstream_error')!.message, '连接 Claude 失败，可以再试一次')
 })

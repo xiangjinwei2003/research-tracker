@@ -1,0 +1,153 @@
+@layer components {
+  /*
+   * 任务列表的列：勾选框、内容、日期；容器够宽时为勾选框、项目、标题与备注、更多、日期。
+   * 列宽在这里统一决定，分组、列表与任务行都用 subgrid 继承，各组的项目与标题因此对齐。
+   */
+  .task-grid {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    /* 行的底色向两侧多出 8px，勾选框与日期因此和标题、分隔线对齐 */
+    margin-inline: -8px;
+  }
+
+  .task-group,
+  .task-list,
+  .task-row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .task-group > * {
+    grid-column: 1 / -1;
+  }
+
+  .task-group > .section-header {
+    margin-inline: 8px;
+  }
+
+  .task-row {
+    position: relative;
+    align-items: start;
+    padding: 8px;
+    border-radius: var(--radius-lg);
+    transition:
+      background-color 150ms,
+      opacity 200ms;
+
+    &[data-open] {
+      background: var(--hover);
+    }
+
+    & > .checkbox {
+      margin: 3px 12px 0 0;
+    }
+  }
+
+  .task-open {
+    display: grid;
+    grid-column: 2 / -1;
+    grid-row: 1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    border-radius: var(--radius-xs);
+    text-align: start;
+    cursor: default;
+
+    /* 点按范围覆盖整行，勾选框与更多按钮叠在上面 */
+    &::before {
+      position: absolute;
+      inset: 0;
+      content: '';
+    }
+  }
+
+  .task-row > :is(.checkbox, .task-more) {
+    z-index: 1;
+  }
+
+  .task-title {
+    display: flex;
+    grid-column: 1;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    font-size: 15px;
+    line-height: 24px;
+  }
+
+  .task-project,
+  .task-notes,
+  .task-due {
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .task-project {
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  /* 只占标题剩下的宽度，标题占满时不显示 */
+  .task-notes {
+    display: none;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .task-due {
+    grid-row: 1;
+    grid-column: -2;
+    padding-inline-start: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  .task-more {
+    display: none;
+  }
+
+  @media (hover: hover) {
+    .task-row:hover {
+      background: var(--hover);
+    }
+  }
+
+  @container page (min-width: 640px) {
+    .task-grid {
+      grid-template-columns: auto fit-content(144px) minmax(0, 1fr) auto auto;
+    }
+
+    .task-row {
+      padding-block: calc((var(--control) - 20px) / 2);
+    }
+
+    .task-title {
+      grid-column: 2;
+    }
+
+    .task-project {
+      grid-row: 1;
+      padding-inline-end: 16px;
+    }
+
+    .task-notes {
+      display: block;
+    }
+  }
+
+  @container page (min-width: 640px) {
+    @media (hover: hover) {
+      .task-more {
+        display: inline-flex;
+        grid-column: -3;
+        grid-row: 1;
+        margin-block: -4px;
+      }
+    }
+  }
+}

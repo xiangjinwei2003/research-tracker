@@ -1,101 +1,85 @@
-import { format } from 'date-fns'
-import { Clock3, Plus, Trash2 } from 'lucide-react'
-import { fmtHM, fmtMinutes } from '@/shared/lib/date'
+import { Plus, X } from 'lucide-react'
+import { useStore } from '@/data/store'
+import { useUi } from '@/data/ui'
+import { toastUndo } from '@/features/undo/undo'
+import { t } from '@/i18n'
+import { clock, dayTitle, duration } from '@/i18n/format'
+import { Dot, IconButton, Section } from '@/ui'
 import type { ResolvedSession } from './sessionStats'
-import { Widget } from './Widget'
-import { IconButton } from '@/shared/components/IconButton'
 
-const WEEKDAY_CN = ['一', '二', '三', '四', '五', '六', '日'] as const
-
-interface Props {
-  date: Date
+/** 选中那天的每条专注记录，最早的在前。今天与过去的日子可以补记。 */
+export function DayDetail({
+  iso,
+  today,
+  rows,
+}: {
   iso: string
-  todayIso: string
-  /** 当天的专注记录，最早的在前。 */
+  today: string
   rows: ResolvedSession[]
-  onRemove: (r: ResolvedSession) => void
-  /** 补记这一天的专注；未来的日子不显示入口。 */
-  onAdd: () => void
-  className?: string
-}
-
-/** 选中那天：日期、当日合计，下面是逐条专注记录（时间、时长、任务）。 */
-export function DayDetail({ date, iso, todayIso, rows, onRemove, onAdd, className }: Props) {
-  const isToday = iso === todayIso
-  const minutes = rows.reduce((acc, r) => acc + r.minutes, 0)
-
-  const weekday = `周${WEEKDAY_CN[(date.getDay() + 6) % 7]}`
-
+}) {
+  const minutes = rows.reduce((sum, r) => sum + r.minutes, 0)
   return (
-    <Widget
-      title={`${format(date, 'M月d日')} ${weekday}${isToday ? ' 今天' : ''}`}
-      icon={Clock3}
-      tint={isToday ? 'text-today' : 'text-foreground'}
-      aria-label="当日详情"
-      className={className}
-      aside={
-        <>
-          {rows.length > 0 ? (
-            <span className="text-sm text-muted-foreground">
-              <span className="mono font-semibold text-foreground">{fmtMinutes(minutes)}</span>，
-              {rows.length} 次
-            </span>
-          ) : null}
-          {iso <= todayIso ? (
-            <IconButton label="补记专注" onClick={onAdd} className="-my-1 -mr-1.5 ml-2">
-              <Plus size={16} />
-            </IconButton>
-          ) : null}
-        </>
+    <Section
+      title={dayTitle(iso)}
+      count={minutes ? duration(minutes) : null}
+      contentClassName="pt-1"
+      actions={
+        iso <= today ? (
+          <IconButton
+            label={t('focus.log')}
+            onClick={() => useUi.getState().open({ kind: 'log', date: iso })}
+          >
+            <Plus aria-hidden />
+          </IconButton>
+        ) : null
       }
     >
-      {rows.length > 0 ? (
-        <ul className="-mx-2 mt-3 space-y-0.5">
+      {rows.length ? (
+        <ul>
           {rows.map((r) => (
-            // 窄屏时标题换到单独一行，避免在固定宽度的时间列旁被截得只剩两个字。
-            <li
-              key={r.session.id}
-              className="reveal-scope flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-xl px-2 py-1.5 text-sm hover:bg-hover"
-            >
-              <span className="w-24 shrink-0 mono text-sm text-muted-foreground">
-                {r.session.untimed
-                  ? '未记录时刻'
-                  : `${fmtHM(r.session.startedAt)} 至 ${fmtHM(r.session.endedAt)}`}
-              </span>
-              <span className="w-24 shrink-0 whitespace-nowrap mono text-sm text-muted-foreground">
-                {fmtMinutes(r.minutes)}
-                {r.session.manual ? ' 补记' : r.session.completed ? '' : ' 提前结束'}
-              </span>
-              <span className="order-last min-w-0 basis-full truncate text-foreground sm:order-none sm:basis-0 sm:flex-1">
-                <span
-                  aria-hidden
-                  className="mr-2 inline-block h-1.5 w-1.5 shrink-0 rounded-full align-middle"
-                  style={{ background: r.color || 'var(--muted-foreground)' }}
-                />
-                {r.label}
-                {r.session.todoTitle && r.projectTitle !== '自由专注' ? (
-                  <span className="ml-2 text-muted-foreground">{r.projectTitle}</span>
-                ) : null}
-              </span>
-              {r.session.note ? (
-                <span className="order-last basis-full whitespace-pre-wrap pl-[14px] text-sm text-muted-foreground sm:pl-[calc(12rem+1.5rem+14px)]">
-                  {r.session.note}
-                </span>
-              ) : null}
-              <IconButton
-                label="删除记录"
-                aria-label="删除这条专注记录"
-                onClick={() => onRemove(r)}
-                className="reveal ml-auto hover:text-destructive sm:ml-0"
-              >
-                <Trash2 size={14} />
-              </IconButton>
-            </li>
+            <SessionRow key={r.session.id} row={r} />
           ))}
         </ul>
       ) : (
-        <p className="mt-3 text-sm text-muted-foreground">这一天没有专注记录。</p>
+        <p className="pt-2 text-sm text-muted-foreground">{t('review.nothing')}</p>
       )}
-    </Widget>
+    </Section>
+  )
+}
+
+function SessionRow({ row }: { row: ResolvedSession }) {
+  const { session, label, projectTitle, color, minutes } = row
+  const extra = [
+    label !== projectTitle && projectTitle,
+    session.manual ? t('review.manual') : !session.completed && t('review.early'),
+  ].filter(Boolean)
+  return (
+    <li className="session reveal-scope">
+      <span className="text-sm whitespace-nowrap tabular-nums text-muted-foreground">
+        {session.untimed
+          ? null
+          : t('date.range', { from: clock(session.startedAt), to: clock(session.endedAt) })}
+      </span>
+      <span className="flex min-w-0 items-center gap-2">
+        <Dot color={color} />
+        <span className="max-w-full shrink-0 truncate">{label}</span>
+        <span className="truncate text-sm text-muted-foreground">{extra.join('  ')}</span>
+      </span>
+      <span className="text-sm tabular-nums">{duration(minutes)}</span>
+      <IconButton
+        label={t('ui.delete')}
+        onClick={() =>
+          toastUndo(
+            t('review.removed', { title: label }),
+            useStore.getState().removeSession(session.id),
+          )
+        }
+      >
+        <X aria-hidden />
+      </IconButton>
+      {session.note ? (
+        <p className="pl-4 text-sm whitespace-pre-wrap text-muted-foreground">{session.note}</p>
+      ) : null}
+    </li>
   )
 }

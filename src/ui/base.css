@@ -1,0 +1,177 @@
+@layer base {
+  * {
+    border-color: var(--border);
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-slate-7) transparent;
+  }
+
+  html {
+    background: var(--background);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 中文与数字、字母之间自动留空 */
+  :lang(zh) {
+    text-autospace: normal;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  /* 单列网格的默认列宽随内容撑开，长标题会超出容器而不截断；统一改为跟随容器。grid-cols-* 可以覆盖。 */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  input[type='number'] {
+    appearance: textfield;
+  }
+
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* 连续圆角，不支持的浏览器显示普通圆角 */
+  @supports (corner-shape: superellipse(1.25)) {
+    *,
+    *::before,
+    *::after {
+      corner-shape: superellipse(1.25);
+    }
+  }
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+/* 不放进层里：桌面版 Artifact 外壳自带 body 规则，这里要排在它之后。 */
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+@supports (corner-shape: round) {
+  .rounded-full {
+    corner-shape: round;
+  }
+}
+
+/* 桌面版隐藏标题栏后，侧栏顶部与页面标题行用来拖动窗口，里面的控件不参与。 */
+.app-drag {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+.app-drag :is(button, a, input, textarea, select, [role='button']) {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 大号数字用系统圆体（Apple 平台为 SF Pro Rounded） */
+@utility num-rounded {
+  font-family: ui-rounded, 'SF Pro Rounded', var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+}
+
+/* 0.5px 内描边，不占布局 */
+@utility hairline {
+  box-shadow: inset 0 0 0 var(--line) var(--border);
+}
+
+/* 玻璃：模糊并提高背景的饱和度，上缘亮，下缘暗，内侧一圈高光 */
+@utility glass {
+  background-image: linear-gradient(160deg, var(--glass-top), var(--glass-bottom));
+  backdrop-filter: blur(12px) saturate(180%);
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-rim-soft),
+    inset 1px 1.5px 1px -0.5px var(--glass-rim),
+    inset -1px -1.5px 1px -0.5px var(--glass-rim-soft),
+    inset 0 -8px 16px -8px var(--glass-rim-soft),
+    var(--glass-shadow);
+}
+
+@utility glass-accent {
+  background-image: linear-gradient(160deg, var(--glass-accent-top), var(--glass-accent-bottom));
+}
+
+@utility glass-refract {
+  backdrop-filter: blur(4px) url('#glass-refraction') blur(1px) saturate(180%);
+}
+
+/* 拖动经过、松手后会放进去的位置 */
+@utility drop-target {
+  background-color: var(--accent);
+  box-shadow: inset 0 0 0 var(--line) var(--color-indigo-8);
+}
+
+/*
+ * 指针悬停时才出现的控件：所在的行加 reveal-scope，控件加 reveal。
+ * 行被悬停、行里有键盘焦点、从行里打开的菜单还开着时可见。作用域可以嵌套，控件跟随最近的一层。
+ * 触屏没有悬停，行内控件不显示，操作在点按打开的详情里。
+ */
+@utility reveal-scope {
+  --reveal: 0;
+  &:hover,
+  &:has(:focus-visible),
+  &:has([data-open]),
+  &[data-open] {
+    --reveal: 1;
+  }
+}
+
+@utility reveal {
+  opacity: var(--reveal, 1);
+  &:focus-visible {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    display: none;
+  }
+}
+
+/* 两行以内 */
+@utility clamp-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}

@@ -1,59 +1,59 @@
 import { useMemo, useState } from 'react'
-import { NotebookPen, PanelRight, PanelRightClose } from 'lucide-react'
+import { PanelRight, Plus } from 'lucide-react'
+import { useToday } from '@/data/clock'
+import { streamDays } from '@/data/notes'
 import { useStore } from '@/data/store'
 import { useUi } from '@/data/ui'
-import { streamDays } from '@/data/notes'
-import { today as todayIso } from '@/shared/lib/date'
-import { PageHeader } from '@/shared/components/PageHeader'
-import { Button } from '@/shared/ui/button'
+import { t } from '@/i18n'
+import { useSizeClass } from '@/lib/viewport'
+import { Button, GlassButton, IconButton, Page } from '@/ui'
 import { NotesView } from './NotesView'
 
-/** 今天以外先显示的有内容日期数，「显示更早的笔记」每次再加这么多。 */
+/** 今天以外先显示的有内容日期数，「更早」每次再加这么多。 */
 const PAGE_DAYS = 14
 
 /** 每日笔记：今天在最上面，往下是更早有内容的日期。 */
-export function Notes() {
+export default function Notes() {
   const notes = useStore((s) => s.notes)
   const pinned = useUi((s) => s.notesPinned)
-  const togglePinned = useUi((s) => s.toggleNotesPinned)
+  const size = useSizeClass()
+  const today = useToday()
   const [limit, setLimit] = useState(PAGE_DAYS)
-  const today = todayIso()
   const { days, more } = useMemo(() => streamDays(notes, today, limit), [notes, today, limit])
 
   return (
-    <main className="mx-auto w-full max-w-[66rem] px-4 pb-24 pt-2 sm:px-6 lg:pt-4">
-      <div className="mb-8">
-        <PageHeader
-          icon={NotebookPen}
-          tint="text-cyan-11"
-          title="笔记"
-          actions={
-            // 右侧栏只在宽窗口出现，窄窗口不显示这个按钮。
-            <Button
-              variant="ghost"
-              size="sm"
-              className="hidden min-[68.75rem]:inline-flex"
-              onClick={togglePinned}
-            >
-              {pinned ? <PanelRightClose /> : <PanelRight />}
-              {pinned ? '取消固定' : '固定到右侧'}
-            </Button>
-          }
-        />
-      </div>
-      <div className="max-w-[46rem] pl-9">
-        <NotesView days={days} today={today} />
-        {more ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="-ml-2.5 mt-8"
-            onClick={() => setLimit((n) => n + PAGE_DAYS)}
+    <Page
+      title={t('nav.notes')}
+      className="max-w-[46rem] pt-4"
+      actions={
+        // 右侧栏只在宽窗口出现。
+        size === 'expanded' ? (
+          <IconButton
+            label={pinned ? t('note.unpin') : t('note.pin')}
+            active={pinned}
+            onClick={useUi.getState().toggleNotesPinned}
           >
-            显示更早的笔记
-          </Button>
-        ) : null}
-      </div>
-    </main>
+            <PanelRight aria-hidden />
+          </IconButton>
+        ) : null
+      }
+      dockCompact
+      dock={
+        <GlassButton label={t('note.add')} onClick={useUi.getState().requestNoteFocus}>
+          <Plus aria-hidden />
+        </GlassButton>
+      }
+    >
+      <NotesView days={days} today={today} />
+      {more ? (
+        <Button
+          variant="plain"
+          className="mt-8 -ml-3"
+          onClick={() => setLimit((n) => n + PAGE_DAYS)}
+        >
+          {t('note.earlier')}
+        </Button>
+      ) : null}
+    </Page>
   )
 }

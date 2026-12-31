@@ -1,8 +1,8 @@
 import type { AppState } from '@/data/types'
+import { emptyData } from '@/data/state'
 import { persistedSnapshot, useStore } from '@/data/store'
 import { SCHEMA_VERSION } from '@/data/normalize'
 import { getPersistHealth, setPersistBackend } from '@/data/persist'
-import { toast } from '@/shared/lib/toast'
 import {
   DATA_DIR,
   DATA_FILE,
@@ -11,13 +11,17 @@ import {
   fileBackend,
   fileStorage,
   type DataFs,
+  type UnreadableCause,
 } from '@/data/fileStore'
+import { t } from '@/i18n'
+import { reasonOf } from '@/lib/error'
 import { claudeRuntime } from '@/platform/runtime'
 import { setDesktop } from '@/platform/desktop'
 import { setSample } from '@/platform/sample'
 import { readSettings, setCurrentSettings, type DesktopSettings } from '@/platform/settings'
 import { applyWindowOptions } from '@/platform/windowMode'
 import { pushNotice } from '@/platform/desktopIntegration'
+import { toast } from '@/ui'
 
 /**
  * 桌面版的启动流程：拿到 desktop 能力 → 确认文件权限 → 打开数据文件 → 水合 store。
@@ -46,10 +50,6 @@ export type BootPhase =
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
-export function reasonOf(err: unknown): string {
-  return err instanceof Error ? err.message : String(err)
-}
-
 /**
  * 桌面版：store 的存储从一开始就是数据文件，入口在渲染前调用。
  * 数据文件打开、水合完成之前的写入由 FileBackend 丢弃，不会用空数据建文件或覆盖文件。
@@ -60,7 +60,7 @@ export function attachFileStorage(): void {
 
 export async function startBoot(): Promise<BootPhase> {
   const claude = claudeRuntime()
-  if (!claude) return { kind: 'failed', reason: '当前页面不在 Claude 的 Artifact 环境中' }
+  if (!claude) return { kind: 'failed', reason: t('boot.notArtifact') }
   // sample 不影响启动：拿不到时界面里不显示 AI 整理。
   void claude.use('sample').then(setSample, () => setSample(null))
   const desktop = await claude.use('desktop')
@@ -124,29 +124,31 @@ export async function openData(desktop: ClaudeDesktop): Promise<BootPhase> {
   setDesktop(desktop)
   const fs = desktop.fs as DataFs
   const backend = new FileBackend(fs, undefined, (err) =>
-    toast({ message: `今天的数据备份没有写成：${reasonOf(err)}。数据文件照常保存。` }),
+    toast(t('data.backupFailed', { reason: reasonOf(err) })),
   )
   attachFileBackend(backend)
   const result = await backend.open()
   if (result.kind === 'missing') {
     return { kind: 'first-run', backups: await findBackups(desktop.fs), desktop }
   }
-  if (result.kind === 'unreadable') return { kind: 'unreadable', reason: result.reason, desktop }
+  if (result.kind === 'unreadable')
+    return { kind: 'unreadable', reason: causeText(result.cause, result.detail), desktop }
   await useStore.persist.rehydrate()
   // zustand 会吞掉水合中的异常（迁移函数抛错等），只能从 hasHydrated 判断。
   if (!useStore.persist.hasHydrated()) {
     return {
       kind: 'failed',
-      reason:
-        getPersistHealth() === 'outdated'
-          ? '数据文件由更新版本的应用写入，这一版不能读取，原文件没有改动'
-          : '数据文件可以读取，但载入时出错，原文件没有改动',
+      reason: getPersistHealth() === 'outdated' ? t('boot.outdated') : t('boot.loadFailed'),
     }
   }
   backend.markReady()
   if (result.value.version !== SCHEMA_VERSION) backend.write(persistedSnapshot())
   watchWindow()
   return applyLocalSettings(desktop)
+}
+
+function causeText(cause: UnreadableCause, detail = ''): string {
+  return cause === 'io' ? detail : t(`boot.cause.${cause}`)
 }
 
 /**
@@ -158,31 +160,22 @@ async function applyLocalSettings(desktop: ClaudeDesktop): Promise<BootPhase> {
   try {
     settings = await readSettings()
   } catch (err) {
-    pushNotice(`${reasonOf(err)}，已按默认设置打开`)
+    pushNotice(t('desktop.defaults', { reason: reasonOf(err) }))
   }
   setCurrentSettings(settings)
   const applied = await applyWindowOptions(desktop, settings)
   if (applied.reloading) return { kind: 'loading' }
-  if (applied.error) pushNotice(`窗口设置没有生效：${applied.error}`)
+  if (applied.error) pushNotice(applied.error)
   return { kind: 'ready' }
 }
 
-/** 首次使用：用导入的数据或空数据建文件，再按正常流程打开。 */
+/** 首次使用：用导入的数据或空数据建文件，再按正常流程打开。期间文件已经出现时不覆盖，直接打开它。 */
 export async function createData(
   desktop: ClaudeDesktop,
   state: AppState | null,
 ): Promise<BootPhase> {
-  const backend = new FileBackend(desktop.fs as DataFs)
-  await backend.create({
-    state: {
-      projects: state?.projects ?? [],
-      inbox: state?.inbox ?? [],
-      sessions: state?.sessions ?? [],
-      notes: state?.notes ?? [],
-      reviews: state?.reviews ?? [],
-      activeTimer: null,
-      version: SCHEMA_VERSION,
-    },
+  await new FileBackend(desktop.fs as DataFs).create({
+    state: { ...(state ?? emptyData()), activeTimer: null, version: SCHEMA_VERSION },
     version: SCHEMA_VERSION,
   })
   return openData(desktop)
@@ -225,12 +218,13 @@ export async function findBackups(
 
 let watching = false
 
-/** 窗口重新获得焦点或被隐藏时，补写上次失败的改动。 */
+/** 窗口失去焦点、隐藏或关闭时立即写出还在等间隔的改动；重新获得焦点时补写上次失败的。 */
 function watchWindow(): void {
   if (watching || typeof window === 'undefined') return
   watching = true
-  window.addEventListener('focus', () => fileBackend()?.retry())
+  const flush = () => fileBackend()?.flushNow()
+  for (const event of ['focus', 'blur', 'pagehide'] as const) window.addEventListener(event, flush)
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') fileBackend()?.retry()
+    if (document.visibilityState === 'hidden') flush()
   })
 }

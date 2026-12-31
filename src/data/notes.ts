@@ -1,12 +1,14 @@
-import { format } from 'date-fns'
-import { zhCN } from 'date-fns/locale'
 import { NOTE_MAX_LEVEL, type NoteEntry } from './types'
-import { parse } from '@/shared/lib/date'
 
-/** 日期标题，如「11月25日 周三」。 */
-export function noteDayLabel(date: string): string {
-  const d = parse(date)
-  return d ? format(d, 'M月d日 EEE', { locale: zhCN }) : date
+/** 按日期分组，组内保持数组里的先后。 */
+export function groupByDay(notes: NoteEntry[]): Map<string, NoteEntry[]> {
+  const days = new Map<string, NoteEntry[]>()
+  for (const n of notes) {
+    const list = days.get(n.date)
+    if (list) list.push(n)
+    else days.set(n.date, [n])
+  }
+  return days
 }
 
 /** 某一天的条目，保持数组里的先后。 */
@@ -28,13 +30,8 @@ export function streamDays(
   today: string,
   limit: number,
 ): { days: string[]; more: boolean } {
-  const byDay = new Map<string, NoteEntry[]>()
-  for (const n of notes) {
-    if (n.date === today) continue
-    const list = byDay.get(n.date)
-    if (list) list.push(n)
-    else byDay.set(n.date, [n])
-  }
+  const byDay = groupByDay(notes)
+  byDay.delete(today)
   const others = [...byDay.entries()]
     .filter(([, entries]) => dayHasContent(entries))
     .map(([date]) => date)

@@ -1,260 +1,174 @@
 import { useMemo, useState } from 'react'
-import {
-  addDays,
-  addMonths,
-  addWeeks,
-  differenceInCalendarDays,
-  format,
-  startOfMonth,
-} from 'date-fns'
 import { ChevronLeft, ChevronRight, Timer } from 'lucide-react'
+import { useToday } from '@/data/clock'
 import { useStore } from '@/data/store'
 import { useUi } from '@/data/ui'
-import { fmtMinutes, weekStart, parse, splitMinutes, today } from '@/shared/lib/date'
+import { t } from '@/i18n'
+import { duration, durationParts, monthDay, monthTitle } from '@/i18n/format'
+import { isoDay, shiftDay } from '@/lib/date'
+import { Button, Empty, GlassButton, IconButton, openMenu, Page, Segmented } from '@/ui'
+import { Breakdown } from './Breakdown'
+import { DayDetail } from './DayDetail'
+import { FocusBars } from './FocusBars'
+import { focusMenu } from './focusMenu'
+import { Hours } from './Hours'
+import { Streak } from './Streak'
+import './review.css'
 import {
   buildPeriodStats,
   dayKey,
-  heatmapWeeks,
-  streakDays,
-  type ResolvedSession,
+  periodOf,
+  turnPeriod,
+  type Period,
+  type PeriodStats,
+  type Scope,
 } from './sessionStats'
-import { toast } from '@/shared/lib/toast'
-import { cn } from '@/shared/lib/cn'
-import type { Project } from '@/data/types'
-import { Button } from '@/shared/ui/button'
-import { FocusBars } from './FocusBars'
-import { DayDetail } from './DayDetail'
-import { AllocationCard } from './AllocationCard'
-import { HourCard } from './HourCard'
-import { RhythmCard } from './RhythmCard'
-import { Widget, WidgetNumber } from './Widget'
-import { PageHeader } from '@/shared/components/PageHeader'
-import { ManualSessionDialog } from './ManualSessionDialog'
-import { IconButton } from '@/shared/components/IconButton'
 
-/** 贡献热力图的尾部窗口，单位为周（约 4 个月）。 */
-const HEATMAP_WEEKS = 16
-
-type Scope = 'week' | 'month'
-
-/**
- * 专注回顾。顶部是本期总时长和按项目堆叠的逐日柱状图（点柱子选日），
- * 下面左侧是按项目和任务的时间分配，右侧是选中那天的记录，再往下是时段分布、
- * 连续天数与热力图。一周从周一开始；周和月的切换作用于除连续天数外的所有卡片。
- */
-export function Review() {
-  const goTo = useUi((s) => s.goTo)
-  const projects = useStore((s) => s.projects)
+/** 专注回顾：一段时间的合计与每日柱状图，下面是时间分配、选中那天的记录、时段与连续天数。 */
+export default function Review() {
   const sessions = useStore((s) => s.sessions)
-  const removeSession = useStore((s) => s.removeSession)
-  const undo = useStore((s) => s.undo)
-
+  const projects = useStore((s) => s.projects)
+  const today = useToday()
   const [scope, setScope] = useState<Scope>('week')
-  // 所查看周期内的任意一天；导航按周或按月移动它。
-  const [anchor, setAnchor] = useState<Date>(() => new Date())
-  const [manualDate, setManualDate] = useState<string | null>(null)
+  /** 所看的一段里的任意一天。 */
+  const [anchor, setAnchor] = useState(today)
+  const [picked, setPicked] = useState<string | null>(null)
 
-  const now = new Date()
-  const todayIso = today()
-  const isWeek = scope === 'week'
-
-  const start = isWeek ? weekStart(anchor) : startOfMonth(anchor)
-  const end = isWeek ? addDays(start, 7) : addMonths(start, 1)
-  const prevStart = isWeek ? addDays(start, -7) : addMonths(start, -1)
-  const startMs = start.getTime()
-  const endMs = end.getTime()
-  const prevStartMs = prevStart.getTime()
-  const isCurrentPeriod = now >= start && now < end
-  // 本期还没过完时，与上一期相同天数比较（本周已过 2 天就比上周一、周二），整期对整期会偏低。
-  const prevEnd = isCurrentPeriod
-    ? addDays(prevStart, differenceInCalendarDays(now, start) + 1)
-    : start
-  const prevEndMs = prevEnd.getTime()
-
-  const projectById = useMemo(() => {
-    const m = new Map<string, Project>()
-    for (const p of projects) m.set(p.id, p)
-    return m
-  }, [projects])
-
+  const period = useMemo(() => periodOf(scope, anchor, today), [scope, anchor, today])
   const stats = useMemo(
-    () =>
-      buildPeriodStats({
-        sessions,
-        projectById,
-        start,
-        end,
-        prevStart,
-        prevEnd,
-        now,
-      }),
-    // 用毫秒值作为边界来固定 `start`/`end`/`prevStart`/`prevEnd`；这些 Date 对象
-    // 每次渲染都是新建的，会使 memo 失效。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sessions, projectById, startMs, endMs, prevStartMs, prevEndMs, todayIso],
+    () => buildPeriodStats(sessions, projects, period, today),
+    [sessions, projects, period, today],
+  )
+  const selected = selectedDay(stats, picked, today)
+  const rows = stats.resolved.filter((r) => dayKey(r.session.startedAt) === selected)
+
+  const dock = (
+    <GlassButton
+      label={t('focus.start')}
+      onClick={(e) => void openMenu(focusMenu(), { anchor: e.currentTarget, align: 'end' })}
+    >
+      <Timer aria-hidden />
+    </GlassButton>
   )
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const streak = useMemo(() => streakDays(sessions, now), [sessions, todayIso])
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const heat = useMemo(() => heatmapWeeks(sessions, HEATMAP_WEEKS, now), [sessions, todayIso])
-
-  /** 今天在所查看周期内时取今天，否则取该周期内专注最多的一天，再否则取第一天。 */
-  const defaultIso = () => {
-    if (stats.days.some((d) => d.iso === todayIso)) return todayIso
-    return stats.best?.iso ?? stats.days[0]?.iso ?? todayIso
-  }
-
-  // 周期变化时重新选择所选日期，在渲染期间完成
-  // （不放在 effect 中），使下方详情不会先绘制出过期的日期。
-  const rangeKey = `${scope}:${format(start, 'yyyy-MM-dd')}`
-  const [selectedIso, setSelectedIso] = useState(defaultIso)
-  const [prevRangeKey, setPrevRangeKey] = useState(rangeKey)
-  if (rangeKey !== prevRangeKey) {
-    setPrevRangeKey(rangeKey)
-    setSelectedIso(defaultIso())
-  }
-
-  const pct =
-    stats.prevMinutes > 0
-      ? Math.round(((stats.minutes - stats.prevMinutes) / stats.prevMinutes) * 100)
-      : 0
-  const total = splitMinutes(stats.minutes)
-  const prevWord = (isWeek ? '较上周' : '较上月') + (isCurrentPeriod ? '同期' : '')
-  const summary = [
-    stats.prevMinutes > 0 ? `${prevWord} ${pct > 0 ? '+' : ''}${pct}%` : null,
-    stats.elapsedDays > 0
-      ? `日均 ${fmtMinutes(Math.round(stats.minutes / stats.elapsedDays))}`
-      : null,
-    `${stats.count} 次`,
-  ].filter(Boolean)
-  const selectedDay = stats.days.find((d) => d.iso === selectedIso)
-  const selectedDate = selectedDay?.date ?? parse(selectedIso) ?? now
-  const selectedRows: ResolvedSession[] = stats.resolved.filter(
-    (r) => dayKey(r.session.startedAt) === selectedIso,
-  )
-
-  const periodLabel = isWeek
-    ? `${format(start, 'M月d日')}至${format(addDays(start, 6), 'M月d日')}`
-    : format(start, 'yyyy年M月')
-  const periodWord = isWeek ? (isCurrentPeriod ? '本周' : '当周') : format(start, 'M月')
-
-  const onRemove = (r: ResolvedSession) => {
-    const token = removeSession(r.session.id)
-    toast({
-      message: `已删除专注记录「${r.label}」`,
-      action: { label: '撤销', onClick: () => undo(token) },
-    })
-  }
+  if (!sessions.length)
+    return (
+      <Page title={t('nav.review')} className="flex flex-1 flex-col">
+        <Empty title={t('review.empty')}>
+          <Button
+            variant="primary"
+            onClick={(e) => void openMenu(focusMenu(), { anchor: e.currentTarget })}
+          >
+            <Timer aria-hidden />
+            {t('focus.start')}
+          </Button>
+          <Button onClick={() => useUi.getState().open({ kind: 'log', date: today })}>
+            {t('focus.log')}
+          </Button>
+        </Empty>
+      </Page>
+    )
 
   return (
-    <main className="mx-auto w-full max-w-[66rem] px-4 pb-24 pt-2 sm:px-6 lg:pt-4">
-      <div className="mb-6">
-        <PageHeader
-          icon={Timer}
-          tint="text-success"
-          title="专注回顾"
-          actions={
-            sessions.length === 0 ? undefined : (
-              <>
-                <div
-                  className="inline-flex h-8 rounded-md bg-muted p-0.5"
-                  role="group"
-                  aria-label="统计范围"
-                >
-                  {(['week', 'month'] as const).map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      aria-pressed={scope === s}
-                      onClick={() => setScope(s)}
-                      className={cn(
-                        'focus-ring rounded-sm px-3 text-sm',
-                        scope === s
-                          ? 'bg-input font-medium text-foreground'
-                          : 'text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      {s === 'week' ? '周' : '月'}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-1">
-                  <IconButton
-                    label={isWeek ? '上一周' : '上个月'}
-                    onClick={() => setAnchor((a) => (isWeek ? addWeeks(a, -1) : addMonths(a, -1)))}
-                    className="size-8"
-                  >
-                    <ChevronLeft size={16} />
-                  </IconButton>
-                  <span className="min-w-[9.5rem] text-center mono text-sm text-foreground">
-                    {periodLabel}
-                  </span>
-                  <IconButton
-                    label={isWeek ? '下一周' : '下个月'}
-                    onClick={() => setAnchor((a) => (isWeek ? addWeeks(a, 1) : addMonths(a, 1)))}
-                    className="size-8"
-                  >
-                    <ChevronRight size={16} />
-                  </IconButton>
-                  {!isCurrentPeriod ? (
-                    <Button variant="ghost" size="sm" onClick={() => setAnchor(new Date())}>
-                      {isWeek ? '本周' : '本月'}
-                    </Button>
-                  ) : null}
-                </div>
-              </>
-            )
-          }
+    <Page
+      title={t('nav.review')}
+      dockCompact
+      dock={dock}
+      className="grid gap-8"
+      actions={
+        <Segmented
+          label={t('review.scope')}
+          value={scope}
+          options={[
+            { value: 'week', label: t('review.week') },
+            { value: 'month', label: t('review.month') },
+          ]}
+          onChange={(next) => {
+            // 换范围时仍然看着同一天。
+            setAnchor(selected)
+            setScope(next)
+          }}
+        />
+      }
+    >
+      <div>
+        <div className="flex flex-wrap items-end justify-between gap-x-4 pt-2 pb-4">
+          <Total stats={stats} />
+          <div className="-mr-2 ml-auto flex items-center">
+            <IconButton
+              label={t('review.previous')}
+              onClick={() => setAnchor(turnPeriod(scope, period, -1))}
+            >
+              <ChevronLeft aria-hidden />
+            </IconButton>
+            <Button variant="plain" onClick={() => setAnchor(today)}>
+              {periodText(scope, period)}
+            </Button>
+            <IconButton
+              label={t('review.next')}
+              disabled={period.current}
+              onClick={() => setAnchor(turnPeriod(scope, period, 1))}
+            >
+              <ChevronRight aria-hidden />
+            </IconButton>
+          </div>
+        </div>
+        <FocusBars
+          days={stats.days}
+          scope={scope}
+          today={today}
+          selected={selected}
+          onSelect={setPicked}
         />
       </div>
+      <div className="review-grid">
+        <DayDetail iso={selected} today={today} rows={rows} />
+        <Breakdown stats={stats} />
+        <Hours hours={stats.hours} />
+        <Streak sessions={sessions} today={today} />
+      </div>
+    </Page>
+  )
+}
 
-      {sessions.length === 0 ? (
-        <div className="mt-12 flex flex-col items-center py-6 text-center">
-          <p className="text-base font-medium">还没有专注记录</p>
-          <Button className="mt-5" onClick={() => goTo('dashboard')}>
-            去任务列表
-          </Button>
-        </div>
-      ) : (
-        // 宽屏两列：时间分配在左，当日记录在右，紧挨柱状图便于点选后查看；
-        // 窄屏单列时当日记录排在柱状图正下方。
-        <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
-          <Widget
-            title={`${periodWord}专注`}
-            icon={Timer}
-            tint="text-success"
-            className="lg:col-span-2"
-          >
-            <WidgetNumber className="mt-4" value={total.value} unit={total.unit} />
-            <p className="mt-2 text-sm text-muted-foreground">{summary.join('，')}</p>
-            <div className="mt-5">
-              <FocusBars
-                days={stats.days}
-                selectedIso={selectedIso}
-                onSelect={setSelectedIso}
-                todayIso={todayIso}
-                scope={scope}
-              />
-            </div>
-          </Widget>
+/** 选中的那天。没有选过或选的不在这一段里时：今天，其次专注最多的一天，再次第一天。 */
+function selectedDay(stats: PeriodStats, picked: string | null, today: string): string {
+  const inside = (iso: string | null) => stats.days.some((d) => d.iso === iso)
+  if (picked && inside(picked)) return picked
+  return inside(today) ? today : (stats.best ?? stats.days[0]).iso
+}
 
-          <DayDetail
-            className="lg:col-start-2 lg:row-start-2"
-            date={selectedDate}
-            iso={selectedIso}
-            todayIso={todayIso}
-            rows={selectedRows}
-            onRemove={onRemove}
-            onAdd={() => setManualDate(selectedIso)}
-          />
-          <AllocationCard className="lg:col-start-1 lg:row-start-2" stats={stats} />
-          <HourCard stats={stats} />
-          <RhythmCard streak={streak} heat={heat} />
-        </div>
-      )}
-      <ManualSessionDialog date={manualDate} onClose={() => setManualDate(null)} />
-    </main>
+function periodText(scope: Scope, { start, end, current }: Period): string {
+  if (current) return scope === 'week' ? t('review.thisWeek') : t('review.thisMonth')
+  if (scope === 'month') return monthTitle(start)
+  return t('date.range', {
+    from: monthDay(isoDay(start)),
+    to: monthDay(shiftDay(isoDay(end), -1)),
+  })
+}
+
+function Total({ stats }: { stats: PeriodStats }) {
+  const total = durationParts(stats.minutes)
+  const change = stats.prevMinutes
+    ? Math.round((stats.minutes / stats.prevMinutes - 1) * 100)
+    : null
+  return (
+    <div>
+      <p className="num-rounded text-title font-semibold">
+        {total.value}
+        <span className="ml-1 text-base font-medium text-muted-foreground">{total.unit}</span>
+      </p>
+      <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground tabular-nums">
+        <span>{t('review.sessions', { count: stats.count })}</span>
+        {stats.elapsedDays ? (
+          <span>
+            {t('review.average', { time: duration(Math.round(stats.minutes / stats.elapsedDays)) })}
+          </span>
+        ) : null}
+        {change === null ? null : (
+          <span>{t('review.change', { percent: `${change > 0 ? '+' : ''}${change}%` })}</span>
+        )}
+      </p>
+    </div>
   )
 }

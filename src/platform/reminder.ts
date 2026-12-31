@@ -1,27 +1,12 @@
-/** 倒计时结束提醒：一声短提示音加一条系统通知，使专注时段结束时即使当前标签页不在前台也能被注意到。应用内的提示无论如何都会触发，本模块负责在用户离开页面时送达提醒。 */
+/** 专注结束的提醒：一声提示音与一条系统通知，页面不在前台时也能收到。 */
 
-import { LOGO_URL } from '@/shared/lib/logo'
+import { t } from '@/i18n'
+import { LOGO_URL } from '@/lib/logo'
+import { createFlag } from '@/lib/preference'
 import { getDesktop } from './desktop'
 
-const PREF_KEY = 'rt-focus-reminder'
-
-export function reminderEnabled(): boolean {
-  try {
-    return localStorage.getItem(PREF_KEY) !== '0'
-  } catch {
-    // 无法读取偏好设置（隐私模式）：提醒保持开启，这是更安全的默认值，
-    // 漏掉一次提醒比多一次提醒更糟。
-    return true
-  }
-}
-
-export function setReminderEnabled(on: boolean): void {
-  try {
-    localStorage.setItem(PREF_KEY, on ? '1' : '0')
-  } catch (err) {
-    console.warn('[research-tracker] 提醒开关未能保存，下次打开会恢复默认。', err)
-  }
-}
+/** 结束时是否提醒，默认开。 */
+export const reminder = createFlag('rt-focus-reminder', true)
 
 /* 提示音（Web Audio，不用音频资源） */
 
@@ -48,7 +33,7 @@ export function primeChime(): void {
 export function playChime(): void {
   const ac = audioContext()
   if (!ac) {
-    console.warn('[research-tracker] 此浏览器不支持 Web Audio，专注结束不会响铃。')
+    console.warn('[research-tracker] 此浏览器不支持 Web Audio，专注结束不响铃。')
     return
   }
   const t0 = ac.currentTime
@@ -95,18 +80,20 @@ export async function requestNotifyPermission(): Promise<NotifyState> {
 export function notifyFocusDone(body: string): void {
   const desktop = getDesktop()
   if (desktop) {
-    desktop.notification.show({ body: `专注完成：${body}`.slice(0, 300) }).catch((err) => {
-      console.warn(
-        '[research-tracker] 系统通知没有发出（可能未允许通知权限），已改用页面内提示。',
-        err,
-      )
-    })
+    desktop.notification
+      .show({ body: `${t('focus.done')}\n${body}`.slice(0, 300) })
+      .catch((err) => {
+        console.warn(
+          '[research-tracker] 系统通知没有发出（可能未允许通知权限），已改用页面内提示。',
+          err,
+        )
+      })
     return
   }
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
   try {
     // `tag` 使重复的通知合并，而不是每个专注记录堆叠一条横幅。
-    new Notification('专注完成', { body, tag: 'rt-focus-done', icon: LOGO_URL })
+    new Notification(t('focus.done'), { body, tag: 'rt-focus-done', icon: LOGO_URL })
   } catch (err) {
     // Android Chrome 只允许通过 service worker 发送通知。
     console.warn('[research-tracker] 系统通知发送失败，已改用页面内提示。', err)

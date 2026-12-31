@@ -9,7 +9,6 @@ src/platform/types
 *.md
 docs
 public
-uix.lock.json
 .claude
 .impeccable
 .superpowers

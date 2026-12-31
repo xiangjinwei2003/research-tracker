@@ -1,7 +1,7 @@
 import { NOTE_MAX_LEVEL, type NoteEntry } from '@/data/types'
-import { uid } from '@/shared/lib/id'
+import { uid } from '@/lib/id'
 import { insertionIndex, notesOfDay } from '@/data/notes'
-import { stamp, makeUndo, pushUndo } from './helpers'
+import { changes, insertAt, makeUndo, pushUndo, stamp } from './helpers'
 import type { NotesSlice, SliceCreator } from './types'
 
 export const createNotesSlice: SliceCreator<NotesSlice> = (set, get) => ({
@@ -22,15 +22,13 @@ export const createNotesSlice: SliceCreator<NotesSlice> = (set, get) => ({
       note.projectId = projectId
       if (todoId) note.todoId = todoId
     }
-    set((s) => {
-      const next = [...s.notes]
-      next.splice(insertionIndex(s.notes, date, afterId), 0, note)
-      return { notes: next }
-    })
+    set((s) => ({ notes: insertAt(s.notes, insertionIndex(s.notes, date, afterId), note) }))
     return id
   },
 
   updateNote: (id, patch) => {
+    const current = get().notes.find((n) => n.id === id)
+    if (!current || !changes(current, patch)) return
     set((s) => ({
       notes: s.notes.map((n) => {
         if (n.id !== id) return n
@@ -95,15 +93,15 @@ export const createNotesSlice: SliceCreator<NotesSlice> = (set, get) => ({
       set((s) => ({ notes: s.notes.filter((n) => n.id !== id) }))
       return ''
     }
-    const entry = makeUndo({ kind: 'note-removed', note, index }, '已删除笔记')
+    const entry = makeUndo({ kind: 'note-removed', note, index })
     set((s) => ({ notes: s.notes.filter((n) => n.id !== id), undoStack: pushUndo(s, entry) }))
     return entry.token
   },
 
-  markNoteSent: (id, sent) => {
+  markNoteSent: (id, { at = Date.now(), ...sent }) => {
     set((s) => ({
       notes: s.notes.map((n) =>
-        n.id === id ? { ...n, sent: [...(n.sent ?? []), sent], updatedAt: stamp() } : n,
+        n.id === id ? { ...n, sent: [...(n.sent ?? []), { at, ...sent }], updatedAt: stamp() } : n,
       ),
     }))
   },

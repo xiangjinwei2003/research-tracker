@@ -26,8 +26,8 @@ import {
   REVIEW_PROBLEM_CHARS,
   REVIEW_STATUSES,
 } from './types'
-import { uid } from '@/shared/lib/id'
-import { today } from '@/shared/lib/date'
+import { uid } from '@/lib/id'
+import { today } from '@/lib/date'
 
 export const SCHEMA_VERSION = 14
 

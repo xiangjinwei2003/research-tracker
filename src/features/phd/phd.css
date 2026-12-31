@@ -1,0 +1,77 @@
+@layer components {
+  .prose {
+    max-width: 44rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* 距离目标：宽时三列，窄时方面在上，现在与需要依次在下 */
+  .gaps {
+    display: grid;
+    gap: 16px 32px;
+
+    & > div {
+      display: grid;
+      gap: 4px;
+    }
+
+    & dd:last-child {
+      display: flex;
+      gap: 8px;
+      color: var(--muted-foreground);
+
+      & > svg {
+        flex-shrink: 0;
+        width: 16px;
+        height: 24px;
+      }
+    }
+  }
+
+  @container page (min-width: 680px) {
+    .gaps > div {
+      grid-template-columns: 1fr 2fr 2fr;
+      gap: 32px;
+    }
+  }
+
+  .week-table {
+    width: 100%;
+    border-collapse: collapse;
+
+    & :is(th, td) {
+      height: 36px;
+      padding-inline-start: 16px;
+      text-align: end;
+      white-space: nowrap;
+    }
+
+    & :is(th, td):first-child {
+      width: 100%;
+      max-width: 0;
+      padding-inline-start: 0;
+      text-align: start;
+    }
+
+    & th {
+      color: var(--muted-foreground);
+      font-size: 13px;
+      font-weight: 400;
+    }
+
+    & td {
+      font-variant-numeric: tabular-nums;
+    }
+
+    & .extra {
+      color: var(--muted-foreground);
+    }
+  }
+
+  /* 窄窗口省去上周与笔记两列 */
+  @container page (max-width: 559px) {
+    .week-table .extra {
+      display: none;
+    }
+  }
+}
