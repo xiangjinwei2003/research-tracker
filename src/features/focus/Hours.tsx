@@ -21,7 +21,7 @@ export function Hours({ hours }: { hours: number[] }) {
           <span
             key={h}
             className={minutes ? 'on' : undefined}
-            style={minutes ? { height: `${(minutes / max) * 100}%` } : undefined}
+            style={{ height: minutes ? `${(minutes / max) * 100}%` : 0 }}
             data-hint={`${hourText(h)}\n${minutes ? duration(minutes) : t('review.nothing')}`}
           />
         ))}

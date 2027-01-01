@@ -2,6 +2,7 @@ import { createContext, useContext, useId, type CSSProperties, type ReactNode } 
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { createPreference, usePreference } from '@/lib/preference'
+import { Collapse } from './collapse'
 
 /** 每个页面标题行右侧都有的内容（计时状态），由外壳提供。 */
 export const PageAccessory = createContext<ReactNode>(null)
@@ -79,7 +80,7 @@ export function useSectionOpen(id: string, initial = true): [boolean, (open: boo
 }
 
 interface SectionProps {
-  /** 拖放目标等 data- 属性。 */
+  /** 拖放区域、Flip 标记等 data- 属性。 */
   [data: `data-${string}`]: string | undefined
   title: ReactNode
   /** 标题后的数量或状态。 */
@@ -152,7 +153,7 @@ function SectionFrame({
               aria-controls={contentId}
               onClick={onToggle}
             >
-              <ChevronRight aria-hidden />
+              <ChevronRight aria-hidden className="chevron" />
               {mark}
               {text}
             </button>
@@ -171,11 +172,13 @@ function SectionFrame({
           {actions}
         </div>
       </div>
-      {open ? (
-        <div id={contentId} className={contentClassName}>
+      {onToggle ? (
+        <Collapse open={open} id={contentId} className={contentClassName}>
           {children}
-        </div>
-      ) : null}
+        </Collapse>
+      ) : (
+        <div className={contentClassName}>{children}</div>
+      )}
     </section>
   )
 }

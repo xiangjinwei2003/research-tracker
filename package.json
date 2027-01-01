@@ -20,6 +20,7 @@
     "test": "tsx --tsconfig tsconfig.app.json --import ./scripts/test-setup.mjs --test --test-concurrency=1 'src/**/*.test.ts'"
   },
   "dependencies": {
+    "@number-flow/react": "^0.6.2",
     "@ui-sdk/core": "0.1.0-beta.26",
     "@ui-sdk/react": "0.1.0-beta.26",
     "@upstash/redis": "^1.39.0",

@@ -23,6 +23,11 @@
     text-wrap: balance;
   }
 
+  /* 大字号的拉丁字母收紧字距，汉字保持原字距 */
+  :lang(en) h1 {
+    letter-spacing: -0.02em;
+  }
+
   /* 单列网格的默认列宽随内容撑开，长标题会超出容器而不截断；统一改为跟随容器。grid-cols-* 可以覆盖。 */
   .grid {
     grid-template-columns: minmax(0, 1fr);
@@ -87,14 +92,25 @@ body {
   app-region: no-drag;
 }
 
+/* 减少动态效果：只保留透明度与颜色的过渡，移动、缩放与高度直接到位 */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property: opacity, color, background-color, border-color !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* 拖动期间其他内容不响应指针，也不选中文字 */
+[data-dragging-any] {
+  cursor: grabbing;
+
+  & body {
+    pointer-events: none;
+    user-select: none;
   }
 }
 
@@ -151,7 +167,7 @@ body {
   backdrop-filter: blur(4px) url('#glass-refraction') blur(1px) saturate(180%);
 }
 
-/* 拖动经过、松手后会放进去的位置 */
+/* 拖动经过、松手后会放进去的区域 */
 @utility drop-target {
   background-color: var(--accent);
   box-shadow: inset 0 0 0 var(--line) var(--color-indigo-8);

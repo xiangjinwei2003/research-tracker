@@ -5,8 +5,7 @@ import { useStore } from '@/data/store'
 import { PROJECT_COLOR_PRESETS } from '@/data/types'
 import { t } from '@/i18n'
 import { isSubmitEnter } from '@/lib/keyboard'
-import { useReorder } from '@/lib/reorder'
-import { Button, Empty, Input, Section } from '@/ui'
+import { Button, Empty, Input, Section, useReorder } from '@/ui'
 import { emptyProjectDraft } from './projectDraft'
 import { ProjectRow } from './ProjectRow'
 
@@ -16,11 +15,7 @@ export function ProjectList({ className }: { className?: string }) {
   const projects = useMemo(() => all.filter((p) => !p.archived), [all])
   const today = useToday()
   const [adding, setAdding] = useState(false)
-  const reorder = useReorder(
-    'project',
-    () => projects.map((p) => p.id),
-    useStore.getState().reorderProjects,
-  )
+  const reorder = useReorder('project', useStore.getState().reorderProjects)
 
   const add = (
     <Button variant={projects.length ? 'plain' : 'primary'} onClick={() => setAdding(true)}>
@@ -41,17 +36,12 @@ export function ProjectList({ className }: { className?: string }) {
       count={projects.length}
       actions={add}
       className={className}
+      data-flip="projects"
     >
       {form}
-      <ul className="-mx-2 pt-1" {...reorder.list}>
+      <ul className="-mx-2 pt-1" {...reorder}>
         {projects.map((p) => (
-          <ProjectRow
-            key={p.id}
-            project={p}
-            today={today}
-            dragging={reorder.dragging === p.id}
-            dropTarget={reorder.over === p.id}
-          />
+          <ProjectRow key={p.id} project={p} today={today} />
         ))}
       </ul>
     </Section>

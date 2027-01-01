@@ -28,17 +28,19 @@ export function FocusBars({ days, scope, today, selected, onSelect }: Props) {
   }
   return (
     <div
+      key={scope}
       role="group"
       aria-label={t('review.daily')}
       className={cn('bars', scope === 'month' && 'bars-month')}
       onKeyDown={onKeyDown}
     >
-      {days.map((d) => {
+      {/* 按位置而不是日期作 key：翻到另一周时柱子从原来的高度过渡到新的高度。 */}
+      {days.map((d, index) => {
         const date = d.date.getDate()
         const total = d.minutes ? duration(d.minutes) : ''
         return (
           <button
-            key={d.iso}
+            key={index}
             type="button"
             data-iso={d.iso}
             tabIndex={d.iso === selected ? 0 : -1}
@@ -49,19 +51,17 @@ export function FocusBars({ days, scope, today, selected, onSelect }: Props) {
             onClick={() => onSelect(d.iso)}
           >
             {scope === 'week' ? <span className="bar-label">{total}</span> : null}
-            {d.minutes ? (
-              <span className="bar" style={{ height: `${(d.minutes / max) * 100}%` }}>
-                {d.segments.map((s) => (
-                  <span
-                    key={s.key}
-                    style={{
-                      flex: `${s.minutes} 0 0`,
-                      background: s.color || 'var(--muted-foreground)',
-                    }}
-                  />
-                ))}
-              </span>
-            ) : null}
+            <span className="bar" style={{ height: `${(d.minutes / max) * 100}%` }}>
+              {d.segments.map((s) => (
+                <span
+                  key={s.key}
+                  style={{
+                    flex: `${s.minutes} 0 0`,
+                    background: s.color || 'var(--muted-foreground)',
+                  }}
+                />
+              ))}
+            </span>
             <span className="h-5">
               {scope === 'week' ? weekday(d.iso) : MONTH_TICKS.has(date) ? date : ''}
             </span>

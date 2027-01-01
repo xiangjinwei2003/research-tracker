@@ -3,8 +3,8 @@ import { useStore } from '@/data/store'
 import { findTodo } from '@/data/selectors'
 import { completeTodo } from './todoActions'
 
-/** 勾选后先显示完成状态，停留这么久再从列表移除。 */
-const LINGER_MS = 420
+/** 勾选后先显示完成状态，停留这么久再从列表移除。最后 160 毫秒淡出，见 tasks.css 的 task-leave。 */
+const LINGER_MS = 600
 
 /**
  * 正在停留的任务。放在模块里，行被卸载（切换分区、换筛选）也会按时完成；

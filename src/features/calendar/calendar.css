@@ -17,15 +17,16 @@
     }
   }
 
-  /* 月视图：线用 1 条像素宽的间隙画，格子本身不加边框 */
+  /*
+   * 月视图：每格画自己的上边与左边，第一列没有左边。浏览器把边框宽度取整到设备像素，
+   * 格子落在小数位置时线也不会消失。
+   */
   .cal-grid {
     display: grid;
     flex: 1;
     grid-template-rows: repeat(var(--weeks), minmax(96px, 1fr));
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: var(--line);
-    padding-block: var(--line);
-    background: var(--border);
+    border-bottom: var(--line) solid var(--border);
   }
 
   .cal-day {
@@ -35,7 +36,18 @@
     min-height: 0;
     padding: 0 4px;
     overflow: hidden;
-    background: var(--background);
+    border-top: var(--line) solid var(--border);
+    border-left: var(--line) solid var(--border);
+
+    &:nth-child(7n + 1) {
+      border-left: 0;
+    }
+
+    /* 拖动中与归位途中的任务要越过格子的边界 */
+    &:has([data-dragging], [data-dropped]) {
+      z-index: 1;
+      overflow: visible;
+    }
   }
 
   .cal-outside {

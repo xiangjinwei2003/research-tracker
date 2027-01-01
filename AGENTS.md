@@ -50,7 +50,8 @@
    - 组件只从 `@/ui` 引入，不直接引用 `@ui-sdk/react`，不在页面里临时写一个。只有图标的按钮用 `IconButton`（`label` 必填，同时是提示），主操作用 `GlassButton`，页面用 `Page`，一节用 `Section`，设置项用 `Switch`，动作用按钮。
    - 菜单、日期、确认、通知用函数打开：`openMenu`、`openContextMenu`、`pickDate`、`confirm`、`toast`。菜单项写成返回 `MenuGroups` 的函数，更多按钮与右键菜单共用，例如 `features/tasks/todoMenu.ts`。
    - 颜色只用 `src/ui/tokens.css` 里的 Radix 色阶变量，不加透明度（`/50` 这类写法）、不写死十六进制；字号只有 `text-sm`（13px）、`text-base`（15px）、`text-title`（28px）。这两条由架构检查拦截。间距用 4 的倍数，嵌套的圆角同心，线条 0.5px。
-   - 动画只改透明度与缩放。不用「·」作分隔符，不加说明文字。
+   - 动效的时长与曲线只用 `src/ui/tokens.css` 的变量。列表会增删、换位时放进 `Flip`，每一项写 `data-flip`；展开收起用 `Section` 或 `Collapse`；拖动用 `useReorder` 或 `useDropZones`，不用原生的 `draggable`。切换分区、搜索与筛选不播放动画。写法见 ARCHITECTURE.md 第 5 节第 8 条。
+   - 不用「·」作分隔符，不加说明文字。
    - 只在悬停时出现的控件：所在的行加 `reveal-scope`，控件加 `reveal`。触屏上不显示，同样的操作要在详情里有。点按范围不足 44px 的文字按钮加 `touch-target`。
    - 被截断的文字悬停时自动显示全文，不写 `title`；图表数据点的内容写在 `data-hint`。
    - 对话框的按钮放在 `Modal` 的 `footer`，初始焦点用 `data-autofocus` 声明，不用 `autoFocus`。

@@ -6,7 +6,7 @@ import { PROJECT_TAG_ORDER, type Todo } from '@/data/types'
 import { QuickAddTodo } from '@/features/tasks/QuickAddTodo'
 import { TaskList } from '@/features/tasks/TaskList'
 import { t } from '@/i18n'
-import { Input, MenuButton, Modal, Section, Textarea } from '@/ui'
+import { Flip, Input, MenuButton, Modal, Section, Textarea } from '@/ui'
 import { FolderField } from './FolderField'
 import { ProjectColorPicker } from './ProjectColorPicker'
 import { projectMenu } from './projectMenu'
@@ -47,7 +47,7 @@ export default function ProjectDialog({
         </MenuButton>
       }
     >
-      <div className="grid gap-5">
+      <Flip className="grid gap-5">
         <div className="flex gap-2">
           <ProjectColorPicker
             value={project.color}
@@ -78,7 +78,9 @@ export default function ProjectDialog({
             items={asItems(open)}
             onReorder={(ids) => reorderTodos(projectId, [...ids, ...done.map((x) => x.id)])}
           />
-          <QuickAddTodo projectId={projectId} />
+          <div data-flip="add">
+            <QuickAddTodo projectId={projectId} />
+          </div>
         </Section>
         {done.length ? (
           <Section
@@ -87,23 +89,26 @@ export default function ProjectDialog({
             defaultOpen={false}
             title={t('project.done')}
             count={done.length}
+            data-flip="done"
           >
             <TaskList dot className="py-1" today={today} items={asItems(done)} />
           </Section>
         ) : null}
-        <Textarea
-          placeholder={t('project.notes')}
-          aria-label={t('project.notes')}
-          value={project.notes}
-          onChange={(e) => updateProject(projectId, { notes: e.target.value })}
-        />
-        <FolderField
-          value={project.folder ?? ''}
-          onChange={(value) =>
-            updateProject(projectId, { folder: value.trim() ? value : undefined })
-          }
-        />
-      </div>
+        <div data-flip="notes" className="grid gap-5">
+          <Textarea
+            placeholder={t('project.notes')}
+            aria-label={t('project.notes')}
+            value={project.notes}
+            onChange={(e) => updateProject(projectId, { notes: e.target.value })}
+          />
+          <FolderField
+            value={project.folder ?? ''}
+            onChange={(value) =>
+              updateProject(projectId, { folder: value.trim() ? value : undefined })
+            }
+          />
+        </div>
+      </Flip>
     </Modal>
   )
 }

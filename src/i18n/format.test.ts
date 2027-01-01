@@ -1,6 +1,6 @@
 import { beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { clock, dayTitle, dueText, duration, monthDay } from './format'
+import { clock, dayTitle, dueText, duration, monthDay, signedPercent } from './format'
 import { setLocale } from './index'
 
 beforeEach(() => setLocale('zh'))
@@ -36,4 +36,10 @@ test('时长：不足一小时、小数、整数小时', () => {
   assert.equal(duration(120), '2 小时')
   setLocale('en')
   assert.equal(duration(90), '1.5 h')
+})
+
+test('百分比变化：负号是 U+2212，零不带符号', () => {
+  assert.equal(signedPercent(12), '+12%')
+  assert.equal(signedPercent(-38), '\u221238%')
+  assert.equal(signedPercent(0), '0%')
 })

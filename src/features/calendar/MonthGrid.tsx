@@ -1,11 +1,4 @@
-import {
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type DragEvent,
-} from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Plus } from 'lucide-react'
 import { findTodo, type PlacedTodo } from '@/data/selectors'
 import { useStore } from '@/data/store'
@@ -16,7 +9,7 @@ import { todoMenu } from '@/features/tasks/todoMenu'
 import { t } from '@/i18n'
 import { dayTitle, monthDay } from '@/i18n/format'
 import { cn } from '@/lib/cn'
-import { Dot, IconButton, openContextMenu, Popover, toast } from '@/ui'
+import { Dot, Flip, IconButton, openContextMenu, Popover, toast, useDropZones } from '@/ui'
 import { monthDays, monthOf } from './monthDays'
 import { Weekdays } from './Weekdays'
 
@@ -45,16 +38,16 @@ export function MonthGrid({ month, days, today }: Props) {
     observer.observe(el)
     return () => observer.disconnect()
   }, [weeks])
-  const { over, handlers } = useReschedule()
+  const { over, onPointerDown } = useDropZones('todo', reschedule)
 
   return (
-    <div className="flex flex-1 flex-col">
+    <Flip className="flex flex-1 flex-col" still={`${month} ${fits}`}>
       <Weekdays style="short" />
       <div
         ref={grid}
         className="cal-grid"
         style={{ '--weeks': weeks } as CSSProperties}
-        {...handlers}
+        onPointerDown={onPointerDown}
       >
         {dates.map((iso) => (
           <Day
@@ -68,7 +61,7 @@ export function MonthGrid({ month, days, today }: Props) {
           />
         ))}
       </div>
-    </div>
+    </Flip>
   )
 }
 
@@ -88,7 +81,7 @@ function Day({ iso, items = [], today, outside, over, fits }: DayProps) {
   const rest = items.length - shown.length
   return (
     <div
-      data-day={iso}
+      data-zone={iso}
       className={cn('cal-day reveal-scope', outside && 'cal-outside', over && 'drop-target')}
     >
       <div className="cal-head">
@@ -126,7 +119,7 @@ function Day({ iso, items = [], today, outside, over, fits }: DayProps) {
           }
         >
           {items.map((item) => (
-            <Chip key={item.todo.id} item={item} today={today} />
+            <Chip key={item.todo.id} item={item} today={today} flip={`more-${item.todo.id}`} />
           ))}
         </Popover>
       ) : null}
@@ -134,12 +127,20 @@ function Day({ iso, items = [], today, outside, over, fits }: DayProps) {
   )
 }
 
-function Chip({ item: { project, todo }, today }: { item: PlacedTodo; today: string }) {
+interface ChipProps {
+  item: PlacedTodo
+  today: string
+  /** 在 Flip 里的标识。弹层里的与格子里的是同一个任务，要分开。 */
+  flip?: string
+}
+
+function Chip({ item: { project, todo }, today, flip = todo.id }: ChipProps) {
   return (
     <button
       type="button"
-      draggable
-      data-todo-id={todo.id}
+      data-flip={flip}
+      data-drag="todo"
+      data-id={todo.id}
       className="cal-chip"
       data-hint={[todoTitle(todo), project?.title].filter(Boolean).join('\n')}
       onClick={() => openTodo(todo.id)}
@@ -160,48 +161,13 @@ function Chip({ item: { project, todo }, today }: { item: PlacedTodo; today: str
   )
 }
 
-/** 把任务拖到另一天即改截止日期，通知里可以撤销。监听挂在整个月历上。 */
-function useReschedule() {
-  const dragged = useRef<string | null>(null)
-  const [over, setOver] = useState<string | null>(null)
-  const dayAt = (e: DragEvent) =>
-    e.target instanceof Element
-      ? (e.target.closest<HTMLElement>('[data-day]')?.dataset.day ?? null)
-      : null
-  const end = () => {
-    dragged.current = null
-    setOver(null)
-  }
-  const handlers = {
-    onDragStart: (e: DragEvent<HTMLElement>) => {
-      const id = e.target instanceof HTMLElement ? e.target.dataset.todoId : undefined
-      if (!id) return
-      dragged.current = id
-      e.dataTransfer.effectAllowed = 'move'
-      // Safari 不带数据时不会开始拖动。
-      e.dataTransfer.setData('text/plain', id)
-    },
-    onDragOver: (e: DragEvent<HTMLElement>) => {
-      if (!dragged.current) return
-      e.preventDefault()
-      e.dataTransfer.dropEffect = 'move'
-      setOver(dayAt(e))
-    },
-    onDragEnd: end,
-    onDrop: (e: DragEvent<HTMLElement>) => {
-      const id = dragged.current
-      const day = dayAt(e)
-      if (!id) return
-      e.preventDefault()
-      end()
-      const { updateTodo } = useStore.getState()
-      const from = findTodo(useStore.getState(), id)?.todo.endDate
-      if (!day || from === undefined || from === day) return
-      updateTodo(id, { endDate: day })
-      toast(t('calendar.moved', { day: monthDay(day) }), {
-        action: { label: t('ui.undo'), onSelect: () => updateTodo(id, { endDate: from }) },
-      })
-    },
-  }
-  return { over, handlers }
+/** 任务拖到另一天即改截止日期，通知里可以撤销。 */
+function reschedule(todoId: string, day: string): void {
+  const { updateTodo } = useStore.getState()
+  const from = findTodo(useStore.getState(), todoId)?.todo.endDate
+  if (from === undefined || from === day) return
+  updateTodo(todoId, { endDate: day })
+  toast(t('calendar.moved', { day: monthDay(day) }), {
+    action: { label: t('ui.undo'), onSelect: () => updateTodo(todoId, { endDate: from }) },
+  })
 }

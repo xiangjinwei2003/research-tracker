@@ -9,6 +9,7 @@
       padding: 8px 20px 20px;
       border-radius: var(--radius-2xl);
       background: var(--muted);
+      transition: padding-bottom var(--expand);
     }
 
     & .section-header {
@@ -16,7 +17,7 @@
     }
 
     /* 收起后只剩标题 */
-    & > section:not(:has(> div + div)) {
+    & > section:not(:has(> div + div:not([data-state='closing']))) {
       align-self: start;
       padding-bottom: 8px;
     }
@@ -87,6 +88,7 @@
     width: min(100% - 8px, 40px);
     overflow: hidden;
     border-radius: var(--radius-sm);
+    transition: height 300ms var(--ease-out);
 
     & > span {
       min-height: 2px;
@@ -121,6 +123,9 @@
       min-height: 2px;
       border-radius: var(--radius-xs);
       background: var(--selected);
+      transition:
+        height 300ms var(--ease-out),
+        background-color 150ms;
     }
 
     & > .on {

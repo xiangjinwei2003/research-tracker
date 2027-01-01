@@ -6,7 +6,6 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react'
-import { Check } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
 export function Input({ bare, className, ...props }: ComponentProps<'input'> & { bare?: boolean }) {
@@ -99,7 +98,9 @@ export function Checkbox({
         onChange()
       }}
     >
-      <Check strokeWidth={3.5} aria-hidden />
+      <svg viewBox="0 0 24 24" aria-hidden>
+        <path d="m4 12 5 5L20 6" pathLength={1} />
+      </svg>
     </button>
   )
 }

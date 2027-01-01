@@ -72,3 +72,9 @@ export function duration(minutes: number): string {
   const { value, unit } = durationParts(minutes)
   return `${value} ${unit}`
 }
+
+/** +12%、−38%、0%。负号用 U+2212，与加号和数字同宽同高。 */
+export function signedPercent(value: number): string {
+  const sign = value > 0 ? '+' : value < 0 ? '−' : ''
+  return `${sign}${Math.abs(value)}%`
+}

@@ -22,7 +22,7 @@ function startHints(tip: HTMLElement): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined
   let hiddenAt = 0
 
-  const show = (el: HTMLElement) => {
+  const show = (el: HTMLElement, warm: boolean) => {
     // 停留期间按钮可能已被移除，或它的菜单已经打开。
     if (!el.isConnected || el.hasAttribute('data-open')) return
     const key = el.dataset.hintKey
@@ -34,6 +34,7 @@ function startHints(tip: HTMLElement): () => void {
     }
     // 先收起再打开，保证排在已打开的对话框之上。
     if (tip.matches(':popover-open')) tip.hidePopover()
+    tip.toggleAttribute('data-warm', warm)
     tip.showPopover()
     place(tip, el)
   }
@@ -54,11 +55,11 @@ function startHints(tip: HTMLElement): () => void {
     if (!el) return
     anchor = el
     const warm = performance.now() - hiddenAt < WARM
-    timer = setTimeout(() => show(el), now || warm ? 0 : DELAY)
+    timer = setTimeout(() => show(el, warm), now || warm ? 0 : DELAY)
   }
 
   const onOver = (e: PointerEvent) => {
-    if (e.pointerType === 'mouse') enter(e.target, false)
+    if (e.pointerType === 'mouse' && !e.buttons) enter(e.target, false)
   }
   const onFocus = (e: FocusEvent) => {
     if (e.target instanceof Element && e.target.matches(':focus-visible')) enter(e.target, true)

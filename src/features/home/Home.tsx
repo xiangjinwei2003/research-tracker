@@ -1,12 +1,20 @@
 import { useDeferredValue, useEffect, useMemo, useRef } from 'react'
 import { Mic, Plus, Search } from 'lucide-react'
 import { useToday } from '@/data/clock'
+import { findTodo } from '@/data/selectors'
 import { useStore } from '@/data/store'
 import { useUi } from '@/data/ui'
 import { ProjectList } from '@/features/projects/ProjectList'
 import { openNewTask, resetFilter, setFilter, useBoardFilter } from '@/features/tasks/boardFilter'
 import { GroupDot } from '@/features/tasks/GroupDot'
-import { BOARD_GROUPS, buildBoard, type Board } from '@/features/tasks/taskBoard'
+import {
+  BOARD_GROUPS,
+  boardGroup,
+  buildBoard,
+  groupPatch,
+  type Board,
+  type BoardGroup,
+} from '@/features/tasks/taskBoard'
 import { TaskRow } from '@/features/tasks/TaskRow'
 import { t } from '@/i18n'
 import { dayTitle } from '@/i18n/format'
@@ -14,11 +22,27 @@ import { cn } from '@/lib/cn'
 import { isBareShortcut, overlayIsOpen } from '@/lib/keyboard'
 import { getDesktop } from '@/platform/desktop'
 import { useSample } from '@/platform/sample'
-import { Button, Empty, GlassButton, IconButton, Input, Page, Section } from '@/ui'
+import {
+  Button,
+  Empty,
+  Flip,
+  GlassButton,
+  IconButton,
+  Input,
+  Page,
+  Section,
+  useDropZones,
+} from '@/ui'
 import { FilterChips, FilterMenu } from './FilterMenu'
-import { useBoardDrag } from './useBoardDrag'
 
 const openCapture = () => useUi.getState().open({ kind: 'capture' })
+
+/** 任务拖到另一个分组，改为该分组的优先级。 */
+function regroup(todoId: string, group: string): void {
+  const state = useStore.getState()
+  const todo = findTodo(state, todoId)?.todo
+  if (todo && boardGroup(todo) !== group) state.updateTodo(todoId, groupPatch(group as BoardGroup))
+}
 
 /** 首页：按优先级分组的任务，下面是项目列表。 */
 export function Home() {
@@ -33,7 +57,9 @@ export function Home() {
     () => buildBoard({ projects, inbox }, { query, projectId, due }, today),
     [projects, inbox, query, projectId, due, today],
   )
-  const drag = useBoardDrag()
+  // 分组里的任务与项目展开后的任务都可以拖到分组里。
+  const drag = useDropZones('todo', regroup, { vertical: true })
+  const dragging = drag.dragging !== null
   // 识别语音要运行本机程序，整理要调用 Claude，两样都有时才显示。
   const canCapture = useSample() !== null && getDesktop() !== null
   const search = useRef<HTMLInputElement>(null)
@@ -78,13 +104,13 @@ export function Home() {
         </>
       }
     >
-      <div {...drag.handlers}>
+      <Flip still={`${query} ${projectId} ${due}`} onPointerDown={drag.onPointerDown}>
         {filtered ? <FilterChips /> : null}
-        {board.shown || drag.active ? (
+        {board.shown || dragging ? (
           <div className="task-grid gap-y-6 pt-2">
             {BOARD_GROUPS.map((group) => {
               const items = board.groups[group]
-              if (!items.length && !drag.active) return null
+              if (!items.length && !dragging) return null
               const name = t(`task.group.${group}`)
               return (
                 <Section
@@ -95,7 +121,8 @@ export function Home() {
                   mark={<GroupDot group={group} />}
                   className={cn('task-group rounded-xl', drag.over === group && 'drop-target')}
                   contentClassName="task-list min-h-10 pt-1"
-                  data-group={group}
+                  data-zone={group}
+                  data-flip={`group-${group}`}
                   actions={
                     <IconButton
                       label={t('task.new')}
@@ -114,7 +141,6 @@ export function Home() {
                         project={project}
                         today={today}
                         draggable
-                        dragging={drag.dragging === todo.id}
                       />
                     ))}
                   </ul>
@@ -130,7 +156,7 @@ export function Home() {
           </Empty>
         )}
         <ProjectList className="mt-10" />
-      </div>
+      </Flip>
     </Page>
   )
 }

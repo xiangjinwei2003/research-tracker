@@ -30,8 +30,12 @@
   --breakpoint-md: 768px;
   --breakpoint-wide: 1100px;
 
+  /* 进入与离开都先快后慢；面板一类较长的移动用 --ease-panel */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-panel: cubic-bezier(0.32, 0.72, 0, 1);
+
   --default-transition-duration: 150ms;
-  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  --default-transition-timing-function: var(--ease-out);
 
   --color-indigo-3: #182449;
   --color-indigo-4: #1d2e62;
@@ -119,9 +123,10 @@
   --today: #ffca16;
   --warn: #ff977d;
   --success: #3dd68c;
-  /* black A */
-  --popover-shadow: 0 12px 32px -8px #00000080;
-  --dialog-shadow: 0 24px 64px -12px #00000099;
+  /* black A3 到 A5 分层叠加：贴近的一层交代边缘，远的一层交代高度 */
+  --row-shadow: 0 1px 2px #00000033, 0 8px 24px -4px #0000004d;
+  --popover-shadow: 0 1px 2px #00000033, 0 4px 12px #00000026, 0 16px 40px -8px #0000004d;
+  --dialog-shadow: 0 2px 4px #00000033, 0 12px 32px #00000033, 0 32px 80px -16px #00000066;
   --overlay: #00000080;
   /* 玻璃：white A 与 indigo A 叠在模糊后的背景上 */
   --glass-top: #ffffff33;
@@ -132,9 +137,11 @@
   --glass-rim-soft: #ffffff26;
   --glass-shadow: 0 12px 32px -8px #00000099, 0 2px 8px #0000004d;
 
-  /* 弹层进入 200 毫秒，离开 120 毫秒，只改透明度与缩放 */
-  --enter: 200ms cubic-bezier(0.2, 0, 0, 1);
-  --leave: 120ms cubic-bezier(0.4, 0, 1, 1);
+  /* 弹层进入 200 毫秒，离开 120 毫秒；按下 120 毫秒；展开收起 280 毫秒 */
+  --enter: 200ms var(--ease-out);
+  --leave: 120ms var(--ease-out);
+  --press: 120ms var(--ease-out);
+  --expand: 280ms var(--ease-panel);
 
   /* 控件高度：指针 32，触屏 44 */
   --control: 32px;

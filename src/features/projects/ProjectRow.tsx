@@ -6,8 +6,7 @@ import { openProject } from '@/data/ui'
 import { QuickAddTodo } from '@/features/tasks/QuickAddTodo'
 import { TaskList } from '@/features/tasks/TaskList'
 import { t } from '@/i18n'
-import { cn } from '@/lib/cn'
-import { Button, openContextMenu } from '@/ui'
+import { Button, Collapse, openContextMenu } from '@/ui'
 import { ProgressPie } from './ProgressPie'
 import { projectMenu } from './projectMenu'
 import { ProjectTags } from './ProjectTags'
@@ -15,17 +14,10 @@ import { ProjectTags } from './ProjectTags'
 interface Props {
   project: Project
   today: string
-  dragging?: boolean
-  dropTarget?: boolean
 }
 
 /** 项目列表的一行：进度、名称、标签、未完成数。展开后列出未完成的任务，可以拖到上方的分组。 */
-export const ProjectRow = memo(function ProjectRow({
-  project,
-  today,
-  dragging = false,
-  dropTarget = false,
-}: Props) {
+export const ProjectRow = memo(function ProjectRow({ project, today }: Props) {
   const [open, setOpen] = useState(false)
   const [adding, setAdding] = useState(false)
   const total = project.todos.length
@@ -33,11 +25,7 @@ export const ProjectRow = memo(function ProjectRow({
   const title = project.title || t('ui.untitled')
 
   return (
-    <li
-      draggable
-      data-project-id={project.id}
-      className={cn('rounded-lg', dragging && 'opacity-40', dropTarget && 'drop-target')}
-    >
+    <li data-flip={project.id} data-drag="project" data-id={project.id} className="rounded-lg">
       <div
         className="project-row"
         onContextMenu={(e) =>
@@ -59,7 +47,7 @@ export const ProjectRow = memo(function ProjectRow({
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          <ChevronRight aria-hidden className={cn('transition-[rotate]', open && 'rotate-90')} />
+          <ChevronRight aria-hidden className="chevron" />
         </button>
         <button type="button" className="project-open" onClick={() => openProject(project.id)}>
           <ProgressPie color={project.color} value={total ? (total - remaining) / total : 0} />
@@ -77,13 +65,14 @@ export const ProjectRow = memo(function ProjectRow({
           ) : null}
         </button>
       </div>
-      {open ? (
-        <div className="pr-2 pb-3 pl-8">
-          <TaskList
-            dot
-            today={today}
-            items={upcomingTodos(project, today, remaining).map((todo) => ({ todo }))}
-          />
+      <Collapse open={open} className="pr-2 pb-3 pl-8">
+        <TaskList
+          dot
+          draggable
+          today={today}
+          items={upcomingTodos(project, today, remaining).map((todo) => ({ todo }))}
+        />
+        <div data-flip={`add-${project.id}`}>
           {adding ? (
             <QuickAddTodo projectId={project.id} autoFocus onExit={() => setAdding(false)} />
           ) : (
@@ -93,7 +82,7 @@ export const ProjectRow = memo(function ProjectRow({
             </Button>
           )}
         </div>
-      ) : null}
+      </Collapse>
     </li>
   )
 })

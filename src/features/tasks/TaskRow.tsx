@@ -28,10 +28,9 @@ interface Props {
   project?: Project | null
   /** 不写项目名时（项目自己的列表），标题前显示优先级圆点。 */
   dot?: boolean
+  /** 在 Flip 里的标识。同一个任务在页面上出现两次时各用一个，默认是任务 id。 */
+  flip?: string
   draggable?: boolean
-  dragging?: boolean
-  /** 拖动经过、松手后会被占据位置的行。 */
-  dropTarget?: boolean
 }
 
 /**
@@ -43,9 +42,8 @@ export const TaskRow = memo(function TaskRow({
   today,
   project,
   dot = false,
+  flip = todo.id,
   draggable = false,
-  dragging = false,
-  dropTarget = false,
 }: Props) {
   const completing = useCompleting(todo.id)
   const done = todo.done || completing
@@ -55,15 +53,12 @@ export const TaskRow = memo(function TaskRow({
 
   return (
     <li
-      draggable={draggable || undefined}
-      data-todo-id={todo.id}
+      data-flip={flip}
+      data-drag={draggable ? 'todo' : undefined}
+      data-id={todo.id}
+      data-completing={completing || undefined}
       onContextMenu={(e) => openContextMenu(e, todoMenu(todo.id, { anchor: e.currentTarget }))}
-      className={cn(
-        'task-row reveal-scope',
-        dragging && 'opacity-40',
-        completing && 'opacity-60',
-        dropTarget && 'drop-target',
-      )}
+      className="task-row reveal-scope"
     >
       <Checkbox
         checked={done}
@@ -74,14 +69,10 @@ export const TaskRow = memo(function TaskRow({
         {project ? <span className="task-project">{project.title || t('ui.untitled')}</span> : null}
         <span className="task-title">
           {dot ? <GroupDot group={boardGroup(todo)} className="mt-2 self-start" /> : null}
-          <span
-            className={cn(
-              'clamp-2',
-              done && 'text-muted-foreground line-through',
-              !todo.title && 'text-muted-foreground',
-            )}
-          >
-            {title}
+          <span className={cn('clamp-2', (done || !todo.title) && 'text-muted-foreground')}>
+            <span className="strike" data-on={done || undefined}>
+              {title}
+            </span>
           </span>
           {notes ? <span className="task-notes">{notes}</span> : null}
         </span>

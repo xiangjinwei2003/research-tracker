@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
+import NumberFlow from '@number-flow/react'
 import { ChevronLeft, ChevronRight, Timer } from 'lucide-react'
 import { useToday } from '@/data/clock'
 import { useStore } from '@/data/store'
 import { useUi } from '@/data/ui'
-import { t } from '@/i18n'
-import { duration, durationParts, monthDay, monthTitle } from '@/i18n/format'
+import { languageTag, t } from '@/i18n'
+import { duration, durationParts, monthDay, monthTitle, signedPercent } from '@/i18n/format'
 import { isoDay, shiftDay } from '@/lib/date'
 import { Button, Empty, GlassButton, IconButton, openMenu, Page, Segmented } from '@/ui'
 import { Breakdown } from './Breakdown'
@@ -72,6 +73,7 @@ export default function Review() {
   return (
     <Page
       title={t('nav.review')}
+      className="pt-2"
       dockCompact
       dock={dock}
       actions={
@@ -154,7 +156,7 @@ function Total({ stats }: { stats: PeriodStats }) {
   return (
     <div>
       <p className="num-rounded text-title font-semibold">
-        {total.value}
+        <NumberFlow value={Number(total.value)} locales={languageTag()} />
         <span className="ml-1 text-base font-medium text-muted-foreground">{total.unit}</span>
       </p>
       <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground tabular-nums">
@@ -165,7 +167,7 @@ function Total({ stats }: { stats: PeriodStats }) {
           </span>
         ) : null}
         {change === null ? null : (
-          <span>{t('review.change', { percent: `${change > 0 ? '+' : ''}${change}%` })}</span>
+          <span>{t('review.change', { percent: signedPercent(change) })}</span>
         )}
       </p>
     </div>

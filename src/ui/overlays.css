@@ -147,6 +147,11 @@
     &[data-presentation='sheet'] {
       padding: 0 16px calc(16px + env(safe-area-inset-bottom));
     }
+
+    /* 里面的任务可以拖到外面 */
+    &:has([data-dragging]) {
+      overflow: visible;
+    }
   }
 
   /* 对话框：标题与按钮固定，中间滚动 */
@@ -326,6 +331,18 @@
     white-space: pre-line;
     overflow-wrap: anywhere;
     pointer-events: none;
+    transition: opacity 120ms var(--ease-out);
+
+    /* 连着看几个按钮的提示时不再播放 */
+    &[data-warm] {
+      transition: none;
+    }
+
+    &:popover-open {
+      @starting-style {
+        opacity: 0;
+      }
+    }
 
     & > kbd {
       margin-inline-start: 8px;

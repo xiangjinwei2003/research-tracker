@@ -59,7 +59,13 @@
     width: 40px;
     height: 40px;
     border-radius: var(--radius-lg);
-    transition: background-color 150ms;
+    transition:
+      background-color 150ms,
+      scale var(--press);
+
+    &:active {
+      scale: 0.95;
+    }
 
     & > svg {
       width: 20px;
@@ -103,6 +109,13 @@
       min-width: 44px;
       border-radius: var(--radius-pill);
       corner-shape: round;
+      transition:
+        background-color 150ms,
+        scale var(--press);
+
+      &:active {
+        scale: 0.95;
+      }
 
       & > svg {
         width: 22px;
@@ -154,7 +167,6 @@
     & h1 {
       font-size: var(--text-title);
       font-weight: 700;
-      letter-spacing: -0.01em;
       line-height: 36px;
     }
   }
@@ -246,7 +258,7 @@
     height: 64px;
     border-radius: var(--radius-pill);
     corner-shape: round;
-    transition: scale 150ms;
+    transition: scale var(--press);
 
     & > svg {
       width: 24px;
@@ -290,12 +302,66 @@
       width: 16px;
       height: 16px;
       color: var(--muted-foreground);
-      transition: rotate 200ms;
     }
+  }
 
-    &[aria-expanded='true'] > svg {
+  /* 展开收起的箭头 */
+  .chevron {
+    transition: rotate var(--expand);
+
+    [aria-expanded='true'] > & {
       rotate: 90deg;
     }
+  }
+
+  /*
+   * 展开与收起（collapse.tsx）：行高在 0fr 与 1fr 之间过渡，内容的高度不用事先知道。
+   * 停下时不裁切，焦点环与拖动中的行可以超出边界。
+   */
+  .collapse-y {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    transition:
+      grid-template-rows var(--expand),
+      opacity var(--expand);
+
+    &[data-state='opening'] {
+      @starting-style {
+        grid-template-rows: minmax(0, 0fr);
+        opacity: 0;
+      }
+    }
+
+    &[data-state='closing'] {
+      grid-template-rows: minmax(0, 0fr);
+      opacity: 0;
+    }
+
+    & > * {
+      min-width: 0;
+      min-height: 0;
+    }
+
+    &:not([data-state='open']) > * {
+      overflow-y: clip;
+    }
+  }
+
+  /* 拖动（drag.ts）：被拖的一项浮在其他内容之上，归位途中保持在上层 */
+  [data-drag] {
+    user-select: none;
+  }
+
+  [data-dragging],
+  [data-dropped] {
+    z-index: 1;
+    background: var(--secondary);
+    box-shadow: var(--row-shadow);
+  }
+
+  [data-flip]:has([data-dragging], [data-dropped]) {
+    z-index: 1;
   }
 
   /* 屏幕外的分组不参与布局与绘制 */

@@ -22,6 +22,14 @@
     grid-column: 1 / -1;
   }
 
+  /* 折叠容器在分组与列表之间，同样继承列宽 */
+  .task-group > .collapse-y,
+  .task-group > .collapse-y > * {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
   .task-group > .section-header {
     margin-inline: 8px;
   }
@@ -34,10 +42,15 @@
     border-radius: var(--radius-lg);
     transition:
       background-color 150ms,
-      opacity 200ms;
+      box-shadow 150ms;
 
     &[data-open] {
       background: var(--hover);
+    }
+
+    /* 勾选后先画完对勾与删除线，再淡出，然后由下面的行补上（completing.ts） */
+    &[data-completing] {
+      animation: task-leave 160ms var(--ease-out) 440ms forwards;
     }
 
     & > .checkbox {
@@ -155,5 +168,11 @@
         margin-block: -4px;
       }
     }
+  }
+}
+
+@keyframes task-leave {
+  to {
+    opacity: 0;
   }
 }
