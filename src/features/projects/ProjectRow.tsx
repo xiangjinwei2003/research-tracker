@@ -1,5 +1,5 @@
 import { memo, useState } from 'react'
-import { ChevronRight, Plus } from 'lucide-react'
+import { CaretRight, Plus } from '@/ui/icons'
 import { upcomingTodos } from '@/data/selectors'
 import type { Project } from '@/data/types'
 import { openProject } from '@/data/ui'
@@ -47,7 +47,7 @@ export const ProjectRow = memo(function ProjectRow({ project, today }: Props) {
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          <ChevronRight aria-hidden className="chevron" />
+          <CaretRight aria-hidden className="chevron" />
         </button>
         <button type="button" className="project-open" onClick={() => openProject(project.id)}>
           <ProgressPie color={project.color} value={total ? (total - remaining) / total : 0} />

@@ -1,4 +1,4 @@
-import { Link2, Link2Off, SendHorizontal, Trash2 } from 'lucide-react'
+import { LinkSimple, LinkSimpleBreak, PaperPlaneRight, Trash } from '@/ui/icons'
 import { useStore } from '@/data/store'
 import { useUi } from '@/data/ui'
 import { toastUndo } from '@/features/undo/undo'
@@ -16,18 +16,18 @@ export function noteMenu(noteId: string): MenuGroups {
       items: [
         !!note.text.trim() && {
           label: t('note.compose'),
-          icon: SendHorizontal,
+          icon: PaperPlaneRight,
           shortcut: '⌘↩',
           onSelect: () => open({ kind: 'compose', noteId }),
         },
         {
           label: t('note.link'),
-          icon: Link2,
+          icon: LinkSimple,
           onSelect: () => open({ kind: 'link', noteId }),
         },
         !!note.projectId && {
           label: t('note.unlink'),
-          icon: Link2Off,
+          icon: LinkSimpleBreak,
           onSelect: () => updateNote(noteId, { projectId: undefined, todoId: undefined }),
         },
       ],
@@ -36,7 +36,7 @@ export function noteMenu(noteId: string): MenuGroups {
       items: [
         {
           label: t('ui.delete'),
-          icon: Trash2,
+          icon: Trash,
           danger: true,
           onSelect: () => toastUndo(t('note.deleted'), removeNote(noteId, { undoable: true })),
         },

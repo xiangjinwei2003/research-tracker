@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { PanelRight, PictureInPicture2 } from 'lucide-react'
+import { PictureInPicture, SidebarRight } from '@/ui/icons'
 import { useToday } from '@/data/clock'
 import { useUi } from '@/data/ui'
 import { t } from '@/i18n'
@@ -26,11 +26,11 @@ export default function NotesPane() {
         </button>
         {getDesktop() ? (
           <IconButton label={t('desktop.miniWindow')} onClick={() => void switchWindow('compact')}>
-            <PictureInPicture2 aria-hidden />
+            <PictureInPicture aria-hidden />
           </IconButton>
         ) : null}
         <IconButton label={t('note.unpin')} active onClick={toggleNotesPinned}>
-          <PanelRight aria-hidden />
+          <SidebarRight aria-hidden />
         </IconButton>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-6">

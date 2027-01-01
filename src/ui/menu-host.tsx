@@ -7,7 +7,7 @@ import {
   MenuItem,
   createMenuController,
 } from '@ui-sdk/react/menu'
-import { Check } from 'lucide-react'
+import { Check } from './icons'
 import { create } from 'zustand'
 import { cn } from '@/lib/cn'
 

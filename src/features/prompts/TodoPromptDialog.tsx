@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Copy, RotateCcw, Square } from 'lucide-react'
+import { ArrowCounterClockwise, Copy, Stop } from '@/ui/icons'
 import { findTodo } from '@/data/selectors'
 import { useStore } from '@/data/store'
 import { t } from '@/i18n'
@@ -63,12 +63,12 @@ export default function TodoPromptDialog({
         <>
           {!writer.available ? null : running ? (
             <Button variant="plain" onClick={stop}>
-              <Square aria-hidden />
+              <Stop aria-hidden />
               {t('prompt.stop')}
             </Button>
           ) : (
             <Button variant="plain" onClick={again}>
-              <RotateCcw aria-hidden />
+              <ArrowCounterClockwise aria-hidden />
               {t('prompt.again')}
             </Button>
           )}

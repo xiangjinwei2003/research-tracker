@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
+import { Archive, ArrowDown, ArrowUp, Plus, Trash, TrayArrowUp } from '@/ui/icons'
 import { useStore } from '@/data/store'
 import { PROJECT_TAG_ORDER } from '@/data/types'
 import { toastUndo } from '@/features/undo/undo'
@@ -62,10 +62,10 @@ export function projectMenu(id: string, { onAdd }: { onAdd?: () => void } = {}):
       items: [
         {
           label: t(project.archived ? 'project.unarchive' : 'project.archive'),
-          icon: project.archived ? ArchiveRestore : Archive,
+          icon: project.archived ? TrayArrowUp : Archive,
           onSelect: () => toggleArchived(id),
         },
-        { label: t('ui.delete'), icon: Trash2, danger: true, onSelect: () => remove(id) },
+        { label: t('ui.delete'), icon: Trash, danger: true, onSelect: () => remove(id) },
       ],
     },
   ]

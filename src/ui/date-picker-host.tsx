@@ -10,7 +10,7 @@ import {
   CalendarWeeks,
 } from '@ui-sdk/react/calendar'
 import { Popover, PopoverContent, createPopoverController } from '@ui-sdk/react/popover'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { CaretLeft, CaretRight } from './icons'
 import { create } from 'zustand'
 import { today } from '@/lib/date'
 import { languageTag, t } from '@/i18n'
@@ -113,10 +113,10 @@ function Month({
         <CalendarHeading className="pl-2 text-base font-semibold" />
         <div className="flex">
           <CalendarPrevious className="btn btn-icon" aria-label={t('ui.previousMonth')}>
-            <ChevronLeft aria-hidden />
+            <CaretLeft aria-hidden />
           </CalendarPrevious>
           <CalendarNext className="btn btn-icon" aria-label={t('ui.nextMonth')}>
-            <ChevronRight aria-hidden />
+            <CaretRight aria-hidden />
           </CalendarNext>
         </div>
       </div>

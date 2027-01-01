@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import NumberFlow from '@number-flow/react'
-import { ChevronLeft, ChevronRight, Timer } from 'lucide-react'
+import { CaretLeft, CaretRight, Timer } from '@/ui/icons'
 import { useToday } from '@/data/clock'
 import { useStore } from '@/data/store'
 import { useUi } from '@/data/ui'
@@ -101,7 +101,7 @@ export default function Review() {
                 label={t('review.previous')}
                 onClick={() => setAnchor(turnPeriod(scope, period, -1))}
               >
-                <ChevronLeft aria-hidden />
+                <CaretLeft aria-hidden />
               </IconButton>
               <Button variant="plain" onClick={() => setAnchor(today)}>
                 {periodText(scope, period)}
@@ -111,7 +111,7 @@ export default function Review() {
                 disabled={period.current}
                 onClick={() => setAnchor(turnPeriod(scope, period, 1))}
               >
-                <ChevronRight aria-hidden />
+                <CaretRight aria-hidden />
               </IconButton>
             </div>
           </div>

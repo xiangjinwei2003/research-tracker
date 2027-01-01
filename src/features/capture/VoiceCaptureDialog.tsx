@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { LoaderCircle, Mic } from 'lucide-react'
+import { CircleNotch, Microphone } from '@/ui/icons'
 import { useToday } from '@/data/clock'
 import { findTodo } from '@/data/selectors'
 import { useStore } from '@/data/store'
@@ -43,7 +43,7 @@ export default function VoiceCaptureDialog({ onClose }: { onClose: () => void })
           <span className="ml-auto" />
           {phase === 'done' || phase === 'editing' ? (
             <Button onClick={capture.record}>
-              <Mic aria-hidden />
+              <Microphone aria-hidden />
               {phase === 'done' || text.trim() ? t('capture.more') : t('capture.record')}
             </Button>
           ) : null}
@@ -81,7 +81,7 @@ export default function VoiceCaptureDialog({ onClose }: { onClose: () => void })
       ) : null}
       {busy ? (
         <p role="status" className="flex items-center gap-2 py-2 text-muted-foreground">
-          <LoaderCircle aria-hidden className="size-4 animate-spin" />
+          <CircleNotch aria-hidden className="size-4 animate-spin" />
           {t(`capture.${phase}`)}
         </p>
       ) : null}

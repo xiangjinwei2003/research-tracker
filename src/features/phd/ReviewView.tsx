@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight } from '@/ui/icons'
 import type { MentorReview } from '@/data/types'
 import { t } from '@/i18n'
 import { Section } from '@/ui'

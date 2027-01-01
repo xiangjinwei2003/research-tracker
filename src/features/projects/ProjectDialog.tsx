@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { Ellipsis } from 'lucide-react'
+import { DotsThree } from '@/ui/icons'
 import { useToday } from '@/data/clock'
 import { useStore } from '@/data/store'
 import { PROJECT_TAG_ORDER, type Todo } from '@/data/types'
@@ -43,7 +43,7 @@ export default function ProjectDialog({
       onClose={onClose}
       actions={
         <MenuButton label={t('ui.more')} items={() => projectMenu(projectId)}>
-          <Ellipsis aria-hidden />
+          <DotsThree aria-hidden />
         </MenuButton>
       }
     >

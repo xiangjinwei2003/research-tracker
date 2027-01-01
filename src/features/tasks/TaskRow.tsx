@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { Ellipsis } from 'lucide-react'
+import { DotsThree } from '@/ui/icons'
 import type { Project, Todo } from '@/data/types'
 import { openTodo } from '@/data/ui'
 import { t } from '@/i18n'
@@ -83,7 +83,7 @@ export const TaskRow = memo(function TaskRow({
         className="btn btn-icon task-more reveal"
         items={(button) => todoMenu(todo.id, { anchor: button })}
       >
-        <Ellipsis aria-hidden />
+        <DotsThree aria-hidden />
       </MenuButton>
     </li>
   )

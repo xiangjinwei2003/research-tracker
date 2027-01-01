@@ -53,6 +53,11 @@
     color: var(--destructive);
   }
 
+  /* 图标不带颜色，颜色只留给文字 */
+  :is(.btn-plain, .btn-danger) > svg {
+    color: var(--muted-foreground);
+  }
+
   .btn-destroy {
     background: var(--color-red-9);
     color: var(--primary-foreground);
@@ -71,7 +76,8 @@
 
     &[aria-pressed='true'],
     &[data-active] {
-      color: var(--accent-foreground);
+      background: var(--selected);
+      color: var(--foreground);
     }
   }
 
@@ -89,11 +95,12 @@
       opacity: 0.9;
     }
 
-    :is(.btn-plain, .btn-danger, .btn-icon):hover {
+    :is(.btn-plain, .btn-danger):hover {
       background: var(--hover);
     }
 
     .btn-icon:not([aria-pressed='true'], [data-active]):hover {
+      background: var(--hover);
       color: var(--foreground);
     }
   }

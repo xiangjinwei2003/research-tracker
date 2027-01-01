@@ -1,5 +1,5 @@
 import { memo, useCallback, type CSSProperties } from 'react'
-import { Ellipsis } from 'lucide-react'
+import { DotsThree } from '@/ui/icons'
 import { useStore } from '@/data/store'
 import type { NoteEntry } from '@/data/types'
 import { openProject, openTodo } from '@/data/ui'
@@ -49,7 +49,7 @@ export const NoteRow = memo(function NoteRow({ entry, ghost, handlers }: Props) 
           className="btn btn-icon reveal"
           items={() => noteMenu(entry.id)}
         >
-          <Ellipsis aria-hidden />
+          <DotsThree aria-hidden />
         </MenuButton>
       )}
     </li>

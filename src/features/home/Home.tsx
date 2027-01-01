@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef } from 'react'
-import { Mic, Plus, Search } from 'lucide-react'
+import { MagnifyingGlass, Microphone, Plus } from '@/ui/icons'
 import { useToday } from '@/data/clock'
 import { findTodo } from '@/data/selectors'
 import { useStore } from '@/data/store'
@@ -76,7 +76,7 @@ export function Home() {
         blank ? null : (
           <>
             <label className="search">
-              <Search aria-hidden />
+              <MagnifyingGlass aria-hidden />
               <Input
                 ref={search}
                 type="search"
@@ -95,7 +95,7 @@ export function Home() {
         <>
           {canCapture ? (
             <GlassButton label={t('task.voice')} shortcut="V" accent onClick={openCapture}>
-              <Mic aria-hidden />
+              <Microphone aria-hidden />
             </GlassButton>
           ) : null}
           <GlassButton label={t('task.new')} shortcut="N" onClick={() => openNewTask()}>

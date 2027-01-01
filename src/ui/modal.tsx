@@ -6,7 +6,7 @@ import {
   DialogContent,
   DialogTitle,
 } from '@ui-sdk/react/dialog'
-import { X } from 'lucide-react'
+import { X } from './icons'
 import { cn } from '@/lib/cn'
 import { t } from '@/i18n'
 

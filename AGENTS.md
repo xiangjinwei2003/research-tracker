@@ -30,7 +30,7 @@
 
 ## 3. 常见改动
 
-1. **新增一个分区**：在 `src/data/ui.ts` 的 `Tab` 加上 id；在 `src/app/tabs.ts` 的 `TAB_ORDER` 定顺序、`TAB_ICON` 加图标与颜色；名称写进字典的 `nav`；在 `src/app/loaders.ts` 的 `PAGE` 与 `src/app/Pages.tsx` 登记页面组件。页面组件放在 `src/features/<功能>/`，默认导出，最外层用 `Page`。
+1. **新增一个分区**：在 `src/data/ui.ts` 的 `Tab` 加上 id；在 `src/app/tabs.ts` 的 `TAB_ORDER` 定顺序、`TAB_ICON` 加图标；名称写进字典的 `nav`；在 `src/app/loaders.ts` 的 `PAGE` 与 `src/app/Pages.tsx` 登记页面组件。页面组件放在 `src/features/<功能>/`，默认导出，最外层用 `Page`。
    **新增一个对话框**：在 `src/data/ui.ts` 的 `Dialog` 加一种 `kind`，在 `src/app/loaders.ts` 的 `DIALOG` 与 `src/app/Dialogs.tsx` 登记，用 `useUi.getState().open({ kind })` 打开。
 2. **在任意位置打开项目详情、任务详情或切换分区**：调用 `data/ui.ts` 的 `openProject(id)`、`openTodo(todoId)`、`useUi.getState().goTo(tab)`，不要把回调一层层传下去。
 3. **修改任务**：只用任务 id，`useStore.getState().updateTodo(todoId, patch)`；完成、删除用 `features/tasks/todoActions.ts`，它们带撤销提示；列表里的勾选用 `features/tasks/completing.ts` 的 `toggleTodo`，先显示完成状态再移出，切换分区不影响。
@@ -48,6 +48,7 @@
 6. 注释与提交信息用中文，界面文字中英双语。提交信息的第一行用 `feat:`、`fix:`、`refactor:`、`style:`、`docs:`、`chore:` 开头。
 7. 界面：
    - 组件只从 `@/ui` 引入，不直接引用 `@ui-sdk/react`，不在页面里临时写一个。只有图标的按钮用 `IconButton`（`label` 必填，同时是提示），主操作用 `GlassButton`，页面用 `Page`，一节用 `Section`，设置项用 `Switch`，动作用按钮。
+   - 图标只从 `@/ui/icons` 引入，取自 Phosphor Icons，不带颜色：默认灰色，当前或打开的一项用正文颜色。新增图标的做法写在 `src/ui/icons.tsx` 开头。
    - 菜单、日期、确认、通知用函数打开：`openMenu`、`openContextMenu`、`pickDate`、`confirm`、`toast`。菜单项写成返回 `MenuGroups` 的函数，更多按钮与右键菜单共用，例如 `features/tasks/todoMenu.ts`。
    - 颜色只用 `src/ui/tokens.css` 里的 Radix 色阶变量，不加透明度（`/50` 这类写法）、不写死十六进制；字号只有 `text-sm`（13px）、`text-base`（15px）、`text-title`（28px）。这两条由架构检查拦截。间距用 4 的倍数，嵌套的圆角同心，线条 0.5px。
    - 动效的时长与曲线只用 `src/ui/tokens.css` 的变量。列表会增删、换位时放进 `Flip`，每一项写 `data-flip`；展开收起用 `Section` 或 `Collapse`；拖动用 `useReorder` 或 `useDropZones`，不用原生的 `draggable`。切换分区、搜索与筛选不播放动画。写法见 ARCHITECTURE.md 第 5 节第 8 条。

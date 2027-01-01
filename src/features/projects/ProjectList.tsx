@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus } from '@/ui/icons'
 import { useToday } from '@/data/clock'
 import { useStore } from '@/data/store'
 import { PROJECT_COLOR_PRESETS } from '@/data/types'

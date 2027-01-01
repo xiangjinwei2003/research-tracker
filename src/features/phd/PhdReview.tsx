@@ -1,4 +1,4 @@
-import { History, LoaderCircle, Square } from 'lucide-react'
+import { CircleNotch, ClockCounterClockwise, Stop } from '@/ui/icons'
 import { useToday } from '@/data/clock'
 import { useStore } from '@/data/store'
 import type { MentorReview } from '@/data/types'
@@ -79,7 +79,7 @@ function Actions({ reviews, today }: { reviews: MentorReview[]; today: string })
   if (running)
     return (
       <Button variant="plain" onClick={stopReview}>
-        <Square aria-hidden />
+        <Stop aria-hidden />
         {t('prompt.stop')}
       </Button>
     )
@@ -100,7 +100,7 @@ function Actions({ reviews, today }: { reviews: MentorReview[]; today: string })
             },
           ]}
         >
-          <History aria-hidden />
+          <ClockCounterClockwise aria-hidden />
         </MenuButton>
       ) : null}
       <Button
@@ -124,7 +124,7 @@ function Progress() {
     return (
       <div className="text-sm text-muted-foreground">
         <p role="status" className="flex items-center gap-2 text-base text-foreground">
-          <LoaderCircle aria-hidden className="size-4 animate-spin" />
+          <CircleNotch aria-hidden className="size-4 animate-spin" />
           {review.reads === null ? t('phd.gathering') : t('phd.reading', { count: review.reads })}
         </p>
         {review.recent.map((item, i) => (

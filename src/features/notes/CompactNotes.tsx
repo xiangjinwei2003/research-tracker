@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Maximize2 } from 'lucide-react'
+import { ArrowsOutSimple } from '@/ui/icons'
 import { useToday } from '@/data/clock'
 import { t } from '@/i18n'
 import { dayTitle } from '@/i18n/format'
@@ -16,7 +16,7 @@ export default function CompactNotes() {
       <header className="app-drag flex shrink-0 items-center py-1 pr-1 pl-4">
         <h1 className="mr-auto truncate text-sm font-semibold">{dayTitle(today)}</h1>
         <IconButton label={t('desktop.fullWindow')} onClick={() => void switchWindow('full')}>
-          <Maximize2 aria-hidden />
+          <ArrowsOutSimple aria-hidden />
         </IconButton>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-6">

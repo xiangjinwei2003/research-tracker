@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { PanelRight, Plus } from 'lucide-react'
+import { Plus, SidebarRight } from '@/ui/icons'
 import { useToday } from '@/data/clock'
 import { streamDays } from '@/data/notes'
 import { useStore } from '@/data/store'
@@ -33,7 +33,7 @@ export default function Notes() {
             active={pinned}
             onClick={useUi.getState().toggleNotesPinned}
           >
-            <PanelRight aria-hidden />
+            <SidebarRight aria-hidden />
           </IconButton>
         ) : null
       }

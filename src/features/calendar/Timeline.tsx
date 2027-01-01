@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { CalendarPlus, CaretDown, CaretLeft, CaretRight, Plus } from '@/ui/icons'
 import { useToday } from '@/data/clock'
 import { useStore } from '@/data/store'
 import { useUi } from '@/data/ui'
@@ -48,7 +48,7 @@ export default function Timeline() {
           }}
         >
           {monthTitle(new Date(`${month}-01T00:00`))}
-          <ChevronDown aria-hidden className="size-5 text-muted-foreground" />
+          <CaretDown aria-hidden className="size-5 text-muted-foreground" />
         </button>
       }
       meta={
@@ -65,13 +65,13 @@ export default function Timeline() {
       actions={
         <>
           <IconButton label={t('ui.previousMonth')} onClick={() => turn(-1)}>
-            <ChevronLeft aria-hidden />
+            <CaretLeft aria-hidden />
           </IconButton>
           <Button variant="plain" onClick={() => show(today)}>
             {t('date.today')}
           </Button>
           <IconButton label={t('ui.nextMonth')} onClick={() => turn(1)}>
-            <ChevronRight aria-hidden />
+            <CaretRight aria-hidden />
           </IconButton>
           <IconButton
             label={t('calendar.subscribe')}

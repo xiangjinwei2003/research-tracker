@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { SendHorizontal } from 'lucide-react'
+import { PaperPlaneRight } from '@/ui/icons'
 import type { NoteSent } from '@/data/types'
 import { t } from '@/i18n'
 import { clock, monthDay } from '@/i18n/format'
@@ -25,7 +25,7 @@ export function SentLine({ sent }: { sent: NoteSent[] }) {
   const name = session?.title || (last.folder ? folderName(last.folder) : '')
   const content = (
     <>
-      <SendHorizontal aria-hidden />
+      <PaperPlaneRight aria-hidden />
       <span className="shrink-0 tabular-nums">{when(last.at)}</span>
       {name ? <span className="truncate">{name}</span> : null}
       {session?.isArchived ? <span className="shrink-0">{t('note.archivedSession')}</span> : null}

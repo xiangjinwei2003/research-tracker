@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowUp, Square } from 'lucide-react'
+import { ArrowUp, Stop } from '@/ui/icons'
 import type { MentorReview } from '@/data/types'
 import { t } from '@/i18n'
 import { useSample } from '@/platform/sample'
@@ -84,7 +84,7 @@ function ReplyBox({ reviewId }: { reviewId: string }) {
         />
         {busy ? (
           <IconButton label={t('prompt.stop')} onClick={stopReply}>
-            <Square aria-hidden />
+            <Stop aria-hidden />
           </IconButton>
         ) : (
           <IconButton

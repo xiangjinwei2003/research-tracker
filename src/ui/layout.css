@@ -59,8 +59,10 @@
     width: 40px;
     height: 40px;
     border-radius: var(--radius-lg);
+    color: var(--muted-foreground);
     transition:
       background-color 150ms,
+      color 150ms,
       scale var(--press);
 
     &:active {
@@ -72,12 +74,10 @@
       height: 20px;
     }
 
-    &[aria-current] {
-      background: var(--selected);
-    }
-
+    &[aria-current],
     &[data-open] {
       background: var(--selected);
+      color: var(--foreground);
     }
   }
 
@@ -109,8 +109,10 @@
       min-width: 44px;
       border-radius: var(--radius-pill);
       corner-shape: round;
+      color: var(--muted-foreground);
       transition:
         background-color 150ms,
+        color 150ms,
         scale var(--press);
 
       &:active {
@@ -125,6 +127,7 @@
       &[aria-current],
       &[data-open] {
         background: var(--selected);
+        color: var(--foreground);
       }
     }
   }

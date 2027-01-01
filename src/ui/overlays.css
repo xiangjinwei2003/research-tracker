@@ -108,8 +108,7 @@
       opacity: 0.4;
     }
 
-    &[data-destructive],
-    &[data-destructive] > svg {
+    &[data-destructive] {
       color: var(--destructive);
     }
   }

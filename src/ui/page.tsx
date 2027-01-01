@@ -1,5 +1,5 @@
 import { createContext, useContext, useId, type CSSProperties, type ReactNode } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { CaretRight } from './icons'
 import { cn } from '@/lib/cn'
 import { createPreference, usePreference } from '@/lib/preference'
 import { Collapse } from './collapse'
@@ -153,7 +153,7 @@ function SectionFrame({
               aria-controls={contentId}
               onClick={onToggle}
             >
-              <ChevronRight aria-hidden className="chevron" />
+              <CaretRight aria-hidden className="chevron" />
               {mark}
               {text}
             </button>

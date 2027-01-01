@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy } from 'lucide-react'
+import { Copy } from '@/ui/icons'
 import { t } from '@/i18n'
 import { clock, monthDay } from '@/i18n/format'
 import { isoDay, today } from '@/lib/date'

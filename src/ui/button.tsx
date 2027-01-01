@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { LoaderCircle } from 'lucide-react'
+import { CircleNotch } from './icons'
 import { cn } from '@/lib/cn'
 
 /** 按钮上的提示：全局的 HintHost 按这些属性显示。 */
@@ -44,7 +44,7 @@ export function Button({
       className={cn('btn', variant !== 'default' && `btn-${variant}`, className)}
       {...props}
     >
-      {pending ? <LoaderCircle className="animate-spin" aria-hidden /> : null}
+      {pending ? <CircleNotch className="animate-spin" aria-hidden /> : null}
       {children}
     </button>
   )

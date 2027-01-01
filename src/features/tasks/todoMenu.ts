@@ -1,5 +1,5 @@
 import { createElement } from 'react'
-import { CalendarDays, FolderOpen, Sparkles, Timer, Trash2 } from 'lucide-react'
+import { CalendarDots, FolderOpen, Sparkle, Timer, Trash } from '@/ui/icons'
 import { findTodo } from '@/data/selectors'
 import { useStore } from '@/data/store'
 import { PRIORITY_ORDER } from '@/data/types'
@@ -35,7 +35,7 @@ export function todoMenu(todoId: string, { anchor }: Options = {}): MenuGroups {
         })),
         IN_ARTIFACT && {
           label: t('task.prompt'),
-          icon: Sparkles,
+          icon: Sparkle,
           disabled: getSample() === null,
           onSelect: () => useUi.getState().open({ kind: 'prompt', todoId }),
         },
@@ -50,7 +50,7 @@ export function todoMenu(todoId: string, { anchor }: Options = {}): MenuGroups {
         },
         anchor && {
           label: t('task.due'),
-          icon: CalendarDays,
+          icon: CalendarDots,
           onSelect: async () => {
             const picked = await pickDate({
               anchor,
@@ -76,7 +76,7 @@ export function todoMenu(todoId: string, { anchor }: Options = {}): MenuGroups {
       items: [
         {
           label: t('ui.delete'),
-          icon: Trash2,
+          icon: Trash,
           danger: true,
           onSelect: () => deleteTodo(todoId),
         },

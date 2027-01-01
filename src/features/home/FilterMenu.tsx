@@ -1,4 +1,4 @@
-import { ListFilter, X } from 'lucide-react'
+import { FunnelSimple, X } from '@/ui/icons'
 import { useStore } from '@/data/store'
 import { resetFilter, setFilter, useBoardFilter } from '@/features/tasks/boardFilter'
 import { NO_PROJECT, type DueFilter } from '@/features/tasks/taskBoard'
@@ -47,7 +47,7 @@ export function FilterMenu() {
   const active = useBoardFilter((f) => f.projectId !== 'all' || f.due !== 'any')
   return (
     <MenuButton label={t('task.filter')} items={items} data-active={active || undefined}>
-      <ListFilter aria-hidden />
+      <FunnelSimple aria-hidden />
     </MenuButton>
   )
 }
@@ -83,7 +83,7 @@ function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
       onClick={onRemove}
     >
       <span className="truncate">{label}</span>
-      <X aria-hidden />
+      <X aria-hidden className="text-muted-foreground" />
     </button>
   )
 }

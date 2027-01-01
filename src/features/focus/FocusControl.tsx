@@ -1,4 +1,4 @@
-import { Timer } from 'lucide-react'
+import { Timer } from '@/ui/icons'
 import { useNow } from '@/data/clock'
 import { useStore } from '@/data/store'
 import { fmtCountdown, timerRemaining, timerSubject } from '@/data/timer'
@@ -17,7 +17,7 @@ export function FocusControl({ compact = false }: { compact?: boolean }) {
       label={(timer && timerSubject(timer)) ?? t('focus.start')}
       hintSide="right"
       side={compact ? 'bottom' : 'right'}
-      className={compact ? 'btn btn-plain px-2' : 'rail-item text-muted-foreground'}
+      className={compact ? 'btn btn-plain px-2' : 'rail-item'}
       items={focusMenu}
     >
       {timer ? <Countdown timer={timer} /> : <Timer aria-hidden />}

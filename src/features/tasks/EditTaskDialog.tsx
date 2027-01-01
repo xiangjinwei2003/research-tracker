@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Ellipsis } from 'lucide-react'
+import { DotsThree } from '@/ui/icons'
 import { findTodo } from '@/data/selectors'
 import { useStore } from '@/data/store'
 import { useActiveProjects } from '@/data/useActiveProjects'
@@ -40,7 +40,7 @@ export default function EditTaskDialog({
       onClose={onClose}
       actions={
         <MenuButton label={t('ui.more')} items={() => todoMenu(todoId)}>
-          <Ellipsis aria-hidden />
+          <DotsThree aria-hidden />
         </MenuButton>
       }
     >

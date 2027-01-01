@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Copy, SendHorizontal, Sparkles, Square, Undo2 } from 'lucide-react'
+import { ArrowUUpLeft, Copy, PaperPlaneRight, Sparkle, Stop } from '@/ui/icons'
 import { subtree } from '@/data/notes'
 import { useStore } from '@/data/store'
 import type { NoteEntry } from '@/data/types'
@@ -104,7 +104,7 @@ export default function ComposeDialog({
             pending={sending}
             onClick={() => void send(close)}
           >
-            <SendHorizontal aria-hidden />
+            <PaperPlaneRight aria-hidden />
             {t('prompt.send')}
           </Button>
         </>
@@ -124,7 +124,7 @@ export default function ComposeDialog({
           >
             {!writer.available ? null : running ? (
               <Button variant="plain" onClick={writer.stop}>
-                <Square aria-hidden />
+                <Stop aria-hidden />
                 {t('prompt.stop')}
               </Button>
             ) : (
@@ -133,13 +133,13 @@ export default function ComposeDialog({
                 disabled={!text.trim() || sending}
                 onClick={() => void polish()}
               >
-                <Sparkles aria-hidden />
+                <Sparkle aria-hidden />
                 {t('prompt.polish')}
               </Button>
             )}
             {original !== null && !running ? (
               <Button variant="plain" onClick={writer.restore}>
-                <Undo2 aria-hidden />
+                <ArrowUUpLeft aria-hidden />
                 {t('prompt.restore')}
               </Button>
             ) : null}

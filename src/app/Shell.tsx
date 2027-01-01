@@ -1,9 +1,8 @@
 import { lazy, Suspense, useLayoutEffect, useRef } from 'react'
-import { Ellipsis, Settings } from 'lucide-react'
+import { DotsThree, GearSix } from '@/ui/icons'
 import { useUi, type Tab } from '@/data/ui'
 import { FocusControl } from '@/features/focus/FocusControl'
 import { t } from '@/i18n'
-import { cn } from '@/lib/cn'
 import { useSizeClass } from '@/lib/viewport'
 import { getDesktop } from '@/platform/desktop'
 import { currentSettings } from '@/platform/settings'
@@ -62,12 +61,12 @@ function Rail({ frameless }: { frameless: boolean }) {
         <FocusControl />
         <button
           type="button"
-          className="rail-item text-muted-foreground"
+          className="rail-item"
           aria-label={t('nav.settings')}
           {...hintAttrs(t('nav.settings'), { hintSide: 'right' })}
           onClick={() => useUi.getState().open({ kind: 'settings' })}
         >
-          <Settings aria-hidden />
+          <GearSix aria-hidden />
         </button>
       </div>
     </aside>
@@ -92,7 +91,7 @@ function TabBar() {
           {
             items: more.map((id) => ({
               label: t(`nav.${id}`),
-              icon: TAB_ICON[id].icon,
+              icon: TAB_ICON[id],
               onSelect: () => useUi.getState().goTo(id),
             })),
           },
@@ -100,14 +99,14 @@ function TabBar() {
             items: [
               {
                 label: t('nav.settings'),
-                icon: Settings,
+                icon: GearSix,
                 onSelect: () => useUi.getState().open({ kind: 'settings' }),
               },
             ],
           },
         ]}
       >
-        <Ellipsis aria-hidden className="text-muted-foreground" />
+        <DotsThree aria-hidden />
       </MenuButton>
     </nav>
   )
@@ -119,7 +118,7 @@ function TabButton({
   className,
   ...hint
 }: { id: Tab; current: boolean; className?: string } & Partial<ReturnType<typeof hintAttrs>>) {
-  const { icon: Icon, tint } = TAB_ICON[id]
+  const Icon = TAB_ICON[id]
   return (
     <button
       type="button"
@@ -133,7 +132,7 @@ function TabButton({
       }}
       {...hint}
     >
-      <Icon aria-hidden className={cn(tint)} />
+      <Icon aria-hidden />
     </button>
   )
 }

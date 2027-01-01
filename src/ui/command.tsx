@@ -7,7 +7,7 @@ import {
   CommandItem,
   CommandList,
 } from '@ui-sdk/react/command'
-import { Check } from 'lucide-react'
+import { Check } from './icons'
 import { cn } from '@/lib/cn'
 
 export interface SearchItem {

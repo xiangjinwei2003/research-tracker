@@ -1,11 +1,4 @@
-import {
-  Archive,
-  CalendarDays,
-  ChartColumn,
-  CircleCheck,
-  GraduationCap,
-  NotebookPen,
-} from 'lucide-react'
+import { Archive, CalendarDots, ChartBar, CheckCircle, GraduationCap, NotePencil } from '@/ui/icons'
 import type { Tab } from '@/data/ui'
 import { IN_ARTIFACT } from '@/platform/runtime'
 import type { IconType } from '@/ui'
@@ -26,12 +19,11 @@ export const TAB_ORDER: readonly Tab[] = [
 /** 窄窗口的底部导航只放前四个，其余在「更多」里。 */
 export const TABBAR_COUNT = 4
 
-/** 导航图标各有固定颜色，用于区分分区；其余界面保持灰阶。 */
-export const TAB_ICON: Record<Tab, { icon: IconType; tint: string }> = {
-  dashboard: { icon: CircleCheck, tint: 'text-ring' },
-  notes: { icon: NotebookPen, tint: 'text-cyan-11' },
-  timeline: { icon: CalendarDays, tint: 'text-purple-11' },
-  review: { icon: ChartColumn, tint: 'text-success' },
-  phd: { icon: GraduationCap, tint: 'text-pink-11' },
-  archived: { icon: Archive, tint: 'text-muted-foreground' },
+export const TAB_ICON: Record<Tab, IconType> = {
+  dashboard: CheckCircle,
+  notes: NotePencil,
+  timeline: CalendarDots,
+  review: ChartBar,
+  phd: GraduationCap,
+  archived: Archive,
 }

@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ui-sdk/react/select'
-import { Check, ChevronsUpDown } from 'lucide-react'
+import { CaretUpDown, Check } from './icons'
 import { cn } from '@/lib/cn'
 
 export interface SelectOption<T extends string = string> {
@@ -45,7 +45,7 @@ export function Select<T extends string>({
           {current?.mark}
           <span className="truncate">{current?.label}</span>
         </SelectValue>
-        <ChevronsUpDown aria-hidden />
+        <CaretUpDown aria-hidden />
       </SelectTrigger>
       <SelectContent className="menu" sideOffset={4}>
         {options.map((o) => (

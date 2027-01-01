@@ -1,4 +1,4 @@
-import { Check, History, Timer, X } from 'lucide-react'
+import { Check, ClockCounterClockwise, Timer, X } from '@/ui/icons'
 import { useStore } from '@/data/store'
 import { timerSubject } from '@/data/timer'
 import { useUi } from '@/data/ui'
@@ -34,7 +34,7 @@ export function focusMenu(): MenuGroups {
       items: [
         {
           label: t('focus.log'),
-          icon: History,
+          icon: ClockCounterClockwise,
           onSelect: () => useUi.getState().open({ kind: 'log', date: today() }),
         },
       ],

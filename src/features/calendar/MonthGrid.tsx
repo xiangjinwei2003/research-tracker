@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus } from '@/ui/icons'
 import { findTodo, type PlacedTodo } from '@/data/selectors'
 import { useStore } from '@/data/store'
 import { openTodo } from '@/data/ui'
