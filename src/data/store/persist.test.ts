@@ -64,6 +64,7 @@ test('hydrate reads a seeded persist envelope', async () => {
             id: 'p1',
             title: 'seeded',
             description: '',
+            status: 'active',
             color: 'oklch(0.72 0.15 264)',
             stage: 'literature',
             stages: defaultStages(),
@@ -100,6 +101,7 @@ test('addProject writes PERSIST_NAME without undoStack', async () => {
   const id = useStore.getState().addProject({
     title: 'persist-write',
     description: '',
+    status: 'active',
     color: 'oklch(0.78 0.10 250)',
     stage: 'literature',
     stages: defaultStages(),
@@ -239,6 +241,7 @@ test('corrupt JSON does not overwrite the original blob', async () => {
   useStore.getState().addProject({
     title: 'should-not-flush',
     description: '',
+    status: 'active',
     color: 'oklch(0.78 0.10 250)',
     stage: 'literature',
     stages: defaultStages(),

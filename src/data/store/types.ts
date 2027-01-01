@@ -8,7 +8,6 @@ import type {
   NoteEntry,
   NoteSent,
   Project,
-  ProjectTag,
   Todo,
 } from '@/data/types'
 
@@ -43,7 +42,6 @@ export interface ProjectsSlice {
    * 不在 `ids` 里的项目（如已归档项目）位置不变。
    */
   reorderProjects: (ids: string[]) => void
-  toggleProjectTag: (id: string, tag: ProjectTag) => void
   /** projectId 为 null 时加到未加入项目的任务里。 */
   addTodo: (projectId: string | null, t?: Partial<Todo>) => string
   updateTodo: (todoId: string, patch: Partial<Todo>) => void

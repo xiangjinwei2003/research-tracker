@@ -184,7 +184,7 @@ test('exportJSON round trip keeps known fields and drops unknown ones', () => {
   }
   assert.equal(back.projects[0].extra, undefined)
   assert.equal(back.sessions.length, 0)
-  assert.equal(SCHEMA_VERSION, 14)
+  assert.equal(SCHEMA_VERSION, 15)
 })
 
 test('normalizeState heals a blob with null projects as empty', () => {
@@ -192,10 +192,22 @@ test('normalizeState heals a blob with null projects as empty', () => {
   assert.deepEqual(s.projects, [])
 })
 
-test('normalizeProject keeps known tags in canonical order and drops the rest', () => {
-  const p = normalizeProject({ title: 'x', tags: ['casual', 'bogus', 'waiting', 'casual', 3] })
-  assert.deepEqual(p.tags, ['waiting', 'casual'])
-  assert.equal('tags' in normalizeProject({ title: 'y', tags: ['bogus'] }), false)
+test('Schema 15：可以多选的标签迁移为一种状态，导出与再导入保留状态', () => {
+  const status = (raw: object) => normalizeProject({ title: 'x', ...raw }).status
+  assert.equal(status({ tags: ['active'] }), 'active')
+  assert.equal(status({ tags: ['waiting'] }), 'waiting')
+  assert.equal(status({ tags: ['active', 'waiting'] }), 'waiting')
+  assert.equal(status({ tags: ['waiting', 'active', 'urgent'] }), 'urgent')
+  assert.equal(status({ tags: ['casual'] }), 'active')
+  assert.equal(status({}), 'active')
+  assert.equal(status({ status: 'bogus', tags: ['waiting'] }), 'waiting')
+  assert.equal(status({ status: 'active', tags: ['urgent'] }), 'active')
+
+  const state = importJSON(
+    JSON.stringify({ projects: [{ id: 'p', title: 'x', tags: ['waiting'] }], version: 14 }),
+  )
+  assert.equal('tags' in state.projects[0], false)
+  assert.equal(importJSON(exportJSON(state)).projects[0].status, 'waiting')
 })
 
 test('Schema 13：版本小于 13 的补记从本地 0 点开始时标为 untimed，其他记录不变', () => {

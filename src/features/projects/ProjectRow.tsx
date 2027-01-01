@@ -9,14 +9,14 @@ import { t } from '@/i18n'
 import { Button, Collapse, openContextMenu } from '@/ui'
 import { ProgressPie } from './ProgressPie'
 import { projectMenu } from './projectMenu'
-import { ProjectTags } from './ProjectTags'
+import { StatusChip } from './StatusChip'
 
 interface Props {
   project: Project
   today: string
 }
 
-/** 项目列表的一行：进度、名称、标签、未完成数。展开后列出未完成的任务，可以拖到上方的分组。 */
+/** 项目列表的一行：进度、名称、状态、未完成数。展开后列出未完成的任务，可以拖到上方的分组。 */
 export const ProjectRow = memo(function ProjectRow({ project, today }: Props) {
   const [open, setOpen] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -52,9 +52,7 @@ export const ProjectRow = memo(function ProjectRow({ project, today }: Props) {
         <button type="button" className="project-open" onClick={() => openProject(project.id)}>
           <ProgressPie color={project.color} value={total ? (total - remaining) / total : 0} />
           <span className="truncate">{title}</span>
-          <span className="contents max-md:hidden">
-            <ProjectTags tags={project.tags} />
-          </span>
+          <StatusChip status={project.status} />
           {remaining ? (
             <span
               className="ml-auto text-sm tabular-nums text-muted-foreground"

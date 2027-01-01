@@ -10,6 +10,7 @@ const project = (id: string, title: string, extra: Partial<Project> = {}): Proje
   id,
   title,
   description: '',
+  status: 'active',
   color: 'oklch(0.72 0.15 264)',
   stage: 'literature',
   stages: defaultStages(),

@@ -1,7 +1,7 @@
 import { byUrgency, visibleTodos, type PlacedTodo } from '@/data/selectors'
 import { PRIORITY_ORDER, todoPriority, type AppState, type Priority, type Todo } from '@/data/types'
 
-/** 项目筛选与项目选择里「无项目」的取值，其余取值为项目 id 或 'all'。 */
+/** 项目筛选与项目选择里「未归类」的取值，其余取值为项目 id 或 'all'。 */
 export const NO_PROJECT = 'none'
 
 /** 截止日期筛选：不限、逾期、今天到期、没有日期。 */

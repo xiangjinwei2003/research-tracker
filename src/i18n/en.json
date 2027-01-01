@@ -100,13 +100,12 @@
     "new": "New Project",
     "name": "Name",
     "color": "Color",
-    "tag": {
-      "waiting": "Waiting",
+    "status": "Status",
+    "statuses": {
       "active": "Active",
-      "urgent": "Urgent",
-      "casual": "Casual"
+      "waiting": "Waiting",
+      "urgent": "Urgent"
     },
-    "tags": "Tags",
     "tasks": "Tasks",
     "done": "Completed",
     "notes": "Notes",

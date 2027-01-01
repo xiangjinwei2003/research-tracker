@@ -9,6 +9,7 @@ export function emptyProjectDraft(color: string, title = ''): ProjectDraft {
   return {
     title,
     description: '',
+    status: 'active',
     color,
     stage: stages[0].id,
     stages,

@@ -41,6 +41,7 @@ function add(title: string) {
   return useStore.getState().addProject({
     title,
     description: '',
+    status: 'active',
     color: 'oklch(0.72 0.15 264)',
     stage: 'literature',
     stages: defaultStages(),
@@ -216,14 +217,14 @@ test('reorderProjects moves only the listed projects and keeps archived ones in 
   )
 })
 
-test('toggleProjectTag adds in canonical order and removes the field when empty', () => {
+test('项目状态：新项目为推进，改成别的状态只留一种', () => {
   const a = add('A')
-  useStore.getState().toggleProjectTag(a, 'urgent')
-  useStore.getState().toggleProjectTag(a, 'waiting')
-  assert.deepEqual(useStore.getState().projects[0].tags, ['waiting', 'urgent'])
-  useStore.getState().toggleProjectTag(a, 'waiting')
-  useStore.getState().toggleProjectTag(a, 'urgent')
-  assert.equal('tags' in useStore.getState().projects[0], false)
+  const status = () => useStore.getState().projects[0].status
+  assert.equal(status(), 'active')
+  useStore.getState().updateProject(a, { status: 'urgent' })
+  assert.equal(status(), 'urgent')
+  useStore.getState().updateProject(a, { status: 'waiting' })
+  assert.equal(status(), 'waiting')
 })
 
 test('addTodo leaves the due date empty unless one is given', () => {
@@ -333,6 +334,7 @@ test('没有实际变化的修改不产生新状态', () => {
   const projectId = st().addProject({
     title: '不变',
     description: '',
+    status: 'active',
     color: '#3e63dd',
     stage: 'literature',
     stages: defaultStages(),

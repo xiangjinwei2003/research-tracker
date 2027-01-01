@@ -24,7 +24,7 @@ interface Props {
   todo: Todo
   /** 今天的日期，用于截止日期的写法与颜色。 */
   today: string
-  /** 任务所属的项目，写在标题左侧。 */
+  /** 任务所属的项目，写在标题左侧；null 为没有加入项目，写「未归类」。项目自己的列表不传。 */
   project?: Project | null
   /** 不写项目名时（项目自己的列表），标题前显示优先级圆点。 */
   dot?: boolean
@@ -66,7 +66,11 @@ export const TaskRow = memo(function TaskRow({
         label={t('task.complete', { title })}
       />
       <button type="button" className="task-open" onClick={() => openTodo(todo.id)}>
-        {project ? <span className="task-project">{project.title || t('ui.untitled')}</span> : null}
+        {project !== undefined ? (
+          <span className="task-project">
+            {project ? project.title || t('ui.untitled') : t('task.noProject')}
+          </span>
+        ) : null}
         <span className="task-title">
           {dot ? <GroupDot group={boardGroup(todo)} className="mt-2 self-start" /> : null}
           <span className={cn('clamp-2', (done || !todo.title) && 'text-muted-foreground')}>

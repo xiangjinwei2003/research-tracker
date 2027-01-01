@@ -67,7 +67,7 @@
     "priority": "优先级",
     "notes": "备注",
     "title": "任务名称",
-    "noProject": "无项目",
+    "noProject": "未归类",
     "allProjects": "全部",
     "anyDue": "不限",
     "overdueOnly": "逾期",
@@ -97,13 +97,12 @@
     "new": "新建项目",
     "name": "名称",
     "color": "颜色",
-    "tag": {
-      "waiting": "等待",
+    "status": "状态",
+    "statuses": {
       "active": "推进",
-      "urgent": "急迫",
-      "casual": "随意"
+      "waiting": "等待",
+      "urgent": "急迫"
     },
-    "tags": "标签",
     "tasks": "任务",
     "done": "已完成",
     "notes": "备注",

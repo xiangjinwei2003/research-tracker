@@ -20,6 +20,7 @@ const project = (id: string, todos: Todo[]): Project => ({
   id,
   title: id,
   description: '',
+  status: 'active',
   color: '#28634b',
   stage: 'literature',
   stages: defaultStages(),

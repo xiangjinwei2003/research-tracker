@@ -1,6 +1,6 @@
 import { Archive, ArrowDown, ArrowUp, Plus, Trash, TrayArrowUp } from '@/ui/icons'
 import { useStore } from '@/data/store'
-import { PROJECT_TAG_ORDER } from '@/data/types'
+import { PROJECT_STATUSES } from '@/data/types'
 import { toastUndo } from '@/features/undo/undo'
 import { t } from '@/i18n'
 import type { MenuGroups } from '@/ui'
@@ -40,11 +40,11 @@ export function projectMenu(id: string, { onAdd }: { onAdd?: () => void } = {}):
   return [
     onAdd && { items: [{ label: t('task.add'), icon: Plus, onSelect: onAdd }] },
     onAdd && {
-      heading: t('project.tags'),
-      items: PROJECT_TAG_ORDER.map((tag) => ({
-        label: t(`project.tag.${tag}`),
-        checked: project.tags?.includes(tag) ?? false,
-        onSelect: () => useStore.getState().toggleProjectTag(id, tag),
+      heading: t('project.status'),
+      items: PROJECT_STATUSES.map((status) => ({
+        label: t(`project.statuses.${status}`),
+        checked: project.status === status,
+        onSelect: () => useStore.getState().updateProject(id, { status }),
       })),
     },
     {

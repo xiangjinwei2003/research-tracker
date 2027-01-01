@@ -16,6 +16,7 @@ const project = (id: string, title: string, todos: Todo[], archived = false): Pr
   id,
   title,
   description: '',
+  status: 'active',
   color: '#28634b',
   stage: 'literature',
   stages: defaultStages(),

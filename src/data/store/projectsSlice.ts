@@ -1,4 +1,4 @@
-import { PROJECT_COLOR_PRESETS, PROJECT_TAG_ORDER, type Project, type Todo } from '@/data/types'
+import { PROJECT_COLOR_PRESETS, type Project, type Todo } from '@/data/types'
 import { uid } from '@/lib/id'
 import { changes, makeUndo, pushUndo, reorderBy, stamp } from './helpers'
 import type { ProjectsSlice, SliceCreator } from './types'
@@ -73,22 +73,6 @@ export const createProjectsSlice: SliceCreator<ProjectsSlice> = (set, get) => ({
         projects: s.projects.map((p) => (subset.has(p.id) ? queue[i++] : p)),
       }
     })
-  },
-
-  toggleProjectTag: (id, tag) => {
-    set((s) => ({
-      projects: s.projects.map((p) => {
-        if (p.id !== id) return p
-        const has = p.tags?.includes(tag) ?? false
-        const tags = PROJECT_TAG_ORDER.filter((x) =>
-          x === tag ? !has : (p.tags?.includes(x) ?? false),
-        )
-        const next = { ...p, updatedAt: stamp() }
-        if (tags.length) next.tags = tags
-        else delete next.tags
-        return next
-      }),
-    }))
   },
 
   addTodo: (projectId, t) => {

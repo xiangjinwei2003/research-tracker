@@ -1,5 +1,6 @@
 import type {
   Project,
+  ProjectStatus,
   Todo,
   Collaborator,
   AppState,
@@ -18,7 +19,7 @@ import {
   PROJECT_COLOR_PRESETS,
   LEGACY_PROJECT_COLOR_PRESETS,
   OKLCH_PROJECT_COLOR_PRESETS,
-  PROJECT_TAG_ORDER,
+  PROJECT_STATUSES,
   NOTE_MAX_LEVEL,
   REVIEW_KEEP,
   REVIEW_READS_MAX,
@@ -29,7 +30,7 @@ import {
 import { uid } from '@/lib/id'
 import { today } from '@/lib/date'
 
-export const SCHEMA_VERSION = 14
+export const SCHEMA_VERSION = 15
 
 const COLOR_FN = /^(oklch|oklab|lab|lch|rgb|rgba|hsl|hsla|hwb|color)\(/i
 const COLOR_BAD = /url\s*\(|image\s*\(|image-set\s*\(|-moz-binding/i
@@ -108,6 +109,17 @@ function normalizeVenue(raw: unknown): Venue | undefined {
   return venue
 }
 
+/**
+ * Schema 15 之前是可以多选的标签（tags）：同时有几个时取最需要处理的一个，
+ * 没有标签或只有「随意」的为推进。
+ */
+function statusOf(p: Record<string, unknown>): ProjectStatus {
+  const status = PROJECT_STATUSES.find((s) => s === p.status)
+  if (status) return status
+  const tags: unknown[] = Array.isArray(p.tags) ? p.tags : []
+  return (['urgent', 'waiting'] as const).find((s) => tags.includes(s)) ?? 'active'
+}
+
 export function normalizeProject(raw: unknown): Project {
   const p = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
 
@@ -127,14 +139,11 @@ export function normalizeProject(raw: unknown): Project {
   const todos = rawTodos.map((t) => normalizeTodo(t, validIds, projectStage))
 
   const now = stamp()
-  const tags = Array.isArray(p.tags)
-    ? PROJECT_TAG_ORDER.filter((tag) => (p.tags as unknown[]).includes(tag))
-    : []
   return {
     id: asStr(p.id, '') || uid(),
     title: asStr(p.title, ''),
     description: asStr(p.description, ''),
-    ...(tags.length ? { tags } : {}),
+    status: statusOf(p),
     color: sanitizeColor(p.color, ''),
     stage: projectStage,
     stages,

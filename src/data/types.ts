@@ -74,18 +74,18 @@ export interface Venue {
   rebuttalAt?: string
 }
 
-/** 项目标签，可多选。 */
-export type ProjectTag = 'waiting' | 'active' | 'urgent' | 'casual'
+/** 项目状态：推进、等待、急迫，每个项目处于其中一种。 */
+export type ProjectStatus = 'active' | 'waiting' | 'urgent'
 
-/** 菜单与项目行里的显示顺序。 */
-export const PROJECT_TAG_ORDER: ProjectTag[] = ['waiting', 'active', 'urgent', 'casual']
+/** 菜单与项目详情里的显示顺序。 */
+export const PROJECT_STATUSES: ProjectStatus[] = ['active', 'waiting', 'urgent']
 
 export interface Project {
   id: string
   title: string
   description: string
-  /** 标签，按 PROJECT_TAG_ORDER 排序且不重复。没有时为无标签。 */
-  tags?: ProjectTag[]
+  /** 新项目为 'active'。 */
+  status: ProjectStatus
   /**
    * 项目身份色（单个 CSS 颜色字符串，如 oklch），项目列表、日历、专注统计等处用它标出项目。首页任务行只写项目名。
    * 归一化后一定非空（未设置时从 PROJECT_COLOR_PRESETS 自动分配）。

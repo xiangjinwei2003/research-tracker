@@ -8,6 +8,7 @@ function project(over: Partial<Project> = {}): Project {
     id: 'p1',
     title: 'CHI 论文',
     description: '描述',
+    status: 'active',
     color: 'oklch(0.72 0.15 264)',
     stage: 'literature',
     stages: defaultStages(),

@@ -2,15 +2,14 @@ import { useEffect, useMemo } from 'react'
 import { DotsThree } from '@/ui/icons'
 import { useToday } from '@/data/clock'
 import { useStore } from '@/data/store'
-import { PROJECT_TAG_ORDER, type Todo } from '@/data/types'
+import { PROJECT_STATUSES, type Todo } from '@/data/types'
 import { QuickAddTodo } from '@/features/tasks/QuickAddTodo'
 import { TaskList } from '@/features/tasks/TaskList'
 import { t } from '@/i18n'
-import { Flip, Input, MenuButton, Modal, Section, Textarea } from '@/ui'
+import { Flip, Input, MenuButton, Modal, Section, Segmented, Textarea } from '@/ui'
 import { FolderField } from './FolderField'
 import { ProjectColorPicker } from './ProjectColorPicker'
 import { projectMenu } from './projectMenu'
-import { TagToggle } from './ProjectTags'
 
 const asItems = (todos: Todo[]) => todos.map((todo) => ({ todo }))
 
@@ -23,7 +22,7 @@ export default function ProjectDialog({
   onClose: () => void
 }) {
   const project = useStore((s) => s.projects.find((p) => p.id === projectId))
-  const { updateProject, toggleProjectTag, reorderTodos } = useStore.getState()
+  const { updateProject, reorderTodos } = useStore.getState()
   const today = useToday()
   const todos = project?.todos
   const [open, done] = useMemo(
@@ -60,16 +59,15 @@ export default function ProjectDialog({
             onChange={(e) => updateProject(projectId, { title: e.target.value })}
           />
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t('project.tags')}>
-          {PROJECT_TAG_ORDER.map((tag) => (
-            <TagToggle
-              key={tag}
-              tag={tag}
-              on={project.tags?.includes(tag) ?? false}
-              onToggle={() => toggleProjectTag(projectId, tag)}
-            />
-          ))}
-        </div>
+        <Segmented
+          label={t('project.status')}
+          value={project.status}
+          options={PROJECT_STATUSES.map((status) => ({
+            value: status,
+            label: t(`project.statuses.${status}`),
+          }))}
+          onChange={(status) => updateProject(projectId, { status })}
+        />
         <Section as="h3" title={t('project.tasks')} count={open.length}>
           <TaskList
             dot
